@@ -3,6 +3,11 @@
  * Speeds are arcade speeds in game metres per second — the course is compressed, so
  * riders move faster than real ones to keep the run at 75–90 seconds.
  */
+export type RefRule = 'classic' | 'gamble';
+
+// Separate from the pinned shipped tuning: opting in never changes its fingerprint.
+export const REF_RULE = { mode: 'classic' as RefRule, center: 19, amplitude: 52, period: 800 };
+
 export const GAME = {
   /** Fixed simulation step. The loop accumulates real time and steps in these. */
   dt: 1 / 60,

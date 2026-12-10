@@ -648,7 +648,7 @@ describe('how the controller drives the effects and the words', () => {
     expect(r.log).toEqual([
       'sound:sittingIn',
       'popup:Sitting in · legs coming back@777',
-      'popup:Yellow line!@777',
+      "popup:Don't cross the center line@777",
     ]);
   });
 

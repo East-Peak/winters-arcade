@@ -883,6 +883,7 @@ body {
   padding-inline: calc(var(--hud-l) + 8px) calc(var(--hud-r) + var(--hud-lad-w) + 8px);
 }
 .touch .popup {
+  box-sizing: border-box;
   max-width: 100%;
   /* Narrow column between the minimap and the radar: compact type so a BIG fits in the top third. */
   line-height: 1.05;

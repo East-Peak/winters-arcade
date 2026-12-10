@@ -1,4 +1,5 @@
 import { TUNING } from '../sim';
+import { gambleOffset, refSees } from './refGamble';
 import { GAME } from './config';
 import { clamp } from './dynamics';
 import type { Moto } from './types';
@@ -36,6 +37,7 @@ export function newMoto(playerS: number, t: MotoTuning = GAME.moto): Moto {
 }
 
 export interface MotoInput {
+  readonly refRule?: 'classic' | 'gamble';
   readonly playerS: number;
   readonly playerD: number;
   /** The player is being held: come alongside. */
@@ -46,19 +48,27 @@ export interface MotoInput {
 /** Moves the moto toward its patrol slot, or alongside the player during a bust. */
 export function stepMoto(moto: Moto, input: MotoInput, t: MotoTuning = GAME.moto): Moto {
   const { playerS, playerD, busting, dt } = input;
-  const wantOffset = busting ? t.alongsideAhead : patrolOffset(playerS, moto.suspicion, t);
+  const wantOffset = busting
+    ? t.alongsideAhead
+    : input.refRule === 'gamble'
+      ? gambleOffset(playerS)
+      : patrolOffset(playerS, moto.suspicion, t);
   const wantD = busting ? playerD - t.alongsideGap : t.lane;
   // A bust is a sprint: the ref has to be at your shoulder well inside the hold (TUNING.penalty.holdTime).
   const pace = (busting ? t.bustCloseSpeed : t.closeSpeed) * dt;
   const offset = moto.offset + clamp(wantOffset - moto.offset, -pace, pace);
   const d = moto.d + clamp(wantD - moto.d, -t.lateralSpeed * dt, t.lateralSpeed * dt);
   return {
+    ...(input.refRule === 'gamble' && { offsetVelocity: dt > 0 ? (offset - moto.offset) / dt : 0 }),
     offset,
     s: playerS + offset,
     d,
     suspicion: moto.suspicion,
     closeCalls: moto.closeCalls,
-    watching: Math.abs(offset) <= TUNING.centerline.motoRange,
+    watching:
+      input.refRule === 'gamble'
+        ? refSees(offset)
+        : Math.abs(offset) <= TUNING.centerline.motoRange,
     glareLeft: Math.max(0, moto.glareLeft - dt),
   };
 }

@@ -127,3 +127,12 @@ describe('owner-approved match copy', () => {
     }
   });
 });
+
+it('uses the owner’s center-line wording for warnings, teaching and referee calls', () => {
+  expect(POPUPS.yellowLine).toBe("Don't cross the center line");
+  expect(POPUPS.closeCall).toBe('Over the center line · close call');
+  expect(copy.COPY.howToCard.yellowLine).toBe('Center line');
+  expect(copy.REF_YELLS[0]).toBe(
+    `CENTER LINE! That’s ${penaltyWords(TUNING.penalty.penaltySeconds).amount}, hotshot.`,
+  );
+});

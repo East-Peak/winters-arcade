@@ -167,7 +167,7 @@ const POPUP = {
     key: 'closeCall',
     source: 'race',
     rider: 0,
-    text: 'Over the yellow line · close call',
+    text: 'Over the center line · close call',
     tone: 'warn',
   },
   windUp: {

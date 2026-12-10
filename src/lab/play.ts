@@ -17,7 +17,7 @@ import { DEFAULT_COURSE_ID, loadTrack } from '../track/courses';
 import { occurrences, type CourseId } from '../track/course';
 import { type Track } from '../track/types';
 import { drawWild, type Wild } from '../track/wild';
-import type { AblationFlags, BotView } from './bots';
+import type { AblationFlags, BotView, BotInstance } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
@@ -33,6 +33,8 @@ export type DropPlace =
   'summit' | 'kite' | number | { readonly from: 'summit' | 'kite'; readonly by: number };
 
 export interface PlayOptions {
+  readonly refRule?: import('../game/config').RefRule;
+  readonly bot?: BotInstance;
   /** The race seed: roster, bot sloppiness and everything else derive from it. */
   readonly seed: number;
   /** Which course the race is ridden on; the default course when absent. */
@@ -288,7 +290,7 @@ function ride(options: PlayOptions): RaceRecord {
   );
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
-  let race = createRace(track, roster, options.wind, wild);
+  let race = createRace(track, roster, options.wind, wild, options.refRule);
   if (options.start) {
     const { matches } = options.start;
     race = {
@@ -297,11 +299,13 @@ function ride(options: PlayOptions): RaceRecord {
     };
   }
   const botSeed = deriveSeed(seed, 'bot', persona);
-  const bot = isStyle(persona)
-    ? makeStyleBot(persona, botSeed, options.flags ?? {})
-    : persona === 'expert' && lateAttack(track.course.id)
-      ? lateExpert(botSeed, options.flags ?? {})
-      : makeBot(persona, botSeed, options.flags ?? {});
+  const bot =
+    options.bot ??
+    (isStyle(persona)
+      ? makeStyleBot(persona, botSeed, options.flags ?? {})
+      : persona === 'expert' && lateAttack(track.course.id)
+        ? lateExpert(botSeed, options.flags ?? {})
+        : makeBot(persona, botSeed, options.flags ?? {}));
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;
 

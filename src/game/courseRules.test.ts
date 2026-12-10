@@ -85,3 +85,16 @@ it('never judges center-line crossing on a closed criterium', () => {
     expect(race.moto.suspicion).toBe(0);
   }
 });
+
+it('ignores the opt-in referee gamble on a criterium with no center-line rule', () => {
+  const { track } = compileShape('criterium', 3);
+  const roster = sixRiders(track);
+  let classic = createRace(track, roster);
+  let gamble = createRace(track, roster, undefined, undefined, 'gamble');
+  expect(gamble).toEqual(classic);
+  for (let i = 0; i < 120; i++) {
+    classic = stepRace(classic, { steer: -1, action: false }, track);
+    gamble = stepRace(gamble, { steer: -1, action: false }, track);
+    expect(gamble).toEqual(classic);
+  }
+});

@@ -1,3 +1,4 @@
+import { stepFormation, formationControl, boxedState } from './gambleBlock';
 import { closedPack } from './megaPack';
 import { courseRules, startsFinalLap, hasCenterlineRule } from './courseRules';
 import {
@@ -37,7 +38,8 @@ import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
 import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
-import { GAME } from './config';
+import { gambleOffset, refSees } from './refGamble';
+import { GAME, REF_RULE, type RefRule } from './config';
 import { cupBars, cupLap } from './cups';
 import { abilityAt, enduranceScale } from './abilities';
 import { AI } from './ai';
@@ -122,7 +124,10 @@ export function createRace(
   roster: readonly RiderProfile[] = shippedRoster(track.course),
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
+  refRule: RefRule = REF_RULE.mode,
 ): Race {
+  // A closed criterium has no center line to gamble across or referee cues to show.
+  if (!hasCenterlineRule(track.course)) refRule = 'classic';
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
   const riders = roster.map((profile, i) =>
@@ -136,11 +141,20 @@ export function createRace(
   );
   const player = riders[0];
   return {
+    ...(refRule === 'gamble' && { refRule }),
     wind,
     wild,
     time: 0,
     riders,
-    moto: newMoto(player ? player.s : 0),
+    moto:
+      refRule === 'gamble'
+        ? {
+            ...newMoto(player?.s ?? 0),
+            offset: gambleOffset(player?.s ?? 0),
+            s: (player?.s ?? 0) + gambleOffset(player?.s ?? 0),
+            watching: refSees(gambleOffset(player?.s ?? 0)),
+          }
+        : newMoto(player ? player.s : 0),
     phase: 'racing',
     action: 'none',
     komsTaken: [],
@@ -159,6 +173,7 @@ export function createRace(
 }
 
 interface Moved {
+  blocked: boolean;
   rider: Rider;
   action: 'attack' | 'windUp' | null;
   /** Was handed a bottle this step; `boost` is whether it brought a boost (not at the carry limit). */
@@ -366,7 +381,9 @@ function moveRider(
   if (!r.isPlayer && control.cap !== undefined)
     v = Math.min(v, slowTo(r, control.cap, AI.brakeDecel));
   const road = ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK);
+  const unblockedSpeed = v;
   v = Math.min(v, slowTo(r, road, AI.contactDecel));
+  const blocked = v < unblockedSpeed - 1e-8;
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
@@ -393,6 +410,7 @@ function moveRider(
   const s = r.s + ds;
 
   return {
+    blocked,
     action,
     bottle,
     crashed,
@@ -451,7 +469,12 @@ function holdBehind(me: Rider, was: Rider, ahead: Rider): Rider {
  * (a chain unwinds from the front: the third rider is held behind the second's resolved
  * position, not its free one). See `holdBehind`.
  */
-function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: boolean): void {
+function resolveBumps(
+  riders: Rider[],
+  before: readonly Rider[],
+  playerRacing: boolean,
+  formation: readonly number[] = [],
+): void {
   const { length, width } = GAME.bump;
   // Side by side: two riders who were clear of each other across the road cannot merge
   // into the same piece of it. Both keep the line they had. Putting one rider back can
@@ -476,8 +499,9 @@ function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: b
           // one moving across onto a player holding their line.
           // ("Steers into" = moving toward them at a real rate, not a lane-holding twitch.)
           const toward = (a.d - wasA) * Math.sign(wasB - wasA);
-          const forPlayer = playerRacing && i === 0 && toward > GAME.bump.barge * GAME.dt;
-          const yielder = forPlayer ? j : a.s < b.s ? i : j;
+          const forPlayer =
+            playerRacing && i === 0 && !formation.includes(j) && toward > GAME.bump.barge * GAME.dt;
+          const yielder = i === 0 && formation.includes(j) ? i : forPlayer ? j : a.s < b.s ? i : j;
           if (!eased.has(yielder)) {
             eased.add(yielder);
             const easing = riders[yielder] as Rider;
@@ -523,9 +547,11 @@ function fieldDecisions(
   track: Track,
   intents: IntentTable,
 ): Decision[] {
-  return race.riders.map((r, i) =>
-    i === 0 ? { control: player, brain: r.brain } : think(i, race, track, intents),
-  );
+  return race.riders.map((r, i) => {
+    if (i === 0) return { control: player, brain: r.brain };
+    const control = formationControl(race, i, track);
+    return control ? { control, brain: r.brain } : think(i, race, track, intents);
+  });
 }
 
 /**
@@ -587,10 +613,14 @@ function advance(
   const feeds = marks.feed;
   const primes = racePrimes(marks, race.wild);
 
+  if (race.refRule === 'gamble')
+    race = { ...race, formation: stepFormation(race, finishLine(course).at - BLOCK_LAST)! };
   const decisions = fieldDecisions(race, control, track, intents);
+  let impeded = false;
   const riders = before.map((_, i) => {
     const decision = decisions[i] as Decision;
     const moved = moveRider(race, i, decision.control, track, marks);
+    if (i === 0) impeded = moved.blocked;
     if (moved.bottle) {
       events.push({
         type: 'grab',
@@ -608,7 +638,14 @@ function advance(
       : { ...moved.rider, brain: decision.brain };
   });
   // Once the player's race is over they are just another rider on the road.
-  resolveBumps(riders, before, judged);
+  const freePlayer = riders[0]!;
+  resolveBumps(
+    riders,
+    before,
+    judged,
+    race.formation?.slots.map((s) => s.index),
+  );
+  impeded ||= riders[0]!.s < freePlayer.s - 1e-8;
 
   let { komsTaken, primesWon } = race;
   let phase: Race['phase'] = race.phase;
@@ -621,6 +658,7 @@ function advance(
   let moto = closed
     ? { ...race.moto, s: leadS, offset: leadS - player.s, d: 0, watching: false }
     : stepMoto(race.moto, {
+        refRule: race.refRule ?? 'classic',
         playerS: player.s,
         playerD: player.d,
         busting: isHeld(player.penalty),
@@ -638,6 +676,7 @@ function advance(
       const lesson = player.s < lessonEnd;
       const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
       const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
+        refRule: lesson ? 'classic' : (race.refRule ?? 'classic'),
         d: hasCenterlineRule(course) ? player.d : 0,
         motoDistance: lesson ? Infinity : moto.s - player.s,
         dt,
@@ -667,11 +706,12 @@ function advance(
         caught();
       }
       // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
-      moto = stepSuspicion(moto, {
-        playerOver: hasCenterlineRule(course) && player.d < TUNING.centerline.overLineD,
-        inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
-        dt,
-      });
+      if (race.refRule !== 'gamble')
+        moto = stepSuspicion(moto, {
+          playerOver: hasCenterlineRule(course) && player.d < TUNING.centerline.overLineD,
+          inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
+          dt,
+        });
     }
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const was = (before[0] as Rider).s;
@@ -826,6 +866,11 @@ function advance(
   });
   const nextTime = race.time + dt;
   return {
+    ...(race.refRule === 'gamble' && {
+      refRule: race.refRule,
+      formation: race.formation!,
+      ...boxedState(race, riders, impeded),
+    }),
     wind: race.wind,
     wild: race.wild,
     time: nextTime,

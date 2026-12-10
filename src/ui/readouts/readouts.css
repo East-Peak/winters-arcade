@@ -965,3 +965,89 @@
   line-height: 1.3;
   white-space: normal;
 }
+
+/* Gamble: one wordless eye; only lesson and line feedback occupy the road view. */
+.wr-ref-status {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wr-ref-eye {
+  position: absolute;
+  color: #918a98;
+  background: #19151e;
+  border-radius: 50%;
+}
+/* Widen by the eye's gutter so rider names keep their existing label space. */
+#stage:not(.touch) .wr-root:has(.wr-ref-status:not([hidden])) .wr-radar {
+  width: 288px;
+}
+/* The eye ends at lane + 28px; labels begin 10px beyond it. */
+#stage:not(.touch) .wr-root:has(.wr-ref-status:not([hidden])) .wr-labels {
+  left: calc(var(--wr-lane-w) + 38px);
+}
+.wr-ref-eye[data-state='APPROACHING'] {
+  color: #ffbf36;
+}
+.wr-ref-eye[data-state='WATCHING'] {
+  color: #ff3344;
+}
+.wr-ref-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wr-ref-feedback {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+.wr-ref-lesson {
+  display: block;
+  font: 700 10px/12px var(--text);
+  color: var(--paper);
+}
+.wr-ref-line {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #19151e;
+  color: #ff3344;
+  font: 700 11px/14px var(--text);
+}
+/* Reserve the top bar's right edge for the compact eye, including landscape. */
+.touch .wr-root:has(.wr-ref-status:not([hidden])) .wr-road {
+  padding-right: 44px;
+}
+/* Portrait's narrow rail starts below lesson/warning text only while that text is up. */
+@media (orientation: portrait) {
+  .touch .wr-root:has(.wr-ref-status:not([hidden]) .wr-ref-feedback > :not([hidden])) .wr-radar {
+    top: calc(var(--hud-below) + 36px);
+  }
+}
+.touch:has(.wr-ref-status:not([hidden])) .wr-card {
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 76px);
+}
+.touch:has(.wr-ref-status:not([hidden])) .popups {
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 42px);
+}
+#stage:not(.touch):has(.wr-ref-status:not([hidden])) .wr-card {
+  top: calc(var(--ref-cue-bottom, 203px) + 12px);
+}
+#stage:not(.touch):has(.wr-ref-status:not([hidden])) .popups {
+  top: calc(var(--ref-cue-bottom, 203px) + 60px);
+}
+#stage:not(.touch):has(.wr-ref-status:not([hidden])) .bubble {
+  top: max(30%, calc(var(--ref-cue-bottom, 203px) + 134px));
+}
+.touch:has(.wr-ref-status:not([hidden])) .bubble {
+  top: calc(var(--ref-cue-bottom, 162px) + 12px);
+}
+.touch:has(.wr-ref-status:not([hidden])):has(.bubble:not([hidden])) .popups,
+.touch:has(.wr-ref-status:not([hidden])):has(.bubble:not([hidden])) .wr-card {
+  visibility: hidden;
+}

@@ -369,3 +369,106 @@ expert player's controls; the opponent roster, grid and calm course weather stay
 fixed. Winner shares are information, not acceptance targets. Geometry bounds count
 six near actors, all remaining far bodies, all wakes and batched shadows; scenery
 and actual GPU timing still need a browser play-test.
+
+### Opt-in yellow-line gamble study
+
+`node scripts/ref-gamble-study.mjs --benchmark` times exactly three races,
+seed 1, gamble mode (boxed-in attacker, legal attacker, cue-aware camper). It does not run the sweep.
+Node 24 and the existing dependencies suffice on Linux; Vite SSR loads TypeScript,
+with no build, browser, rendering, or golden hashes. Linux execution is not yet verified.
+
+Run paired seed shards using the same source checkout:
+
+```sh
+node scripts/ref-gamble-study.mjs --seeds 200 --shard 1/4 --course winters --out /tmp/ref-1.json
+# Repeat with 2/4, 3/4, 4/4 on other workers.
+node scripts/ref-gamble-study.mjs --merge /tmp/ref-1.json /tmp/ref-2.json /tmp/ref-3.json /tmp/ref-4.json --out /tmp/ref-merged.json
+```
+
+Each seed has twelve arms: classic/gamble × careless/cue/legal/boxed/legal-attacker/camper.
+Course defaults to `winters`; any course ID is accepted. The slice has no active
+blocks (tactics are off), so use a course with tactics to measure formations. Existing files are never overwritten. Merge
+requires all seed arms, all shards, matching settings and matching source fingerprints.
+One process per shard; no worker pool. At 200 seeds this is 2,400 races per course.
+
+The three original study riders (careless/cue/legal) use the same lane controller and no boosts. Every
+10 seconds they have a 2.5-second passing opportunity. Careless ignores the moto;
+cue follows the displayed gamble rule (CLEAR and RECEDING); legal stays at 1.8 m.
+Classic/cue is a synthetic geometry-only comparison (40 m reach plus half a second
+of maximum closing speed), not a claim that the shipped classic UI exposes these
+words. Its unseen warnings and suspicion remain active. These study personas do
+not replace the existing lab personas or retune any shipped target.
+
+An eligible excursion accumulates more than 0.5 seconds past −0.3 m using the rule's
+decaying clock. The first lesson and held starts are excluded. Dithering is one
+excursion until the clock drains; repeated busts within it count once in catch
+rate but all count in busts/race. Open eligible excursions at DQ/finish are included.
+The table reports eligible/caught denominators, busts/race, DQ and win rates, and
+paired legal-minus-crosser finish seconds including penalties. Time gain includes
+only pairs with two actual finishes; the pairs and excluded counts expose censoring
+(DQ/timeout/projected finishes have no invented time). Interpret gain alongside DQ.
+The 5% absolute win-rate cap is the existing `degen.linecrosser` threshold, shown
+for each crosser; the worse crosser must pass. This comparison is descriptive for
+these new personas, not a recalibration or a substitute for the balance suite.
+
+Play-test with `?ref=gamble` (preserved when starting/restarting or changing course).
+Omit the parameter for the shipped rule. Config `REF_RULE.mode` remains `classic`.
+The cue warns of sight within 0.5 seconds at the current measured relative speed;
+it is not a promise that a longer pass stays clear. The immediate paint cue starts
+at the tire crossing zero; enforcement still starts beyond −0.3 m for over 0.5 s.
+All new UI copy is placeholder: CLEAR, APPROACHING, WATCHING, AHEAD, BEHIND,
+CLOSING, RECEDING, STEADY, OVER THE LINE, BUST · YELLOW LINE, FREE LESSON,
+YELLOW LINE. Phone layout still needs visual inspection at 320 px portrait and
+844×300 landscape; browser checks were prohibited for this slice.
+
+The new `boxed`, `legal-attacker`, and `camper` riders share lane seeking, resources,
+push and normal attacks. `boxed` crosses only after the internal physical boxed-in test and the displayed
+(two-second warning) CLEAR cue, launches only once laterally clear, and returns
+into an open gap after passing its original blockers. `legal-attacker` takes a real
+legal corridor or waits. `camper` initiates the same escape but stays outside until
+the cue ceases to be CLEAR. No persona gets power or contact exemptions.
+
+The second table reports occupied opportunities per race, boxed seconds per race,
+escape-and-return speed, and opportunities without a completed return (including
+waiting, held, superseded and unfinished attempts). A later distinct box starts a
+new attempt; it does not retroactively count a return for the earlier one. An opportunity is a rising internal `boxedIn` state after at
+least 0.3 seconds unboxed; sustained boxing counts once. A successful escape has
+crossed, passed every body initially ahead within 12 m, and returned to legal tarmac
+without being held. At ten seconds after return, paired same-seed/same-mode samples
+compare progress and place against `legal-attacker`, subtracting the difference at
+the opportunity's start. Seconds are the distance advantage divided by the legal
+rider's speed at that follow-up (floor 1 m/s). Missing start/follow-up samples are
+excluded explicitly; no finish or timeout projection fills them in.
+
+Finish gain is legal minus subject time, including penalties, conditional on the
+subject having an opportunity and both actually finishing. These are paired race
+outcomes, not forced identical formations: behavior can change later traffic.
+Camper-minus-escaper uses the same seed/mode and opportunity-bearing escaper races;
+positive means timely return won. All denominators and exclusions are shown.
+Targets are 1–2 opportunities/race, 1–2 seconds OR 2–3 places per return, 1–3 seconds
+finish benefit, no camper advantage, and the existing absolute 5% crosser win cap.
+No result from a three-race timing run establishes these targets.
+
+Only gamble mode forms a row during an allocated block or when the player's bunch
+hesitates behind a move. A visible boosted rider with ten meters of separation can
+trigger it before the tactical move's 1.5-second confirmation. Riders already
+attacking or in the move are not recruited. Four or five field riders must be in
+the player's connected bunch, 2.3–30 m ahead; four bodies still have to close the
+entire legal lane through the same contact geometry.
+
+The row assembles for at most eight seconds, then holds for 3.5 continuously
+occupied seconds, with a four-second cap on total closure if it opens and reforms. It aligns to the actual bodies' center and pace using steering,
+push and easing, with ordinary braking/contact; there is no placement or speed cap.
+A 65-second cooldown and two-attempt limit remain. Starts reserve assembly/hold
+road before the last-600-m cutoff. An incomplete assembly is not an opportunity.
+The internal `boxedIn` state still requires actual corridor closure and impeded
+progress for 0.3 seconds. The shoulder retains its normal cost. The HUD has no
+boxed-in label.
+
+The three attacker personas ride the legal lane in the bunch, save a match when
+answering a departing move, work back when dropped, and seek a way forward when a
+move goes. They share resources and ordinary controls; only escape permission and
+return timing differ. A departure and its later tactical confirmation are one
+response. The same-seed comparisons remain observational: an earlier escape can
+change later traffic. Report completed-return denominators and missed targets,
+not only opportunity averages.

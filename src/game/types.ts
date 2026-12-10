@@ -56,6 +56,8 @@ export interface Rider {
 }
 
 export interface Moto {
+  /** Gamble only: actual signed offset speed in the last simulation step. */
+  readonly offsetVelocity?: number;
   /** Gap ahead of the player, metres (negative = behind). */
   readonly offset: number;
   readonly s: number;
@@ -146,6 +148,10 @@ export interface Pickup {
 export type ContextAction = 'attack' | 'none';
 
 export interface Race {
+  readonly formation?: import('./gambleBlock').Formation;
+  readonly boxedIn?: boolean;
+  readonly blockedFor?: number;
+  readonly refRule?: import('./config').RefRule;
   readonly finalLapBellRung?: boolean;
   /** The wind this race is ridden in: one wind for the whole race. */
   readonly wind: Wind;

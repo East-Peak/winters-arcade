@@ -132,7 +132,8 @@ describe('structure', () => {
     expect(q('.wr-radar').classList.contains('plate')).toBe(true);
     for (const gone of ['.wr-strip', '.wr-list', '.wr-row', '.wr-tag', '.wr-chip', '.wr-state'])
       expect(r.root.querySelector(gone), gone).toBeNull();
-    expect(r.root.getAttribute('aria-hidden')).toBe('true');
+    expect(r.root.getAttribute('aria-hidden')).toBeNull();
+    expect(q('.wr-radar').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('has a dot per kit, the player last', () => {
@@ -1107,4 +1108,32 @@ it.each([30, 40])('keeps every radar dot and a finite minimap at %i riders', (n)
   expect(Number.isFinite(Number(you.getAttribute('cx')))).toBe(true);
   expect(Number.isFinite(Number(you.getAttribute('cy')))).toBe(true);
   out.dispose();
+});
+
+it('keeps gamble referee words and boxed-in badges out of every layout, with an accessible eye', () => {
+  const stage = document.createElement('div');
+  stage.id = 'stage';
+  stage.append(r.root);
+  document.body.append(stage);
+  for (const compact of [false, true]) {
+    stage.classList.toggle('touch', compact);
+    r.update({
+      ...frame(),
+      refStatus: {
+        state: 'WATCHING',
+        direction: 'AHEAD',
+        motion: 'CLOSING',
+        over: false,
+        busted: false,
+        lesson: false,
+      },
+    });
+    expect(qa('[data-kind="ref"]').filter((n) => !n.hidden)).toHaveLength(0);
+    expect(r.root.textContent).not.toContain('BOXED IN');
+    const accessible = q('[role="img"][aria-label="Referee watching"]');
+    expect(accessible.closest('[aria-hidden="true"]')).toBeNull();
+    expect(q('svg.wr-ref-eye').parentElement).toBe(compact ? q('.wr-ref-status') : q('.wr-moto'));
+  }
+  r.update(frame());
+  expect(qa('[data-kind="ref"]').filter((n) => !n.hidden)).toHaveLength(1);
 });

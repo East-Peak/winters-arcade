@@ -1,3 +1,5 @@
+import { refDisplay } from './refDisplay';
+import { gambleVelocity } from '../game/refGamble';
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
@@ -113,6 +115,19 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
       deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
       const marks = marksFor(rungSurprise(race));
       deps.readouts.update({
+        ...(race.refRule === 'gamble' && {
+          refStatus: {
+            ...refDisplay(
+              race.refRule,
+              race.moto.offset,
+              gambleVelocity(race),
+              player.d,
+              player.s,
+            )!,
+            over: player.d < 0,
+            busted: player.penalty.holdTimeLeft > 0 || player.penalty.disqualified,
+          },
+        }),
         readout: raceReadout(race, track),
         situation,
         time: player.finishTime ?? race.time,

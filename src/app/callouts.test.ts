@@ -85,7 +85,7 @@ describe('a scripted race through the callout director', () => {
     race.step({ type: 'grab', rider: 0, boost: true, occurrence: occ }, { type: 'closeCall' });
     race.play(5000);
     expect(race.shown.map((s) => s.text)).toEqual([
-      'Over the yellow line · close call',
+      'Over the center line · close call',
       'Bottle! Legs up · +1 match',
     ]);
     expect(race.mostBigs()).toBe(1);
@@ -166,7 +166,7 @@ describe('the words are the words they always were', () => {
     lastKilometre: '1 km to go!',
     crash: 'Hay bale! Oof.',
     sittingIn: 'Sitting in · legs coming back',
-    closeCall: 'Over the yellow line · close call',
+    closeCall: 'Over the center line · close call',
     released: '+1 second · back in the race',
     pickup: 'Matchbook · +1 match',
   } as const;
