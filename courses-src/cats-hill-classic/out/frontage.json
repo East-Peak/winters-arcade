@@ -1,5 +1,5 @@
 {
-  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; cats-hill-classic.osm; SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b; input SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b",
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; cats-hill-classic.osm; SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b; water input SHA-256 b409a57c225f87c34106852dc81c0a99135aa99d9b6b298c721ba270b779c2d8; input SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b",
   "runs": [
     {
       "side": "left",
@@ -44,5 +44,17 @@
       "footprintsUnmapped": true
     }
   ],
-  "buildings": []
+  "buildings": [
+    {
+      "id": "osm:way/490144651",
+      "facility": "parkField",
+      "atM": 900.3219858563348,
+      "lateral": 34.47607134449683,
+      "yaw": -1.537480604009517,
+      "width": 21.82069263917262,
+      "depth": 13.011971386656455,
+      "height": 3,
+      "class": "school/park/green"
+    }
+  ]
 }

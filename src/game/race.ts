@@ -1,4 +1,4 @@
-import { courseRules, startsFinalLap } from './courseRules';
+import { courseRules, startsFinalLap, hasCenterlineRule } from './courseRules';
 import {
   attack,
   canPush,
@@ -616,7 +616,7 @@ function advance(
     const lesson = player.s < lessonEnd;
     const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
     const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
-      d: player.d,
+      d: hasCenterlineRule(course) ? player.d : 0,
       motoDistance: lesson ? Infinity : moto.s - player.s,
       dt,
     });
@@ -646,7 +646,7 @@ function advance(
     }
     // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
     moto = stepSuspicion(moto, {
-      playerOver: player.d < TUNING.centerline.overLineD,
+      playerOver: hasCenterlineRule(course) && player.d < TUNING.centerline.overLineD,
       inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
       dt,
     });

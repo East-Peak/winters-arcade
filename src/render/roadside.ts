@@ -56,6 +56,7 @@ export interface Placement {
     depth: number;
     height: number;
     home: boolean;
+    facility?: 'parkPond' | 'parkField';
     frontage?: import('../courseSheet/character').FrontageClass;
   };
   /** Urban furniture is planned separately, so the near building must not bake a second set. */
@@ -1059,8 +1060,8 @@ export function planRoadside(
     );
     c.out.splice(0, c.out.length, ...kept);
   }
-  if (urbanStyle(track.course)) {
-    const frontage = registeredLook(track.course.id)?.frontage;
+  const frontage = registeredLook(track.course.id)?.frontage;
+  if (urbanStyle(track.course) || frontage) {
     const args = [urbanStyle(track.course), urbanCorners(track.course.id), PERSON_SCALE] as const;
     const existing = c.out.map((p) => ({
       ...p,

@@ -10,6 +10,11 @@ export function courseRules(course: CourseDefinition): CourseDefinition & Course
   return course;
 }
 
+/** Closed circuits use the full road; absent metadata preserves shipped road races. */
+export function hasCenterlineRule(course: CourseDefinition): boolean {
+  return courseRules(course).kind !== 'criterium';
+}
+
 export function lapReadout(course: CourseDefinition, s: number): string {
   const { shape, kind } = courseRules(course);
   if (shape === 'point-to-point') return '';

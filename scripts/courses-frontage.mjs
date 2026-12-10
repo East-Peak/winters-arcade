@@ -28,7 +28,21 @@ try {
     const route = makeRoute(
       routePoints(readFileSync(`${dir}/route.gpx`, 'utf8'), read('course.json').route.track),
     );
-    const data = compileFrontage(character, parseLocalBuilt(xml, plane).features, route);
+    const features = parseLocalBuilt(xml, plane).features;
+    // The built extract omits water. Read mapped water geometry from the existing map extract.
+    const mapDirectory = process.argv[3];
+    const waterXml = mapDirectory ? readFileSync(`${mapDirectory}/${id}.osm`, 'utf8') : '';
+    if (waterXml) {
+      const ids = new Set(features.map((f) => f.id));
+      features.push(
+        ...parseLocalBuilt(waterXml, plane).features.filter(
+          (f) => f.tags.natural === 'water' && !ids.has(f.id),
+        ),
+      );
+    }
+    const data = compileFrontage(character, features, route);
+    if (waterXml)
+      data.source += `; water input SHA-256 ${createHash('sha256').update(waterXml).digest('hex')}`;
     data.source += `; input SHA-256 ${createHash('sha256').update(xml).digest('hex')}`;
     writeFileSync(
       `${dir}/out/frontage.json`,

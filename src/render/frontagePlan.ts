@@ -1,3 +1,6 @@
+import { hasCenterlineRule } from '../game/courseRules';
+import { sceneryFor } from './sceneryRecipes';
+import { shoulderAt } from './sceneryZones';
 import type { Track } from '../track/types';
 import { toWorld } from '../track/query';
 import { gameAt, type UrbanStyle } from './defaultLook';
@@ -29,6 +32,11 @@ export function planFrontage(
   const placements: Placement[] = [],
     buildings: StreetBox[] = [],
     occupied: StreetBox[] = [...existing];
+  const shoulder = sceneryFor(track.course);
+  const shoulderMargin =
+    Math.max(...track.samples.map((p) => shoulderAt(shoulder, p.s).out)) -
+    track.roadWidth / 2 +
+    0.15;
   const at = (s: number, side: number) => frontageAt(data, realAt(track, s), side);
   const place = (
     prop: string,
@@ -52,7 +60,11 @@ export function planFrontage(
     };
   };
   const add = (p: StreetBox, building = false) => {
-    if (!roadClear(track, p, 0.15) || !reserveStreet(p, occupied)) return false;
+    if (
+      !roadClear(track, p, p.prop === 'curbCar' ? shoulderMargin : 0.15) ||
+      !reserveStreet(p, occupied)
+    )
+      return false;
     placements.push(p);
     if (building) buildings.push(p);
     return true;
@@ -81,7 +93,7 @@ export function planFrontage(
     if (at(s, side) === 'unknown') continue;
     const home = b.class === 'residential';
     const p = place(
-      home ? 'residentialHouse' : 'mappedBuilding',
+      b.facility ?? (home ? 'residentialHouse' : 'mappedBuilding'),
       s,
       side,
       Math.abs(b.lateral),
@@ -90,8 +102,16 @@ export function planFrontage(
     );
     const box = {
       ...p,
+      variant: Math.floor(hash2(Math.round(s), side, 91) * 24),
       yaw: b.yaw - toWorld(track, s, 0).heading + (b.lateral * Math.sin(b.yaw) > 0 ? Math.PI : 0),
-      building: { width: b.width, depth: b.depth, height: b.height, home, frontage: b.class },
+      building: {
+        width: b.width,
+        depth: b.depth,
+        height: b.height,
+        home,
+        frontage: b.class,
+        ...(b.facility && { facility: b.facility }),
+      },
     };
     add(box, true);
   }
@@ -106,23 +126,34 @@ export function planFrontage(
       );
       if (cls === 'residential') {
         if (run?.footprintsUnmapped) {
+          const variant = Math.floor(hash2(Math.round(s), side, 91) * 24);
           const setback = 6 + 3 * hash2(Math.round(s), side, 27);
+          const width = variant % 4 === 0 ? 10 : 12;
+          const depth = variant % 4 === 0 ? 6 : 8;
+          const height = variant % 4 === 1 ? 6 : 3;
           const p = place(
-            Math.round(s / 22) % 4 === 0 ? 'residentialPorch' : 'residentialHouse',
+            'residentialHouse',
             s,
             side,
-            track.roadWidth / 2 + setback + 4,
-            6.02,
-            4.02,
+            track.roadWidth / 2 + setback + depth / 2,
+            width / 2 + 0.02,
+            depth / 2 + 0.02,
           );
-          add(p, true);
+          add({ ...p, variant, building: { width, depth, height, home: true } }, true);
         }
         // Each yard, tree and parked car uses the same whole-footprint ledger as buildings.
         if (add(place('residentialYard', s, side, 8.8, 8, 0.5)))
           add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
         add(place('streetTree', s - 8, side, 6.6, 1, 1));
-        if (Math.round(s / 22) % 3 === 0) {
-          const p = place('curbCar', s + 5, side, track.roadWidth / 2 + 1.25, 1.02, 2.2);
+        if (hasCenterlineRule(track.course) && Math.round(s / 22) % 3 === 0) {
+          const p = place(
+            'curbCar',
+            s + 5,
+            side,
+            Math.max(track.roadWidth / 2, shoulderAt(shoulder, s + 5).out) + 3.5,
+            1.02,
+            2.2,
+          );
           add({ ...p, yaw: Math.PI - toWorld(track, s + 5, 0).heading });
         }
       } else if (cls === 'school/park/green') {
@@ -158,7 +189,10 @@ export function planFrontage(
             : p.prop === 'lampPost'
               ? [0.6 * actorScale, 0.6 * actorScale]
               : [2.8, 1.2];
-      const box = b ?? { ...p, hx, hz };
+      const box =
+        b && cls === 'industrial/warehouse'
+          ? { ...b, prop: 'mappedBuilding' }
+          : (b ?? { ...p, hx, hz });
       // Barrier origin is its end, not its center.
       const checked =
         p.prop === 'crowdBarrier'
@@ -169,8 +203,25 @@ export function planFrontage(
             }
           : box;
       if (roadClear(track, checked, 0.15) && reserveStreet(checked, occupied)) {
-        placements.push(p);
-        if (b) buildings.push(b);
+        const placed =
+          b && cls === 'industrial/warehouse'
+            ? {
+                ...p,
+                prop: 'mappedBuilding',
+                building: {
+                  width: b.hx * 2 - 0.04,
+                  depth: b.hz * 2 - 0.04,
+                  height: 4,
+                  home: false,
+                  frontage: cls,
+                },
+              }
+            : p;
+        if (b) {
+          const building = { ...b, ...placed };
+          placements.push(building);
+          buildings.push(building);
+        } else placements.push(placed);
       }
     }
   }

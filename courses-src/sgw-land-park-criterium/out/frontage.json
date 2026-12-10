@@ -1,0 +1,184 @@
+{
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; sgw-land-park-criterium.osm; SHA-256 ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92; water input SHA-256 fd9ef57eaa4d8dd3613670de6f9b84cf8e8253315208b24dac537f57acc2eb6b; input SHA-256 ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92",
+  "runs": [
+    {
+      "side": "left",
+      "fromM": 0,
+      "toM": 1812.7160247921145,
+      "class": "school/park/green",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 0,
+      "toM": 1812.7160247921145,
+      "class": "school/park/green",
+      "footprintsUnmapped": false
+    }
+  ],
+  "buildings": [
+    {
+      "id": "osm:relation/6703763:-257.08067763105447:65.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -143.3092941906722,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-245.08067763105447:65.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -131.3515995054636,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-233.08067763105447:53.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -118.84730466063196,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-221.08067763105447:41.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -107.57379307974198,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-221.08067763105447:53.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -106.8474179190657,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-209.08067763105447:41.5810926004327",
+      "facility": "parkPond",
+      "atM": 1650.2331589824894,
+      "lateral": -95.66509211015257,
+      "yaw": 0.11046427429726786,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-185.08067763105447:-6.418907399567303",
+      "facility": "parkPond",
+      "atM": 1486.541745411178,
+      "lateral": -70.68263941969565,
+      "yaw": 0.7069245251268284,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-173.08067763105447:-18.418907399567303",
+      "facility": "parkPond",
+      "atM": 1485.2640155032573,
+      "lateral": -53.75998060212885,
+      "yaw": 0.7069245846610374,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-173.08067763105447:-6.418907399567303",
+      "facility": "parkPond",
+      "atM": 1494.3875642127207,
+      "lateral": -61.584203552199156,
+      "yaw": 0.7334985756643965,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-173.08067763105447:29.581092600432697",
+      "facility": "parkPond",
+      "atM": 1640.9960692622988,
+      "lateral": -62.26666000428961,
+      "yaw": 5.963873771689913,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-161.08067763105447:-6.418907399567303",
+      "facility": "parkPond",
+      "atM": 1495.0006900949063,
+      "lateral": -52.979053151200276,
+      "yaw": 0.7757216533693052,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-161.08067763105447:5.581092600432697",
+      "facility": "parkPond",
+      "atM": 1631.7295649137711,
+      "lateral": -61.171462335905495,
+      "yaw": 5.705101920949627,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:relation/6703763:-161.08067763105447:17.581092600432697",
+      "facility": "parkPond",
+      "atM": 1639.0149791499061,
+      "lateral": -55.529723781712455,
+      "yaw": 5.805314978325537,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/342484494",
+      "atM": 718.5174373377142,
+      "lateral": -17.887945772209804,
+      "yaw": 1.5416299876896615,
+      "width": 7.557915247924086,
+      "depth": 5.987723727843672,
+      "height": 3,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/342759301",
+      "atM": 541.9348849063359,
+      "lateral": -15.464214668016464,
+      "yaw": 1.3747449270554952,
+      "width": 6.276979508399052,
+      "depth": 3.8452100352716343,
+      "height": 3,
+      "class": "school/park/green"
+    }
+  ]
+}

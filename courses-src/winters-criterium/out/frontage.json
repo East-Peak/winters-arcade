@@ -1,0 +1,318 @@
+{
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; winters-criterium.osm; SHA-256 1967b666d27bfacfabaf95db0d23bcdee78b1c4c613c86204ff979bc22312fad; water input SHA-256 4ff03a7e78d3f1b04c8af215d09afde9300d31838ff8c281cf2c5a93695ceaa1; input SHA-256 1967b666d27bfacfabaf95db0d23bcdee78b1c4c613c86204ff979bc22312fad",
+  "runs": [
+    {
+      "side": "left",
+      "fromM": 0,
+      "toM": 300,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 300,
+      "toM": 375,
+      "class": "industrial/warehouse",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 375,
+      "toM": 400,
+      "class": "residential",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 400,
+      "toM": 650,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 650,
+      "toM": 915.4647914985287,
+      "class": "industrial/warehouse",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 0,
+      "toM": 100,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 100,
+      "toM": 200,
+      "class": "school/park/green",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 200,
+      "toM": 225,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 225,
+      "toM": 350,
+      "class": "residential",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 350,
+      "toM": 575,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 575,
+      "toM": 650,
+      "class": "residential",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 650,
+      "toM": 825,
+      "class": "industrial/warehouse",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 825,
+      "toM": 915.4647914985287,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    }
+  ],
+  "buildings": [
+    {
+      "id": "osm:way/1207904367",
+      "atM": 824.4141464367939,
+      "lateral": 29.652790562863082,
+      "yaw": 2.3678489381735472,
+      "width": 36.293052116054724,
+      "depth": 9.89562160704397,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1210841645",
+      "atM": 310.286129548654,
+      "lateral": 25.975276093082226,
+      "yaw": 3.53093628329623,
+      "width": 38.18334275693759,
+      "depth": 36.652009706457804,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/1210841646",
+      "atM": 711.9263364515762,
+      "lateral": -28.572779545141632,
+      "yaw": 4.698544509044305,
+      "width": 49.75084037130107,
+      "depth": 35.36313787239059,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1210841647",
+      "atM": 350.83121639940794,
+      "lateral": -23.60220935070362,
+      "yaw": 3.155012372702314,
+      "width": 14.883656870260616,
+      "depth": 10.096930218772826,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1210841648",
+      "atM": 667.4779488647686,
+      "lateral": -41.378314209965424,
+      "yaw": 4.686438015722511,
+      "width": 13.921359878062475,
+      "depth": 10.522664350474678,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1210841649",
+      "atM": 680.3859602364766,
+      "lateral": -41.374944276018915,
+      "yaw": 1.549751180464518,
+      "width": 13.066148112100194,
+      "depth": 9.4821872287282,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1210841650",
+      "atM": 369.20052253573033,
+      "lateral": -24.685169527085282,
+      "yaw": 1.5874945123979027,
+      "width": 21.119806176611917,
+      "depth": 13.0720419225377,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/1211962096",
+      "atM": 279.1670650254109,
+      "lateral": -15.088764698876851,
+      "yaw": 4.696736938414503,
+      "width": 25.910369049071935,
+      "depth": 16.97100101384318,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/1211962097",
+      "atM": 290.29638419940454,
+      "lateral": 15.94152784748348,
+      "yaw": 4.718564311562194,
+      "width": 14.502134912765037,
+      "depth": 8.135900539874115,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/1211962098",
+      "atM": 267.74012891036904,
+      "lateral": 19.452306188826203,
+      "yaw": 3.151272411239426,
+      "width": 7.486000959785329,
+      "depth": 6.407596014201772,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/1211962099",
+      "atM": 252.3067727561937,
+      "lateral": 35.41649253349576,
+      "yaw": 7.863887761740567,
+      "width": 7.258340484028146,
+      "depth": 6.19122623573918,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/1211962101",
+      "atM": 597.3341071052845,
+      "lateral": 26.758148625254012,
+      "yaw": 6.281340313787084,
+      "width": 27.20793445466623,
+      "depth": 9.409584065332098,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/166319207",
+      "atM": 67.07186189980781,
+      "lateral": 37.93969953229319,
+      "yaw": -0.012371594830396404,
+      "width": 59.098088814675364,
+      "depth": 37.70041759806716,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/166319210",
+      "atM": 99.27716676654266,
+      "lateral": 37.30786186555036,
+      "yaw": 3.914345785459955,
+      "width": 37.38904036547473,
+      "depth": 27.89320241072648,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/773632096",
+      "atM": 241.91882590772408,
+      "lateral": -16.64448133838765,
+      "yaw": 4.720771906657637,
+      "width": 37.719591193031306,
+      "depth": 18.077130133551705,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/773632097",
+      "atM": 166.98497827949873,
+      "lateral": -30.26421894970992,
+      "yaw": 0.01083222647109272,
+      "width": 30.493764699549544,
+      "depth": 14.20354924714188,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/773632098",
+      "atM": 149.8358610247472,
+      "lateral": -27.001497869940923,
+      "yaw": 0.010982681541852113,
+      "width": 27.720458660122134,
+      "depth": 11.638114119318551,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/773632099",
+      "atM": 28.728690717629984,
+      "lateral": 46.43200420638841,
+      "yaw": 3.1413851423646157,
+      "width": 87.87463475466738,
+      "depth": 36.52632701753603,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/773632103",
+      "atM": 99.27716676654266,
+      "lateral": 52.793538642776866,
+      "yaw": 3.9189334022211204,
+      "width": 35.443222113112625,
+      "depth": 22.598804576620456,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/925273143",
+      "atM": 165.7040333652736,
+      "lateral": 19.462634340089078,
+      "yaw": 1.0354769612565922,
+      "width": 9.699934120385848,
+      "depth": 8.848728719069321,
+      "height": 3,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/99823653",
+      "atM": 707.8164283429599,
+      "lateral": 46.27405667887559,
+      "yaw": 4.693077759583969,
+      "width": 121.00104091230521,
+      "depth": 74.59349307281347,
+      "height": 3,
+      "class": "industrial/warehouse"
+    },
+    {
+      "id": "osm:way/99823659",
+      "atM": 752.4624923184695,
+      "lateral": -46.50087298015472,
+      "yaw": 6.278548070792657,
+      "width": 73.22287241604471,
+      "depth": 28.06704480094257,
+      "height": 3,
+      "class": "industrial/warehouse"
+    }
+  ]
+}

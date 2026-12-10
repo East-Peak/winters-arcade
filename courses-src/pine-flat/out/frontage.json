@@ -1,0 +1,3470 @@
+{
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; pine-flat.osm; SHA-256 bb410f021990a22545ec5fa83e31195688892a7970aea80963e6865f4d9c7310; water input SHA-256 bdc33fc6484f4f75216dca5f01015fc44b311c8242ded7a51d8d337cf6baade2; input SHA-256 bb410f021990a22545ec5fa83e31195688892a7970aea80963e6865f4d9c7310",
+  "runs": [
+    {
+      "side": "left",
+      "fromM": 0,
+      "toM": 375,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 375,
+      "toM": 600,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 600,
+      "toM": 650,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 650,
+      "toM": 1050,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 1050,
+      "toM": 1525,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 1525,
+      "toM": 3050,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 3050,
+      "toM": 3275,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 3275,
+      "toM": 3350,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 3350,
+      "toM": 3575,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 3575,
+      "toM": 8300,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 8300,
+      "toM": 8850,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 8850,
+      "toM": 9175,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9175,
+      "toM": 9350,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9350,
+      "toM": 9525,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9525,
+      "toM": 9575,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9575,
+      "toM": 9650,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9650,
+      "toM": 9775,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9775,
+      "toM": 9875,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 9875,
+      "toM": 10350,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 10350,
+      "toM": 10675,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 10675,
+      "toM": 11025,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 11025,
+      "toM": 11275,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 11275,
+      "toM": 11300,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 11300,
+      "toM": 11325,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 11325,
+      "toM": 16800,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 16800,
+      "toM": 17325,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 17325,
+      "toM": 21450,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 21450,
+      "toM": 22050,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 22050,
+      "toM": 28025,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 28025,
+      "toM": 28575,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 28575,
+      "toM": 28825,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 28825,
+      "toM": 29525,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 29525,
+      "toM": 29675,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 29675,
+      "toM": 30000,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 30000,
+      "toM": 30525,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 30525,
+      "toM": 35175,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 35175,
+      "toM": 35825,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 35825,
+      "toM": 37325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 37325,
+      "toM": 37775,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 37775,
+      "toM": 37800,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 37800,
+      "toM": 38300,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 38300,
+      "toM": 38575,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 38575,
+      "toM": 39250,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 39250,
+      "toM": 39275,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 39275,
+      "toM": 39300,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 39300,
+      "toM": 40400,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 40400,
+      "toM": 40625,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 40625,
+      "toM": 40950,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 40950,
+      "toM": 43300,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 43300,
+      "toM": 48325,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 48325,
+      "toM": 48375,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 48375,
+      "toM": 48400,
+      "class": "residential",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 48400,
+      "toM": 49325,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 49325,
+      "toM": 49725,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 49725,
+      "toM": 49825,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 49825,
+      "toM": 49975,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 49975,
+      "toM": 51050,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 51050,
+      "toM": 52150,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 52150,
+      "toM": 52550,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 52550,
+      "toM": 52600,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 52600,
+      "toM": 53275,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 53275,
+      "toM": 53450,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 53450,
+      "toM": 53500,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 53500,
+      "toM": 54300,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 54300,
+      "toM": 56325,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 56325,
+      "toM": 56750,
+      "class": "industrial/warehouse",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 56750,
+      "toM": 57075,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 57075,
+      "toM": 57100,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 57100,
+      "toM": 57925,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 57925,
+      "toM": 58025,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 58025,
+      "toM": 58050,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 58050,
+      "toM": 58900,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 58900,
+      "toM": 59025,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 59025,
+      "toM": 59075,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 59075,
+      "toM": 60125,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 60125,
+      "toM": 60225,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 60225,
+      "toM": 60375,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 60375,
+      "toM": 60600,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 60600,
+      "toM": 61275,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 61275,
+      "toM": 62175,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 62175,
+      "toM": 62575,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 62575,
+      "toM": 64250,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 64250,
+      "toM": 64575,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 64575,
+      "toM": 64900,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 64900,
+      "toM": 65025,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 65025,
+      "toM": 65850,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 65850,
+      "toM": 66150,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66150,
+      "toM": 66325,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66325,
+      "toM": 66450,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 66450,
+      "toM": 66550,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66550,
+      "toM": 66575,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66575,
+      "toM": 66850,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66850,
+      "toM": 66875,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 66875,
+      "toM": 67075,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 67075,
+      "toM": 67100,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 67100,
+      "toM": 67850,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 67850,
+      "toM": 69050,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 69050,
+      "toM": 69450,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 69450,
+      "toM": 69575,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 69575,
+      "toM": 70275,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 70275,
+      "toM": 71075,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 71075,
+      "toM": 71475,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 71475,
+      "toM": 71750,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 71750,
+      "toM": 71775,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 71775,
+      "toM": 71875,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 71875,
+      "toM": 72450,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 72450,
+      "toM": 73300,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 73300,
+      "toM": 73350,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 73350,
+      "toM": 94825,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 94825,
+      "toM": 95650,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "left",
+      "fromM": 95650,
+      "toM": 95775,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 95775,
+      "toM": 95825,
+      "class": "industrial/warehouse",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 95825,
+      "toM": 101675,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 101675,
+      "toM": 104300,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 104300,
+      "toM": 104400,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 104400,
+      "toM": 104545.53695155801,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 0,
+      "toM": 400,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 400,
+      "toM": 425,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 425,
+      "toM": 525,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 525,
+      "toM": 575,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 575,
+      "toM": 600,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 600,
+      "toM": 1050,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 1050,
+      "toM": 1525,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 1525,
+      "toM": 3025,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 3025,
+      "toM": 3650,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 3650,
+      "toM": 8325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 8325,
+      "toM": 8850,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 8850,
+      "toM": 9175,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 9175,
+      "toM": 9300,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 9300,
+      "toM": 10025,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 10025,
+      "toM": 10275,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 10275,
+      "toM": 10800,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 10800,
+      "toM": 16775,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 16775,
+      "toM": 17375,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 17375,
+      "toM": 21500,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 21500,
+      "toM": 22025,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 22025,
+      "toM": 27500,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27500,
+      "toM": 27550,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27550,
+      "toM": 27575,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27575,
+      "toM": 27675,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27675,
+      "toM": 27725,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27725,
+      "toM": 27800,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 27800,
+      "toM": 28175,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 28175,
+      "toM": 28500,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 28500,
+      "toM": 28975,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 28975,
+      "toM": 29075,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29075,
+      "toM": 29175,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29175,
+      "toM": 29250,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29250,
+      "toM": 29325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29325,
+      "toM": 29500,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29500,
+      "toM": 29675,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 29675,
+      "toM": 30000,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 30000,
+      "toM": 30525,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 30525,
+      "toM": 35275,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 35275,
+      "toM": 35500,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 35500,
+      "toM": 35575,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 35575,
+      "toM": 35775,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 35775,
+      "toM": 37325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 37325,
+      "toM": 37800,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 37800,
+      "toM": 38300,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 38300,
+      "toM": 38850,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 38850,
+      "toM": 39275,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 39275,
+      "toM": 39375,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 39375,
+      "toM": 39575,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 39575,
+      "toM": 40375,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 40375,
+      "toM": 40400,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 40400,
+      "toM": 41650,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 41650,
+      "toM": 42800,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 42800,
+      "toM": 46550,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 46550,
+      "toM": 46625,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 46625,
+      "toM": 54500,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 54500,
+      "toM": 54850,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 54850,
+      "toM": 55125,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 55125,
+      "toM": 55200,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 55200,
+      "toM": 55775,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 55775,
+      "toM": 55825,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 55825,
+      "toM": 56350,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 56350,
+      "toM": 56675,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 56675,
+      "toM": 58100,
+      "class": "woodland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 58100,
+      "toM": 58200,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 58200,
+      "toM": 58525,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 58525,
+      "toM": 58625,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 58625,
+      "toM": 58875,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 58875,
+      "toM": 58925,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 58925,
+      "toM": 59050,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 59050,
+      "toM": 59200,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 59200,
+      "toM": 59300,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 59300,
+      "toM": 59450,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 59450,
+      "toM": 59700,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 59700,
+      "toM": 59975,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 59975,
+      "toM": 60200,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 60200,
+      "toM": 60275,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 60275,
+      "toM": 60350,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 60350,
+      "toM": 61175,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 61175,
+      "toM": 61475,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 61475,
+      "toM": 61500,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 61500,
+      "toM": 61775,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 61775,
+      "toM": 61800,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 61800,
+      "toM": 62175,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 62175,
+      "toM": 62800,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 62800,
+      "toM": 64600,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 64600,
+      "toM": 64625,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 64625,
+      "toM": 65150,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 65150,
+      "toM": 65500,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 65500,
+      "toM": 66500,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 66500,
+      "toM": 66550,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 66550,
+      "toM": 66875,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 66875,
+      "toM": 67050,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 67050,
+      "toM": 67075,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 67075,
+      "toM": 67100,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 67100,
+      "toM": 68200,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 68200,
+      "toM": 68250,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 68250,
+      "toM": 68625,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 68625,
+      "toM": 69875,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 69875,
+      "toM": 69950,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 69950,
+      "toM": 69975,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 69975,
+      "toM": 70275,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 70275,
+      "toM": 70475,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 70475,
+      "toM": 70875,
+      "class": "farmland/orchard/vineyard",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 70875,
+      "toM": 71775,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 71775,
+      "toM": 71900,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 71900,
+      "toM": 72275,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 72275,
+      "toM": 72300,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 72300,
+      "toM": 72325,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 72325,
+      "toM": 72400,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 72400,
+      "toM": 73300,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 73300,
+      "toM": 73350,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 73350,
+      "toM": 80950,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 80950,
+      "toM": 81525,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 81525,
+      "toM": 81550,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 81550,
+      "toM": 82250,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 82250,
+      "toM": 82325,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 82325,
+      "toM": 82525,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 82525,
+      "toM": 83850,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 83850,
+      "toM": 83900,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 83900,
+      "toM": 94025,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 94025,
+      "toM": 94325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 94325,
+      "toM": 94400,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 94400,
+      "toM": 94925,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 94925,
+      "toM": 95250,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 95250,
+      "toM": 96175,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 96175,
+      "toM": 96375,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 96375,
+      "toM": 101650,
+      "class": "open/grassland",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 101650,
+      "toM": 104325,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 104325,
+      "toM": 104545.53695155801,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    }
+  ],
+  "buildings": [
+    {
+      "id": "osm:way/1158706803",
+      "atM": 48389.06766204807,
+      "lateral": -42.88017513912047,
+      "yaw": 6.322477437707278,
+      "width": 13.487788799088321,
+      "depth": 17.10545795258531,
+      "height": 3,
+      "class": "residential"
+    },
+    {
+      "id": "osm:way/1287437487:-16706.31887516702:-12645.947592599736",
+      "facility": "parkPond",
+      "atM": 64565.57605589026,
+      "lateral": -87.79561553661193,
+      "yaw": 4.551588794028505,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16694.31887516702:-12645.947592599736",
+      "facility": "parkPond",
+      "atM": 64555.34386472725,
+      "lateral": -89.737012350011,
+      "yaw": 4.534843702656008,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16694.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64553.21770621695,
+      "lateral": -77.9266695441821,
+      "yaw": 4.5334477414537995,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16694.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64551.09154770679,
+      "lateral": -66.1163267391242,
+      "yaw": 4.533447733971838,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16694.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64548.96538919664,
+      "lateral": -54.305983934068095,
+      "yaw": 4.533447726090515,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16694.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64546.83923068634,
+      "lateral": -42.4956411282392,
+      "yaw": 4.533447717912521,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16682.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64541.40115729381,
+      "lateral": -80.05171138417359,
+      "yaw": 4.53344769891269,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16682.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64539.27499878365,
+      "lateral": -68.24136857911748,
+      "yaw": 4.533447690509337,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16682.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64537.1488402735,
+      "lateral": -56.43102577406138,
+      "yaw": 4.533447683549391,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16682.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64535.0226817632,
+      "lateral": -44.62068296823248,
+      "yaw": 4.533447675146036,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16670.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64529.94257883306,
+      "lateral": -82.18300634967856,
+      "yaw": 4.529072499899609,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16670.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64527.764977729086,
+      "lateral": -70.38202736965985,
+      "yaw": 4.529072490690907,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16670.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64525.58737662511,
+      "lateral": -58.581048389640486,
+      "yaw": 4.529072483220885,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16670.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64523.409775520995,
+      "lateral": -46.78006940884831,
+      "yaw": 4.529072473838311,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16658.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64518.13530920233,
+      "lateral": -84.3594472764764,
+      "yaw": 4.529072453871487,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16658.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64515.95770809835,
+      "lateral": -72.55846829645768,
+      "yaw": 4.52907244564752,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16658.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64513.780106994374,
+      "lateral": -60.7574893164401,
+      "yaw": 4.529072436960413,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16658.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64511.60250589025,
+      "lateral": -48.956510335647934,
+      "yaw": 4.529072429316514,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16646.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64505.95108427062,
+      "lateral": -86.53566330820877,
+      "yaw": 4.531785356935163,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16646.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64503.82492793389,
+      "lateral": -74.72532050315267,
+      "yaw": 4.53344755945689,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16646.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64501.69877159716,
+      "lateral": -62.914977698096564,
+      "yaw": 4.533447551514208,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16646.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64499.572615260295,
+      "lateral": -51.104634892265864,
+      "yaw": 4.533447543571523,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16634.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64494.13454742799,
+      "lateral": -88.66070514797833,
+      "yaw": 4.5334475240495955,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16634.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64492.00839109125,
+      "lateral": -76.85036234292224,
+      "yaw": 4.533447516219584,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16634.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64489.88223475452,
+      "lateral": -65.04001953786432,
+      "yaw": 4.533447508512231,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16634.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64487.75607841765,
+      "lateral": -53.229676732035436,
+      "yaw": 4.533447500160195,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16622.31887516702:-12633.947592599736",
+      "facility": "parkPond",
+      "atM": 64482.318010584095,
+      "lateral": -90.78574698797162,
+      "yaw": 4.533447480525571,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16622.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64480.53587791406,
+      "lateral": -78.97905095530861,
+      "yaw": 4.5298028676601705,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16622.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64478.35827903264,
+      "lateral": -67.17807197527081,
+      "yaw": 4.529072304786879,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16622.31887516702:-12597.947592599736",
+      "facility": "parkPond",
+      "atM": 64476.18068015108,
+      "lateral": -55.377092994457755,
+      "yaw": 4.5290722957520115,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16610.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64468.72862033501,
+      "lateral": -81.15549188177172,
+      "yaw": 4.529072267561114,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16610.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64466.55102145359,
+      "lateral": -69.35451290173212,
+      "yaw": 4.52907225852624,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16598.31887516702:-12621.947592599736",
+      "facility": "parkPond",
+      "atM": 64456.921362754714,
+      "lateral": -83.33193280846277,
+      "yaw": 4.529665532578435,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16598.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64454.43219948267,
+      "lateral": -71.52397146167645,
+      "yaw": 4.533447376589234,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1287437487:-16586.31887516702:-12609.947592599736",
+      "facility": "parkPond",
+      "atM": 64442.61567471806,
+      "lateral": -73.64901330166974,
+      "yaw": 4.533447333525768,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 44.59783722999791,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 50.49430880420879,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 58.29565470596529,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 67.34308794202772,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 77.19973853342488,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17527.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 87.59285225173912,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 55.8468205887553,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 60.659504662451965,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 67.29252292696691,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 75.2661396502233,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 84.20035578255238,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17515.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 93.82114926749848,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 67.35553172739745,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 71.39660909526343,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 77.11150320337548,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 84.15991957134189,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 92.23665322590702,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17503.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 101.09554062510401,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 79.01055586766472,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 82.48258043089328,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 87.47619224978368,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 93.74855917021691,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 101.06186463030032,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17491.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 109.20718208304334,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 90.755541004077,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 93.79379701752197,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 98.21397301273606,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 103.83974494824703,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 110.4871067906952,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17479.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 117.98351114856818,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 102.55958515610753,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 105.25766786041899,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 109.21485603797963,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 114.30045019756993,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 120.3715126241614,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17467.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 127.28711320237599,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9352.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 114.404408969152,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9340.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 116.82926400351239,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9328.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 120.40674841380252,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9316.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 125.03796703223898,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9304.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 130.61087755473037,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1289136890:-17455.554064283362:-9292.014476999899",
+      "facility": "parkPond",
+      "atM": 68650.72938054113,
+      "lateral": 137.0106180979511,
+      "yaw": 5.731857113162418,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17154.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72328.46398090334,
+      "lateral": 52.60488816176631,
+      "yaw": 0.6057223440892294,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17154.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72338.59807461855,
+      "lateral": 45.714499031457244,
+      "yaw": 0.6111861805422705,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17154.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72348.442888266,
+      "lateral": 38.80151494357846,
+      "yaw": 0.6111857356031735,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17142.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72325.46566091625,
+      "lateral": 69.31046970039205,
+      "yaw": 0.6057224797544032,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17142.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72335.69169527174,
+      "lateral": 62.43618593795446,
+      "yaw": 0.6111863116530065,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17142.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72345.53650891854,
+      "lateral": 55.52320185052586,
+      "yaw": 0.6111858671308942,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17142.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72355.38132256597,
+      "lateral": 48.61021776264707,
+      "yaw": 0.61118542177439,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17142.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72364.99709322507,
+      "lateral": 41.73748405805878,
+      "yaw": 0.6057206981745038,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72332.35030002866,
+      "lateral": 79.15687566783144,
+      "yaw": 0.6073606131160555,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72342.63012957244,
+      "lateral": 72.2448887580591,
+      "yaw": 0.6111859979374261,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72352.47494321925,
+      "lateral": 65.33190467063402,
+      "yaw": 0.611185553719005,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72361.99877792066,
+      "lateral": 58.443065597722494,
+      "yaw": 0.605720833622748,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72371.88172158693,
+      "lateral": 51.5838900254952,
+      "yaw": 0.605720387162549,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17130.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72381.76466525323,
+      "lateral": 44.72471445326842,
+      "yaw": 0.6057199404494643,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7652.680072800045",
+      "facility": "parkPond",
+      "atM": 72329.35198004093,
+      "lateral": 95.86245720690478,
+      "yaw": 0.6057223042932186,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72339.72375022563,
+      "lateral": 88.96657566455633,
+      "yaw": 0.6111861298816483,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72349.56856387242,
+      "lateral": 82.05359157712824,
+      "yaw": 0.6111856849424323,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72359.00046261487,
+      "lateral": 75.14864713679933,
+      "yaw": 0.6057209690708968,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72368.8834062818,
+      "lateral": 68.28947156412393,
+      "yaw": 0.6057205228123709,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72378.76634994808,
+      "lateral": 61.43029599189662,
+      "yaw": 0.6057200762507688,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72388.64928900402,
+      "lateral": 54.57112041931827,
+      "yaw": 0.6057196300055618,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17118.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72398.53222493362,
+      "lateral": 47.7119448460522,
+      "yaw": 0.6057191830224383,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7652.680072800045",
+      "facility": "parkPond",
+      "atM": 72336.8173708789,
+      "lateral": 105.68826257253626,
+      "yaw": 0.6111862613076267,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72346.66218452634,
+      "lateral": 98.77527848465748,
+      "yaw": 0.6111858162672428,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72356.50699817314,
+      "lateral": 91.86229439723185,
+      "yaw": 0.6111853710120939,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72365.88509097675,
+      "lateral": 84.99505310423471,
+      "yaw": 0.6057206577573411,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72375.76803464368,
+      "lateral": 78.1358775315593,
+      "yaw": 0.6057202118001312,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72385.65097604788,
+      "lateral": 71.27670195915779,
+      "yaw": 0.6057197648337524,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72395.53391197682,
+      "lateral": 64.41752638634334,
+      "yaw": 0.6057193182703913,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17106.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72405.4168479064,
+      "lateral": 57.55835081307726,
+      "yaw": 0.6057188719073511,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7652.680072800045",
+      "facility": "parkPond",
+      "atM": 72343.75580517961,
+      "lateral": 115.49696539264146,
+      "yaw": 0.611185947186073,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72353.60061882705,
+      "lateral": 108.58398130476264,
+      "yaw": 0.6111855023479079,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72362.88677567233,
+      "lateral": 101.7006346439009,
+      "yaw": 0.6057207933062928,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72372.76971933863,
+      "lateral": 94.8414590716736,
+      "yaw": 0.6057203472487187,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72382.65266300555,
+      "lateral": 87.98228349899573,
+      "yaw": 0.605719900939508,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72392.53559902066,
+      "lateral": 81.12310792618742,
+      "yaw": 0.605719453618928,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72402.4185349496,
+      "lateral": 74.26393235337243,
+      "yaw": 0.6057190074575618,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17094.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72412.30146733431,
+      "lateral": 67.40475678037562,
+      "yaw": 0.6057185610085141,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72359.8884603672,
+      "lateral": 118.40621618252665,
+      "yaw": 0.6057209291571887,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72369.77140403348,
+      "lateral": 111.54704061029935,
+      "yaw": 0.6057204823951715,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72379.65434769978,
+      "lateral": 104.68786503807205,
+      "yaw": 0.6057200362361943,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72389.53728606379,
+      "lateral": 97.82868946499299,
+      "yaw": 0.6057195891687289,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72399.42022199272,
+      "lateral": 90.96951389217553,
+      "yaw": 0.6057191432090359,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72409.3031567232,
+      "lateral": 84.11033831945193,
+      "yaw": 0.6057186967603025,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17082.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72419.18608491574,
+      "lateral": 77.25116274677407,
+      "yaw": 0.6057182501944582,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7640.680072800045",
+      "facility": "parkPond",
+      "atM": 72366.77308872908,
+      "lateral": 128.252622149962,
+      "yaw": 0.6057206176422089,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72376.65603239536,
+      "lateral": 121.39344657773472,
+      "yaw": 0.6057201716849058,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72386.53897310697,
+      "lateral": 114.53427100528114,
+      "yaw": 0.6057197246177538,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72396.42190903657,
+      "lateral": 107.67509543201858,
+      "yaw": 0.6057192788764647,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72406.3048449655,
+      "lateral": 100.8159198592006,
+      "yaw": 0.6057188324126525,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72416.18777430533,
+      "lateral": 93.95674428688731,
+      "yaw": 0.605718385946466,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17070.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72426.07070249788,
+      "lateral": 87.09756871420946,
+      "yaw": 0.6057179391785409,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7628.680072800045",
+      "facility": "parkPond",
+      "atM": 72383.5406601501,
+      "lateral": 131.23985254408723,
+      "yaw": 0.6057198603053661,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72393.42359607904,
+      "lateral": 124.38067697127276,
+      "yaw": 0.6057194138055821,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72403.30653200862,
+      "lateral": 117.52150139800669,
+      "yaw": 0.6057189677615322,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72413.18946369487,
+      "lateral": 110.66232582551305,
+      "yaw": 0.6057185213963402,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72423.07239188676,
+      "lateral": 103.80315025328576,
+      "yaw": 0.6057180751488563,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17058.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72432.80164234794,
+      "lateral": 96.94409558859653,
+      "yaw": 0.6027803851793282,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17046.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72400.30821905182,
+      "lateral": 134.22708293829888,
+      "yaw": 0.605719103110317,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17046.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72410.19115308512,
+      "lateral": 127.36790736517871,
+      "yaw": 0.6057186563427222,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17046.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72420.07408127702,
+      "lateral": 120.50873179295193,
+      "yaw": 0.6057182108003073,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17046.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72429.95700946891,
+      "lateral": 113.64955622072516,
+      "yaw": 0.6057177633104901,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17046.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72439.20904881626,
+      "lateral": 106.82980910897415,
+      "yaw": 0.599842849011371,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17034.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72407.1928420246,
+      "lateral": 144.07348890532393,
+      "yaw": 0.6057187921220952,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17034.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72417.07577066727,
+      "lateral": 137.2143133326141,
+      "yaw": 0.6057183455288212,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17034.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72426.95869885916,
+      "lateral": 130.35513776038732,
+      "yaw": 0.6057178989621613,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17034.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72436.111988795,
+      "lateral": 123.5175164727006,
+      "yaw": 0.5998429887604143,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17034.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72446.03558368505,
+      "lateral": 116.71642192363657,
+      "yaw": 0.5998425408561799,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17022.64588529307:-7616.680072800045",
+      "facility": "parkPond",
+      "atM": 72414.07746005616,
+      "lateral": 153.91989487169093,
+      "yaw": 0.6057184809787232,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17022.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72423.9603882487,
+      "lateral": 147.06071929901256,
+      "yaw": 0.6057180346137373,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17022.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72433.01492877366,
+      "lateral": 140.20522383494017,
+      "yaw": 0.6021538984973654,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17022.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72442.93852366306,
+      "lateral": 133.40412928632162,
+      "yaw": 0.5998426805056248,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17022.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72452.86211855311,
+      "lateral": 126.60303473725759,
+      "yaw": 0.5998422325008487,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17010.64588529307:-7604.680072800045",
+      "facility": "parkPond",
+      "atM": 72430.84500583085,
+      "lateral": 156.90712526645194,
+      "yaw": 0.605717723496791,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17010.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72439.84146364244,
+      "lateral": 150.0918366496036,
+      "yaw": 0.5998428206540847,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17010.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72449.76505853185,
+      "lateral": 143.29074210098506,
+      "yaw": 0.5998423723501639,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-17010.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72460.0926633048,
+      "lateral": 136.48327956711512,
+      "yaw": 0.6027850896489637,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-16998.64588529307:-7592.680072800045",
+      "facility": "parkPond",
+      "atM": 72446.6679985105,
+      "lateral": 159.97844946322462,
+      "yaw": 0.5998425116771451,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-16998.64588529307:-7580.680072800045",
+      "facility": "parkPond",
+      "atM": 72456.5915933999,
+      "lateral": 153.1773549146066,
+      "yaw": 0.599842064194209,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-16998.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72466.94832096648,
+      "lateral": 146.34979073319468,
+      "yaw": 0.6027847803000296,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/1291329751:-16986.64588529307:-7568.680072800045",
+      "facility": "parkPond",
+      "atM": 72473.80397862886,
+      "lateral": 156.21630190031067,
+      "yaw": 0.602784470248829,
+      "width": 11.8,
+      "depth": 11.8,
+      "height": 0.06,
+      "class": "school/park/green"
+    }
+  ]
+}

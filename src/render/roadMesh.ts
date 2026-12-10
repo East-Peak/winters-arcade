@@ -1,3 +1,4 @@
+import { hasCenterlineRule } from '../game/courseRules';
 import { frontageAt } from './frontageLook';
 import { realAt } from './frontagePlan';
 import { sidewalkOuter } from './urbanPlan';
@@ -173,8 +174,10 @@ export function buildRoad(
       }
     }
 
-    strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);
-    strip(paint, track, s0, s1, 0.08, 0.22, PALETTE.yellowLine);
+    if (hasCenterlineRule(track.course)) {
+      strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);
+      strip(paint, track, s0, s1, 0.08, 0.22, PALETTE.yellowLine);
+    }
     // A road that joins this one leaves its edge line broken across its mouth.
     const broken = (side: -1 | 1): boolean =>
       gaps.some((g) => g.side === side && s1 > g.from && s0 < g.to);

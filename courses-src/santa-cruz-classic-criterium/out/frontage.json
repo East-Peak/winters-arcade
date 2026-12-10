@@ -1,5 +1,5 @@
 {
-  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; santa-cruz-classic-criterium.osm; SHA-256 a86d1cd2378892015ef7f184dfc21b09a374d50266e27962a3f631868a4722b3; input SHA-256 a86d1cd2378892015ef7f184dfc21b09a374d50266e27962a3f631868a4722b3",
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; santa-cruz-classic-criterium.osm; SHA-256 a86d1cd2378892015ef7f184dfc21b09a374d50266e27962a3f631868a4722b3; water input SHA-256 687f4d0a60ab10f0ea514cd6b3fa2929be1b4a557619a49394e189b880ee143a; input SHA-256 a86d1cd2378892015ef7f184dfc21b09a374d50266e27962a3f631868a4722b3",
   "runs": [
     {
       "side": "left",

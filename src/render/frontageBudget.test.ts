@@ -1,3 +1,5 @@
+import { registerInspectionLook } from '../app/inspectionLook';
+import { urbanStyle } from './defaultLook';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { buildCompiledCourse } from '../track/courses/compiled';
@@ -6,16 +8,24 @@ import { planFrontage } from './frontagePlan';
 import { PropBuilder } from './props/propKit';
 import { PROP_LIBRARY } from './props/index';
 import { plantSmooth, SMOOTH_PROPS } from './props/smoothProps';
-import { frontageBuilding } from './props/residential';
+import { frontageBuilding, parkFacility } from './props/residential';
 import { PERSON_SCALE } from './personBody';
 
 it.each(FRONTAGE_COURSES)(
   'bounds all-course geometry and merged draw calls (no culling credit): %s',
-  (id) => {
+  async (id) => {
     const read = (f: string) => JSON.parse(readFileSync(`courses-src/${id}/out/${f}.json`, 'utf8'));
     const game = read('game'),
-      track = buildCompiledCourse(id, game, read('road')).build(1);
-    const plan = planFrontage(track, read('frontage'), 'city-streets', game.corners, PERSON_SCALE);
+      compiled = buildCompiledCourse(id, game, read('road'));
+    await registerInspectionLook(compiled);
+    const track = compiled.build(1);
+    const plan = planFrontage(
+      track,
+      read('frontage'),
+      urbanStyle(track.course),
+      game.corners,
+      PERSON_SCALE,
+    );
     const batches = new Set<string>();
     let near = 0,
       far = 0;
@@ -24,7 +34,9 @@ it.each(FRONTAGE_COURSES)(
       b.at([p.x, 0, p.z], p.yaw, () => {
         if (p.building) {
           const v = p.building;
-          frontageBuilding(b, v.width, v.depth, v.height, v.home, false, v.frontage);
+          if (v.facility) parkFacility(b, v.width, v.depth, v.facility === 'parkPond');
+          else
+            frontageBuilding(b, v.width, v.depth, v.height, v.home, false, v.frontage, p.variant);
         } else if (p.prop in SMOOTH_PROPS) plantSmooth(b, p, plan.placements);
         else PROP_LIBRARY.find((v) => v.id === p.prop)!.build(b);
       });

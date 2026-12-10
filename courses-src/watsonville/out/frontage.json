@@ -1,5 +1,5 @@
 {
-  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; watsonville.osm; SHA-256 a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95; input SHA-256 a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95",
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; watsonville.osm; SHA-256 a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95; water input SHA-256 6b1093b403dcc22c84a12d963e3443a97285192322796c068dac8ea22617e230; input SHA-256 a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95",
   "runs": [
     {
       "side": "left",

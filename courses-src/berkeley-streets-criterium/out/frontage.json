@@ -1,5 +1,5 @@
 {
-  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; berkeley-streets-criterium.osm; SHA-256 3b0905a96295f4103a27ccb549f6f5cb83b4589cd4fe15aa27aa65b6c6ff308b; input SHA-256 3b0905a96295f4103a27ccb549f6f5cb83b4589cd4fe15aa27aa65b6c6ff308b",
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; berkeley-streets-criterium.osm; SHA-256 3b0905a96295f4103a27ccb549f6f5cb83b4589cd4fe15aa27aa65b6c6ff308b; water input SHA-256 b05092a2243c580c283601b6d96ecfee1090fc2aeba0ff88613cfdea653ed7e5; input SHA-256 3b0905a96295f4103a27ccb549f6f5cb83b4589cd4fe15aa27aa65b6c6ff308b",
   "runs": [
     {
       "side": "left",
@@ -46,6 +46,17 @@
   ],
   "buildings": [
     {
+      "id": "osm:way/1070807580",
+      "facility": "parkField",
+      "atM": 704.6702556767722,
+      "lateral": -28.919649770250803,
+      "yaw": -1.5747309938798373,
+      "width": 77.7203478926948,
+      "depth": 40.00558614045661,
+      "height": 3,
+      "class": "school/park/green"
+    },
+    {
       "id": "osm:way/402498769",
       "atM": 305.4611597389323,
       "lateral": -23.04332832406276,
@@ -54,6 +65,28 @@
       "depth": 7.931094421736667,
       "height": 3,
       "class": "residential"
+    },
+    {
+      "id": "osm:way/41871665",
+      "facility": "parkField",
+      "atM": 796.412450429459,
+      "lateral": -19.869836533598274,
+      "yaw": -1.5735590635634387,
+      "width": 25.81561990452721,
+      "depth": 15.36876053114419,
+      "height": 3,
+      "class": "school/park/green"
+    },
+    {
+      "id": "osm:way/41871666",
+      "facility": "parkField",
+      "atM": 766.7869478260291,
+      "lateral": -24.146714063597678,
+      "yaw": -1.5699066611933095,
+      "width": 18.132729090753656,
+      "depth": 9.047071508002379,
+      "height": 3,
+      "class": "school/park/green"
     },
     {
       "id": "osm:way/455875450",

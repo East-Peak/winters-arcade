@@ -1,0 +1,102 @@
+{
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; early-birds.osm; SHA-256 ed116c20af8b339d9173d9ddab7926302faf8557f613ebcc42585073be2e3f1b; water input SHA-256 aa7a8b4025b4d1b8087ec415f96e68336da65ce5fffd22ebbbd3d21962d374bd; input SHA-256 ed116c20af8b339d9173d9ddab7926302faf8557f613ebcc42585073be2e3f1b",
+  "runs": [
+    {
+      "side": "left",
+      "fromM": 0,
+      "toM": 200,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 200,
+      "toM": 475,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 475,
+      "toM": 675,
+      "class": "unknown",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "left",
+      "fromM": 675,
+      "toM": 950.4544534248051,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 0,
+      "toM": 950.4544534248051,
+      "class": "commercial/office-park",
+      "footprintsUnmapped": false
+    }
+  ],
+  "buildings": [
+    {
+      "id": "osm:way/119745151",
+      "atM": 379.9615378582192,
+      "lateral": 75.33709750741677,
+      "yaw": 3.1432155674633897,
+      "width": 78.06494272877549,
+      "depth": 99.09110916983485,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/119745154",
+      "atM": 114.8353383853754,
+      "lateral": 73.46575205345002,
+      "yaw": 1.5933212954780969,
+      "width": 99.25195241547414,
+      "depth": 69.2945665005492,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/119745156",
+      "atM": 885.6608027220675,
+      "lateral": 35.02970256585509,
+      "yaw": 4.710584136596188,
+      "width": 79.49595605055026,
+      "depth": 42.59596048490854,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/119745162",
+      "atM": 812.2240952694874,
+      "lateral": 66.218295709768,
+      "yaw": 5.217328189471684,
+      "width": 103.85375402541442,
+      "depth": 75.9392728447284,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/186662321",
+      "atM": 414.13765400214476,
+      "lateral": -84.00263296284784,
+      "yaw": 1.559084804487556,
+      "width": 71.94053265099487,
+      "depth": 95.57657544373109,
+      "height": 3,
+      "class": "commercial/office-park"
+    },
+    {
+      "id": "osm:way/186662322",
+      "atM": 304.79567648128335,
+      "lateral": -82.9938055503898,
+      "yaw": -1.5733520579628453,
+      "width": 70.7169389820362,
+      "depth": 95.95051975214847,
+      "height": 3,
+      "class": "commercial/office-park"
+    }
+  ]
+}

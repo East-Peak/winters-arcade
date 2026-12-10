@@ -1,4 +1,4 @@
-import { frontageBuilding } from './props/residential';
+import { frontageBuilding, parkFacility } from './props/residential';
 import { ARCH_POST, archPosts } from './archPosts';
 import { urbanStyle } from './defaultLook';
 import {
@@ -164,7 +164,18 @@ function plantProps(
     if (p.building) {
       const b = p.building;
       tile.at([p.x, p.y, p.z], p.yaw, () =>
-        frontageBuilding(tile, b.width, b.depth, b.height, b.home, false, b.frontage),
+        b.facility
+          ? parkFacility(tile, b.width, b.depth, b.facility === 'parkPond')
+          : frontageBuilding(
+              tile,
+              b.width,
+              b.depth,
+              b.height,
+              b.home,
+              false,
+              b.frontage,
+              p.variant,
+            ),
       );
       continue;
     }

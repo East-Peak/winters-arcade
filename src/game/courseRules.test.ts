@@ -65,3 +65,23 @@ it('does not count point-to-point laps and rejects invalid direct race settings'
     createRace({ ...track, course: { ...track.course, laps: 2 } }, sixRiders(track)),
   ).toThrow(/one pass/);
 });
+
+it('never judges center-line crossing on a closed criterium', () => {
+  const { track } = compileShape('criterium', 3);
+  let race = createRace(track, sixRiders(track));
+  for (let i = 0; i < 200; i++) {
+    race = {
+      ...race,
+      riders: race.riders.map((r, j) => ({ ...r, s: 300 + j * 20, d: -2 })),
+      moto: { ...race.moto, s: 300, offset: 0 },
+    };
+    race = stepRace(race, control, track);
+    expect(race.riders[0]!.centerline).toEqual(
+      createRace(track, sixRiders(track)).riders[0]!.centerline,
+    );
+    expect(race.events.some((e) => ['bust', 'closeCall', 'disqualified'].includes(e.type))).toBe(
+      false,
+    );
+    expect(race.moto.suspicion).toBe(0);
+  }
+});

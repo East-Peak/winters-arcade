@@ -100,14 +100,19 @@ it('loads the four-course evidence through the application boundary', async () =
     expect(registeredLook(id)?.frontage).toEqual(read(id, 'frontage'));
   }
 });
-it.each(ids)('retains curb cars and planted front yards in each neighborhood: %s', (id) => {
-  const game = read(id, 'game'),
-    track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
-  const plan = planFrontage(track, read(id, 'frontage'), 'city-streets', game.corners);
-  expect(plan.placements.filter((p) => p.prop === 'curbCar').length).toBeGreaterThan(2);
-  if (id === 'cats-hill-classic')
-    expect(plan.placements.filter((p) => p.prop === 'residentialYard').length).toBeGreaterThan(75);
-});
+it.each(ids)(
+  'clears criterium curb cars and retains planted front yards in each neighborhood: %s',
+  (id) => {
+    const game = read(id, 'game'),
+      track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
+    const plan = planFrontage(track, read(id, 'frontage'), 'city-streets', game.corners);
+    expect(plan.placements.filter((p) => p.prop === 'curbCar')).toHaveLength(0);
+    if (id === 'cats-hill-classic')
+      expect(plan.placements.filter((p) => p.prop === 'residentialYard').length).toBeGreaterThan(
+        75,
+      );
+  },
+);
 it('includes crossing walls whose vertices all lie outside the 40 m corridor', () => {
   const plane = makePlane(0, 0),
     route = makeRoute([plane.ll(0, -100), plane.ll(0, 100)]);
@@ -241,4 +246,110 @@ it('does not infer lawn outside the measured 40 m corridor', async () => {
   await registerInspectionLook(compiled);
   const field = createTerrainField(compiled.build(1));
   expect(field.groundAt!(field.bounds.minX, field.bounds.minZ)).toBeUndefined();
+});
+
+it('varies procedural homes deterministically inside the assumed 6–9 m setbacks', () => {
+  const id = ids[0]!,
+    game = read(id, 'game');
+  const track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
+  const plan = planFrontage(track, read(id, 'frontage'), 'city-streets', game.corners);
+  const homes = plan.buildings.filter((p) => p.building?.home);
+  expect(homes.length).toBeGreaterThan(50);
+  expect(new Set(homes.map((p) => p.variant)).size).toBeGreaterThanOrEqual(12);
+  expect(new Set(homes.map((p) => p.building!.height))).toEqual(new Set([3, 6]));
+  expect(new Set(homes.map((p) => p.building!.depth)).size).toBeGreaterThan(1);
+  for (const p of homes) {
+    const setback = Math.abs(p.lateral) - p.building!.depth / 2 - track.roadWidth / 2;
+    expect(setback).toBeGreaterThanOrEqual(6);
+    expect(setback).toBeLessThanOrEqual(9);
+  }
+});
+it('keeps the entire open-road parked car outside the shoulder', async () => {
+  const { sceneryFor } = await import('./sceneryRecipes');
+  const { shoulderAt } = await import('./sceneryZones');
+  const id = ids[0]!,
+    game = { ...read(id, 'game'), kind: 'road' };
+  const track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
+  const data = read(id, 'frontage');
+  const plan = planFrontage(
+    track,
+    {
+      ...data,
+      buildings: [],
+      runs: data.runs.map((r: object) => ({ ...r, footprintsUnmapped: false })),
+    },
+    'city-streets',
+    game.corners,
+  );
+  const cars = plan.placements.filter((p) => p.prop === 'curbCar');
+  expect(cars.length).toBeGreaterThan(0);
+  for (const p of cars)
+    expect(Math.abs(p.lateral) - 1.02).toBeGreaterThan(
+      shoulderAt(sceneryFor(track.course), p.s).out,
+    );
+});
+it('extracts mapped ponds and pitches as facilities rather than buildings', () => {
+  const plane = makePlane(0, 0),
+    route = makeRoute([plane.ll(0, 0), plane.ll(0, 100)]);
+  const ring = [
+    [15, 20],
+    [45, 20],
+    [45, 50],
+    [15, 50],
+    [15, 20],
+  ] as [number, number][];
+  const features = [
+    {
+      id: 'pond',
+      tags: { natural: 'water', water: 'pond' },
+      rings: [ring],
+      lines: [ring],
+      areaM2: 100,
+      bounds: [15, 20, 45, 50] as [number, number, number, number],
+    },
+  ];
+  const data = compileFrontage(
+    buildCharacter(route, { features, warnings: [] }, plane),
+    features,
+    route,
+  );
+  expect(data.buildings[0]?.facility).toBe('parkPond');
+});
+it('leaves mapped islands dry even when they miss the pond tile sample points', () => {
+  const plane = makePlane(0, 0),
+    route = makeRoute([plane.ll(0, 0), plane.ll(0, 100)]);
+  const outer = [
+    [15, 20],
+    [55, 20],
+    [55, 60],
+    [15, 60],
+    [15, 20],
+  ] as [number, number][];
+  const hole = [
+    [22, 28],
+    [24, 28],
+    [24, 30],
+    [22, 30],
+    [22, 28],
+  ] as [number, number][];
+  const features = [
+    {
+      id: 'island',
+      tags: { natural: 'water', water: 'pond' },
+      rings: [outer, hole],
+      lines: [outer, hole],
+      areaM2: 1596,
+      bounds: [15, 20, 55, 60] as [number, number, number, number],
+    },
+  ];
+  const data = compileFrontage(
+    buildCharacter(route, { features, warnings: [] }, plane),
+    features,
+    route,
+  );
+  expect(
+    data.buildings.some(
+      (b) => Math.abs(Math.abs(b.lateral) - 27) < 0.1 && Math.abs(b.atM - 32) < 0.1,
+    ),
+  ).toBe(false);
 });
