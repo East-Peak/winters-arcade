@@ -1,3 +1,4 @@
+import { widthLane, widthBounds } from '../widthRace';
 import { sampleAt } from '../../track/query';
 import { closedPack, packLanes } from '../megaPack';
 import { TUNING } from '../../sim';
@@ -59,7 +60,9 @@ const passWheel: LaneLayer = ({ index, me, race, track, wheel }, lane) => {
   // Commit to the side already taken; pick one only when sitting dead behind the wheel.
   const offset = me.d - wheel.d;
   let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;
-  const bounds = packLanes(track.course, race.riders.length);
+  const bounds = track.widthProfile
+    ? widthBounds(track, me.s)
+    : packLanes(track.course, race.riders.length);
   if (wheel.d + side * AI.passRoom > bounds.max || wheel.d + side * AI.passRoom < bounds.min)
     side = -side;
   return wheel.d + side * AI.passRoom;
@@ -76,6 +79,8 @@ export function resourceLane(view: BrainView, lane: number): number {
 }
 
 export function rideLane(view: BrainView): number {
+  if (view.track.widthProfile)
+    return resourceLane(view, widthLane(view.track, view.me, view.race.riders));
   if (closedPack(view.track.course, view.race.riders.length)) {
     // Eight files spread over the tarmac; look into a turn before funneling into it.
     let bend = 0;
