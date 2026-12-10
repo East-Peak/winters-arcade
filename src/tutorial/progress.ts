@@ -61,6 +61,7 @@ export function createProgress(store: TallyStore) {
 }
 export function tutorialEntry(params: URLSearchParams, progress: Progress): string | null {
   if (!params.has('tutorial')) return null;
-  const id = params.get('tutorial');
+  const requested = params.get('tutorial');
+  const id = requested === 'effort' ? 'wind' : requested === 'steer' ? 'line' : requested;
   return id === '' ? progress.current : known(id) ? id : 'line';
 }

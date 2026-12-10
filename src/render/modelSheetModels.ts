@@ -1,3 +1,4 @@
+import { createCone } from './tutorialCones';
 import { appearanceFor, appearanceForField } from './riderAppearance';
 import {
   Box3,
@@ -203,6 +204,8 @@ export function buildSheetModel(entry: ModelEntry): Group {
     const figures = b.bakeFigures();
     if (figures) root.add(smooth(figures));
     root.rotation.y = Math.PI; // PropBuilder faces +z; sheet fronts consistently face -z.
+  } else if (entry.kind === 'cone') {
+    root.add(createCone());
   } else if (entry.kind === 'moto') {
     const actor = createRoundMoto(DEFAULT_STYLE);
     actor.ref.rotation.y = (entry.reaction ?? 0) * MOTO.glareTurn;

@@ -36,8 +36,8 @@ it('consumes at most one command per step and does not claim skipped lessons com
       session.command();
       r = session.step(r, { steer: 0, action: false });
     } while (session.state.phase === 'card');
-    expect(session.state.phase).toBe('live');
-    session.command();
+    expect(['live', 'demo']).toContain(session.state.phase);
+    session.command('skip');
     r = session.step(r, { steer: 0, action: false });
   }
   expect(session.state.phase).toBe('done');

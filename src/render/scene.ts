@@ -1,3 +1,6 @@
+import { buildTutorialCones, createTutorialSight } from './tutorialCones';
+import { centerLine } from '../tutorial/centerLine';
+import type { Footprint } from './roadside';
 import { projectSpotlight } from './spotlight';
 import { PlayerRider } from './playerRider';
 import { currentRacer } from './playerAppearance';
@@ -273,6 +276,7 @@ export class GameScene {
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
   private moments: Moments | null = null;
   private traffic: Traffic | null = null;
+  private tutorialSight: ReturnType<typeof createTutorialSight> | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -408,6 +412,12 @@ export class GameScene {
       ),
       props,
     );
+    this.tutorialSight = centerLine(track) ? createTutorialSight(track) : null;
+    if (this.tutorialSight)
+      root.add(
+        buildTutorialCones(track, props.userData.footprints as readonly Footprint[]),
+        this.tutorialSight.mesh,
+      );
     const pickups: PickupActor[] = [];
     for (const cup of pieces(track.course, 'cup')) {
       const pickup = createPickup();
@@ -1010,6 +1020,7 @@ export class GameScene {
       showPickup(pickup, look, turn, Math.sin(view.time * 3 + i));
     });
 
+    this.tutorialSight?.update(view.moto);
     if (this.moto && !this.podium) {
       seat(this.moto.root, track, view.moto.s, view.moto.d);
       this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;

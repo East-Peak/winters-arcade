@@ -19,9 +19,10 @@
   position: absolute;
   z-index: 30;
   box-sizing: border-box;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
   border: 3px solid var(--ink);
   border-radius: 6px;
   background: var(--paper);
@@ -29,6 +30,19 @@
   font: 18px/1.25 var(--text);
   pointer-events: auto;
   box-shadow: 4px 5px 0 var(--ink);
+}
+.tutorial-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tutorial-content {
+  padding: 14px 18px;
+}
+.tutorial-panel footer {
+  flex-shrink: 0;
+  padding: 6px 12px 10px;
+  background: var(--paper);
 }
 .tutorial-panel header,
 .tutorial-panel footer,
@@ -136,9 +150,11 @@
 }
 @media (max-width: 599px) {
   .tutorial-panel {
-    padding: 10px 12px;
     border-radius: 12px 12px 0 0;
     font-size: 16px;
+  }
+  .tutorial-content {
+    padding: 10px 12px;
   }
   .tutorial-panel header {
     margin: -10px -12px 6px;

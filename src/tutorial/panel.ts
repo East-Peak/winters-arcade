@@ -35,9 +35,9 @@ export function createPanel(
   const button = el('button', '', COPY.start);
   button.dataset['command'] = '';
   const menu = el('button', '', COPY.quit);
-  const card = el(
-    'section',
-    'tutorial-panel',
+  const content = el(
+    'div',
+    'tutorial-content',
     el('header', '', heading),
     ordinal,
     goal,
@@ -45,8 +45,9 @@ export function createPanel(
     acknowledge,
     el('div', 'tutorial-progress', meter, count),
     hint,
-    el('footer', '', button, menu),
   );
+  const body = el('div', 'tutorial-body', content);
+  const card = el('section', 'tutorial-panel', body, el('footer', '', button, menu));
   const root = el('div', 'tutorial-layer', card);
   root.prepend(spotlight);
   card.setAttribute('aria-label', COPY.title);
@@ -139,7 +140,7 @@ export function createPanel(
       setHeld(briefing || state.phase === 'retry' || state.phase === 'done');
       const intro = words.cards[state.card];
       ordinal.textContent = COPY.lesson(LESSONS.indexOf(lesson) + 1, LESSONS.length);
-      if (card.dataset['phase'] !== state.phase) card.scrollTop = 0;
+      if (card.dataset['phase'] !== state.phase) body.scrollTop = 0;
       card.dataset['phase'] = state.phase;
       glyph.replaceChildren(
         ...(intro?.glyph ?? '')
@@ -158,6 +159,7 @@ export function createPanel(
       heading.textContent =
         state.phase === 'nice' ? COPY.nice : state.phase === 'done' ? COPY.complete : COPY.title;
       goal.textContent = state.phase === 'done' ? COPY.more : briefing ? intro!.text : words.goal;
+      if (state.phase === 'demo') goal.textContent = COPY.lessons['center-line'].watch;
       if (
         state.id === 'graduation' &&
         state.memory.finishPlace !== undefined &&
@@ -169,12 +171,16 @@ export function createPanel(
       hint.hidden = briefing || (state.phase === 'live' && !state.hint);
       if (state.phase === 'live' && state.memory.earned === 1 && lesson.id === 'matches')
         hint.textContent = `${COPY.earned} · ${words.hint}`;
+      if (state.id === 'center-line' && (state.memory.warning ?? 0) > state.last) {
+        hint.hidden = false;
+        hint.textContent = COPY.lessons['center-line'].warning;
+      }
       meter.value = state.progress;
       meter.setAttribute('aria-label', words.goal);
       count.textContent = COPY.progress(state.progress);
       button.textContent =
         state.phase === 'live' ? COPY.skip : state.phase === 'retry' ? COPY.retry : COPY.start;
-      button.disabled = state.phase === 'nice' || state.phase === 'done';
+      button.disabled = state.phase === 'demo' || state.phase === 'nice' || state.phase === 'done';
       const next =
         state.phase === 'done' ? '' : briefing ? lesson.cards[state.card]! : lesson.highlight;
       const selector =

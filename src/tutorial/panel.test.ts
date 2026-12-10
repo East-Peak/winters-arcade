@@ -177,3 +177,16 @@ it('uses separate keycaps, keeps the owner DRAFT tag private, and gives NICE its
   expect(panel.root.querySelector('progress')?.value).toBe(1);
   panel.dispose();
 });
+it('keeps both actions outside the scrolling lesson content', () => {
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  panel.paint(state);
+  const body = panel.root.querySelector('.tutorial-body')!;
+  expect(body).not.toBeNull();
+  expect(body.querySelector('button')).toBeNull();
+  expect(panel.root.querySelectorAll('.tutorial-panel > footer button')).toHaveLength(2);
+  panel.dispose();
+});

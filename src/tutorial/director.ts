@@ -1,6 +1,10 @@
 export type Highlight = 'steer' | 'draft' | 'legs' | 'place' | 'matches' | 'zone' | 'road';
 /** Pure training script. Time comes only from the fixed-step race clock. */
 export interface Observation {
+  readonly lineContact?: boolean;
+  readonly lineStart?: number | undefined;
+  readonly offRoad?: boolean;
+  readonly lineEnd?: number | undefined;
   readonly time: number;
   readonly d: number;
   readonly steer: number;
@@ -36,6 +40,7 @@ export interface Lesson {
     | 'wind'
     | 'matches'
     | 'boost'
+    | 'center-line'
     | 'move-up'
     | 'corners'
     | 'sprint'
@@ -54,7 +59,7 @@ export interface Lesson {
 }
 export interface LessonState {
   readonly id: string;
-  readonly phase: 'card' | 'live' | 'nice' | 'retry' | 'done';
+  readonly phase: 'card' | 'demo' | 'live' | 'nice' | 'retry' | 'done';
   readonly card: number;
   readonly since: number;
   readonly last: number;
@@ -196,6 +201,28 @@ export const LESSONS: readonly Lesson[] = [
     objective: (s, o) => burnObjective(s, o, true),
   },
   {
+    id: 'center-line',
+    goal: 'center-line',
+    setup: { position: 'wheel', legs: 1 },
+    highlight: 'road',
+    cards: ['road', 'road'],
+    hintAfter: 0,
+    timeout: 60,
+    objective: (s, o) => {
+      const end = o.lineEnd ?? Infinity;
+      const wrongSide =
+        o.s >= (o.lineStart ?? Infinity) && o.s <= end && (o.d < 0.6 || o.offRoad === true);
+      const warning = o.lineContact || wrongSide ? o.time + 2 : (s.memory.warning ?? 0);
+      const touched = s.memory.touched === 1 || o.lineContact === true || wrongSide;
+      return {
+        memory: { warning, touched: Number(touched) },
+        progress: (o.s - s.initial.s) / (end - s.initial.s),
+        retry: o.s > end && touched,
+        done: o.s > end && !touched && o.d >= 0.6 && !o.offRoad,
+      };
+    },
+  },
+  {
     id: 'move-up',
     goal: 'move-up',
     setup: { position: 'back', legs: 1 },
@@ -284,6 +311,8 @@ export function advanceLesson(
   s: LessonState,
   o: Observation,
 ): LessonState {
+  if (s.phase === 'demo') return s;
+  if (s.id === 'center-line' && s.phase === 'card' && s.card === 0) return { ...s, phase: 'demo' };
   if (s.phase === 'live') return nextLesson(script, s, o, true);
   const lesson = script.find((l) => l.id === s.id)!;
   if (s.phase === 'card' && s.card + 1 < lesson.cards.length) return { ...s, card: s.card + 1 };

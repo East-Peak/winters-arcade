@@ -146,6 +146,7 @@ it('teaches matches before zones and requires earned matches, a real ignition, a
     'draft',
     'matches',
     'boost',
+    'center-line',
     'move-up',
     'corners',
     'sprint',

@@ -452,6 +452,20 @@ export const TUTORIAL_COPY = {
       goal: 'Burn a match inside the attack zone.',
       hint: 'Press Space or tap Match while on the painted road.',
     },
+    'center-line': {
+      cards: [
+        { text: "Don't cross the center line", glyph: '← / → · ↔ DRAG' },
+        {
+          text: 'Road races have this rule. Criteriums do not. These cones are only for practice.',
+          glyph: '← / → · ↔ DRAG',
+        },
+      ],
+      watch: 'Watch Mentor stay right of the cones.',
+      goal: 'Stay right of the cones.',
+      hint: 'Ride the stretch. Stay right of the cones.',
+      warning: 'Stay right. Try that line again.',
+      retry: 'Stay right. Try that line again.',
+    },
     corners: {
       cards: [{ text: 'Follow Mentor. Ease before the turn.', glyph: '↓ S · HOLD EASE' }],
       goal: 'Hold the wheel through two corners.',

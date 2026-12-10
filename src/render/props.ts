@@ -401,6 +401,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   let traffic: Traffic | null = null;
   // The props of the library first: the trees keep out of the ground they stand on.
   const { zones, roadside, clear, treeLists } = planWorld(track, field, options.bales.lateral);
+  group.userData.footprints = roadside.footprints;
   plantProps(tileOf, roadside.placements);
   const memorial = roadside.placements.find((p) => p.prop === 'dedicationPlinth');
   if (memorial && course.labels.card.dedication) {

@@ -1,3 +1,4 @@
+import { alongside, centerLine, LINE_END_CLEARANCE } from './centerLine';
 import { createRace, results, stepRace } from '../game/race';
 import { fieldPlan } from '../game/field';
 import { rosterFor } from '../game/roster';
@@ -32,10 +33,11 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
       lesson().id === 'graduation'
         ? { ...source, course: { ...source.course, laps: 3 } }
         : trainingTrack({ ...source, course: { ...source.course, laps: 1 } });
-    const race =
+    let race =
       lesson().id === 'graduation'
         ? createRace(track, rosterFor(track.course, fieldPlan(12)), wind, wild, { seed })
         : setupLesson(track, lesson(), seed);
+    if (lesson().id === 'center-line') race = alongside(race);
     const saved = progress.get();
     state = {
       ...beginLesson(LESSONS, lesson().id, observe(race, track)),
@@ -96,13 +98,23 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
         if (state.id !== before) race = setup();
         return race;
       }
+      if (state.phase === 'demo') {
+        const next = alongside(stepTraining(race, control, track, true), 1);
+        if (next.riders[1]!.s > centerLine(track)!.to + LINE_END_CLEARANCE) {
+          const reset = setup();
+          state = { ...state, card: 1 };
+          return reset;
+        }
+        return next;
+      }
       if (state.phase !== 'live' && state.phase !== 'nice') return race;
-      const next =
+      let next =
         state.phase === 'nice'
           ? { ...race, time: race.time + GAME.dt, events: [] }
           : state.id === 'graduation'
             ? stepRace(race, control, track)
             : stepTraining(race, control, track);
+      if (state.id === 'center-line') next = alongside(next);
       const before = state;
       let observation = observe(next, track, control.steer, race);
       if (next.phase === 'finished' && state.phase === 'live') {

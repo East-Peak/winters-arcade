@@ -1,3 +1,10 @@
+import {
+  markCenterLine,
+  centerLine,
+  constrainCenterLine,
+  lineContact,
+  LINE_END_CLEARANCE,
+} from './centerLine';
 /** Training-only setup and controls. Normal races never call these adapters. */
 import { createRace, livePlace, stepRace } from '../game/race';
 import { fieldPlan } from '../game/field';
@@ -15,19 +22,22 @@ import { TUTORIAL_COPY } from '../ui/copy';
 export const MENTOR_KIT = { jersey: 0xffffff, shorts: 0x202332, helmet: 0xffffff } as const;
 export function trainingTrack(track: Track): Track {
   const from = straight(track).start + 100;
-  return {
-    ...track,
-    course: {
-      ...track.course,
-      tactics: false,
-      lesson: { freeUntil: 0, quietUntil: 0 },
-      pieces: [
-        ...track.course.pieces.filter((p) => p.kind !== 'cup' && p.kind !== 'pad'),
-        { kind: 'cup', id: 'tutorial-cup', at: from - 40, d: -1.4 },
-        { kind: 'pad', id: 'tutorial-pad', from, to: from + 60 },
-      ],
+  return markCenterLine(
+    {
+      ...track,
+      course: {
+        ...track.course,
+        tactics: false,
+        lesson: { freeUntil: 0, quietUntil: 0 },
+        pieces: [
+          ...track.course.pieces.filter((p) => p.kind !== 'cup' && p.kind !== 'pad'),
+          { kind: 'cup', id: 'tutorial-cup', at: from - 40, d: -1.4 },
+          { kind: 'pad', id: 'tutorial-pad', from, to: from + 60 },
+        ],
+      },
     },
-  };
+    straight(track).start + 180,
+  );
 }
 /** Longest straight leaves room to teach before the real next bend. */
 function straight(track: Track): { start: number; end: number } {
@@ -43,11 +53,13 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
   if (lesson.id === 'graduation') return createRace(track, rosterFor(track.course, fieldPlan(12)));
   const base = createRace(track, rosterFor(track.course, fieldPlan(6)));
   const s =
-    lesson.id === 'sprint'
-      ? base.riders[0]!.s
-      : lesson.id === 'corners'
-        ? (track.samples.find((p) => p.s > 20 && Math.abs(p.curvature) < 0.002)?.s ?? 20) + 20
-        : straight(track).start + (lesson.setup.atPad ? 105 : 30);
+    lesson.id === 'center-line'
+      ? centerLine(track)!.from - 8
+      : lesson.id === 'sprint'
+        ? base.riders[0]!.s
+        : lesson.id === 'corners'
+          ? (track.samples.find((p) => p.s > 20 && Math.abs(p.curvature) < 0.002)?.s ?? 20) + 20
+          : straight(track).start + (lesson.setup.atPad ? 105 : 30);
   const lane = 0.8 + ((seed >>> 0) % 3) * 0.1;
   return {
     ...base,
@@ -91,9 +103,30 @@ const trainingIntents: IntentTable = {
     },
   },
 };
-export function stepTraining(race: Race, control: Control, track: Track): Race {
-  return stepRace(race, control, track, trainingIntents);
+const demonstrationIntents: IntentTable = {
+  ride: {
+    think(view) {
+      return {
+        control: {
+          steer: steerToward(view, view.me.profile.lane),
+          action: false,
+          cap: view.index === 1 ? 10 : 0,
+        },
+      };
+    },
+  },
+};
+export function stepTraining(race: Race, control: Control, track: Track, demo = false): Race {
+  const next = stepRace(
+    race,
+    demo ? { steer: 0, action: false, cap: 0 } : control,
+    track,
+    demo ? demonstrationIntents : trainingIntents,
+  );
+  const moved = demo ? { ...next, riders: [race.riders[0]!, ...next.riders.slice(1)] } : next;
+  return constrainCenterLine(race, moved, track);
 }
+
 const cornerRanges = new WeakMap<Track, readonly { from: number; to: number }[]>();
 /** Contiguous curved samples form one real corner, including a turn across the lap seam. */
 export function cornerAt(track: Track, distance: number): number | null {
@@ -127,6 +160,10 @@ export function observe(race: Race, track: Track, steer = 0, before: Race = race
     (s) => s.s > p.s % track.length && Math.abs(s.curvature) >= 0.002,
   );
   return {
+    lineContact: lineContact(race),
+    lineStart: centerLine(track)?.from,
+    offRoad: p.offRoad,
+    lineEnd: centerLine(track) ? centerLine(track)!.to + LINE_END_CLEARANCE : undefined,
     time: race.time,
     d: p.d,
     steer,

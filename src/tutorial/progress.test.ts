@@ -43,3 +43,11 @@ it('URL jumps are validated and empty tutorial resumes device progress', () => {
   expect(tutorialEntry(new URLSearchParams('tutorial=draft'), progress)).toBe('draft');
   expect(tutorialEntry(new URLSearchParams('tutorial=bogus'), progress)).toBe('line');
 });
+it.each([
+  ['effort', 'wind'],
+  ['steer', 'line'],
+  ['wind', 'wind'],
+  ['center-line', 'center-line'],
+])('opens named lesson %s', (id, expected) => {
+  expect(tutorialEntry(new URLSearchParams(`tutorial=${id}`), parseProgress(null))).toBe(expected);
+});
