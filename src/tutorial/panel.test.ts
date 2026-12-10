@@ -4,6 +4,12 @@ import { createPanel, panelBox } from './panel';
 import { beginLesson, LESSONS } from './director';
 const state = beginLesson(LESSONS, 'line', {
   time: 0,
+  d: 1,
+  steer: 0,
+  speed: 10,
+  gained: false,
+  attack: false,
+  boosted: false,
   onWheel: true,
   legs: 0.7,
   pushing: false,
@@ -58,4 +64,98 @@ it('ignores keys while paused and highlights the real HUD element', () => {
   expect(command).not.toHaveBeenCalled();
   panel.dispose();
   expect(hud.classList.contains('tutorial-highlight')).toBe(false);
+});
+
+it('shows each briefing, key glyphs, lesson count and a dimmed spotlight; Space acknowledges only cards', () => {
+  const command = vi.fn();
+  const panel = createPanel(
+    command,
+    () => undefined,
+    () => true,
+  );
+  document.body.append(panel.root);
+  panel.paint(state);
+  expect(panel.root.textContent).toContain('GOT IT');
+  expect(panel.root.querySelector('kbd')).not.toBeNull();
+  expect(panel.root.textContent).toContain('LESSON 1 OF');
+  expect(document.querySelector('.tutorial-spotlight')).not.toBeNull();
+  const press = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+  window.dispatchEvent(press);
+  expect(command).toHaveBeenCalledOnce();
+  expect(press.defaultPrevented).toBe(true);
+  panel.paint({ ...state, phase: 'live' });
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+  expect(command).toHaveBeenCalledOnce();
+  expect(document.querySelector('.tutorial-spotlight')?.hasAttribute('hidden')).toBe(true);
+  panel.dispose();
+});
+
+it('ducks once across briefing cards and restores on resume or disposal', () => {
+  const held = vi.fn();
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+    held,
+  );
+  panel.paint(state);
+  panel.paint({ ...state, card: 1 });
+  expect(held.mock.calls).toEqual([[true]]);
+  panel.paint({ ...state, phase: 'live' });
+  expect(held.mock.calls).toEqual([[true], [false]]);
+  panel.paint(state);
+  panel.dispose();
+  expect(held.mock.calls).toEqual([[true], [false], [true], [false]]);
+});
+it('places a spotlight on the projected road point as well as the attack-zone indicator', () => {
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+    () => undefined,
+    () => ({ left: 60, top: 240, width: 120, height: 120 }),
+  );
+  panel.paint({ ...state, id: 'boost', card: 1 });
+  expect(panel.root.querySelector('mask')?.innerHTML).toContain('x="54"');
+  panel.dispose();
+});
+it('spotlights the steering control on the first card, then the wheel indicator', () => {
+  const steer = document.createElement('div');
+  steer.className = 'wa-steer';
+  document.body.append(steer);
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  document.body.append(panel.root);
+  panel.paint(state);
+  expect(steer.classList.contains('tutorial-highlight')).toBe(true);
+  panel.paint({ ...state, card: 1 });
+  expect(steer.classList.contains('tutorial-highlight')).toBe(false);
+  panel.dispose();
+});
+it('releases GOT IT focus before live Space can burn a match and blocks held-key button repeats', () => {
+  const command = vi.fn();
+  const panel = createPanel(
+    command,
+    () => undefined,
+    () => true,
+  );
+  document.body.append(panel.root);
+  panel.paint(state);
+  const button = panel.root.querySelector<HTMLButtonElement>('[data-command]')!;
+  button.focus();
+  const repeat = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    repeat: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  button.dispatchEvent(repeat);
+  expect(repeat.defaultPrevented).toBe(true);
+  expect(command).not.toHaveBeenCalled();
+  panel.paint({ ...state, phase: 'live' });
+  expect(document.activeElement).not.toBe(button);
+  panel.dispose();
 });

@@ -361,29 +361,100 @@ export const TUTORIAL_COPY = {
   draft: 'DRAFT',
   mentor: 'Mentor',
   nice: 'NICE',
-  start: 'RIDE · ENTER',
+  start: 'GOT IT',
+  acknowledge: 'ENTER / SPACE · TAP GOT IT',
+  lesson: (index: number, total: number): string => `LESSON ${index} OF ${total}`,
   skip: 'SKIP · ENTER',
   retry: 'TRY AGAIN · ENTER',
   quit: 'MENU',
+  skipLesson: 'Skip lesson',
+  restartLesson: 'Restart lesson',
+  quitTutorial: 'Quit tutorial',
   retryHint: 'Reset the group. Try again.',
   complete: 'FIRST SESSION DONE',
-  more: 'Corners, attacks, and racing are next.',
+  more: 'Center line, corners, and racing are next.',
+  earned: '+1 MATCH',
   progress: (value: number): string => `${Math.round(value * 100)}%`,
   lessons: {
     line: {
-      goal: 'Hold a wheel for 10 seconds.',
+      cards: [
+        {
+          text: 'Steer left and right. On a phone, drag the steering control left or right.',
+          glyph: '← A / D → · ↔ DRAG',
+        },
+        {
+          text: 'Hold a line behind Mentor in white. The draft indicator lights when you are on a wheel.',
+          glyph: '← / → · ↔ DRAG',
+        },
+      ],
+      goal: 'Steer both ways. Then hold a wheel for 10 seconds.',
       hint: 'Steer behind Mentor in white. Stay close.',
     },
     draft: {
+      cards: [
+        {
+          text: 'Sit behind Mentor. Look for DRAFT: the rider ahead shelters you from the wind.',
+          glyph: '← / → · ↔ DRAG',
+        },
+        {
+          text: 'Watch your Legs refill in the draft. Release Push and Ease.',
+          glyph: '↑ W / ↓ S · RELEASE',
+        },
+      ],
       goal: 'Stay in the draft. Fill your Legs.',
       hint: 'Sitting in, legs coming back. Release Push.',
       retry: 'Refill in the wheel without Push or Ease. Try again.',
     },
     wind: {
-      goal: 'Push in front for 8 seconds. Drop back.',
-      hint: 'Hold Push. Then steer aside and Ease back.',
+      cards: [
+        {
+          text: 'Hold forward to Push. Watch the Legs bar drain and your rider lean into the effort.',
+          glyph: '↑ W · HOLD PUSH',
+        },
+        {
+          text: 'Ease to get your Legs back. Watch the bar refill and your rider relax.',
+          glyph: '↓ S · HOLD EASE',
+        },
+      ],
+      goal: 'Push to drain your Legs. Ease to refill them.',
+      hint: 'Hold Push until halfway. Then hold Ease to fill the goal.',
+      retry: 'Hold Ease to refill after pushing. Try again.',
+    },
+    matches: {
+      cards: [
+        {
+          text: 'A match gives you a short burst of speed. Your matches are limited. Each press burns one.',
+          glyph: 'SPACE · TAP MATCH',
+        },
+        {
+          text: 'Ride through the cup on the left to earn +1 match. Then burn one and feel the acceleration.',
+          glyph: '← / → · ↔ DRAG',
+        },
+      ],
+      goal: 'Earn a match. Burn one. Feel the speed.',
+      hint: 'Take the cup on the left. Then press Space or tap Match.',
+    },
+    boost: {
+      cards: [
+        {
+          text: 'Find the attack zone on the progress bar. A match lit inside the zone lasts longer.',
+          glyph: 'SPACE · TAP MATCH',
+        },
+        {
+          text: 'The painted road marks the attack zone. Burn a match here: the same burst lasts half again as long.',
+          glyph: 'SPACE · TAP MATCH',
+        },
+      ],
+      goal: 'Burn a match inside the attack zone.',
+      hint: 'Press Space or tap Match while on the painted road.',
     },
     'move-up': {
+      cards: [
+        {
+          text: 'Steer around the group and Push. Reach the front three before the bend.',
+          glyph: '← / ↑ / → · PUSH',
+        },
+      ],
       goal: 'Reach the front three before the corner.',
       hint: 'Steer around the group. Hold Push to move up.',
     },

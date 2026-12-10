@@ -1,3 +1,4 @@
+import { projectSpotlight } from './spotlight';
 import { PlayerRider } from './playerRider';
 import { currentRacer } from './playerAppearance';
 import { registeredLook } from './defaultLook';
@@ -840,6 +841,17 @@ export class GameScene {
       }
     }
     return best;
+  }
+
+  /** Project a teaching point on the road through the current camera. */
+  projectRoad(s: number, d = 0) {
+    const p = toWorld(this.track, s, d);
+    this.camera.updateMatrixWorld();
+    return projectSpotlight(
+      this.camera,
+      new Vector3(p.x, p.y + 0.05, p.z),
+      this.canvas.getBoundingClientRect(),
+    );
   }
 
   /**

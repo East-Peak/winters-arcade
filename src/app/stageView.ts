@@ -12,6 +12,7 @@ import { pauseScreen, resultsScreen, titleScreen } from '../ui/screens';
 import type { GameView } from './game';
 
 export interface StageViewParts {
+  skipLesson?(): void;
   titleMusic?: TitleMusic;
   /** Where screens go: the title, the pause menu, the podium, the results. */
   screens: HTMLElement;
@@ -90,7 +91,17 @@ export function createStageView(parts: StageViewParts): GameView {
     pauseMenu(handlers) {
       // Hiding the controls lets go of every finger on them.
       thumbs(false);
-      screens.replaceChildren(pauseScreen(handlers));
+      screens.replaceChildren(
+        pauseScreen({
+          ...handlers,
+          ...(parts.skipLesson && {
+            onSkipLesson: () => {
+              parts.skipLesson!();
+              handlers.onResume();
+            },
+          }),
+        }),
+      );
     },
     racing() {
       screens.replaceChildren();

@@ -1,3 +1,30 @@
+.tutorial-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.tutorial-layer[hidden],
+.tutorial-spotlight[hidden] {
+  display: none;
+}
+.tutorial-spotlight {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tutorial-glyph {
+  display: block;
+  width: fit-content;
+  padding: 4px 8px;
+  border: 2px solid #f7d250;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+.tutorial-glyph[hidden] {
+  display: none;
+}
 .tutorial-panel {
   position: absolute;
   z-index: 30;

@@ -6,6 +6,7 @@ import type { IntentTable } from '../game/brain';
 import { steerToward } from '../game/brain/view';
 import { clamp } from '../game/dynamics';
 import type { Control, Race } from '../game/types';
+import { padAt } from '../track/course';
 import { strongestDraft } from '../sim';
 import type { Track } from '../track/types';
 import type { Lesson, Observation } from './director';
@@ -13,9 +14,19 @@ import { TUTORIAL_COPY } from '../ui/copy';
 
 export const MENTOR_KIT = { jersey: 0xffffff, shorts: 0x202332, helmet: 0xffffff } as const;
 export function trainingTrack(track: Track): Track {
+  const from = straight(track).start + 100;
   return {
     ...track,
-    course: { ...track.course, tactics: false, lesson: { freeUntil: 0, quietUntil: 0 } },
+    course: {
+      ...track.course,
+      tactics: false,
+      lesson: { freeUntil: 0, quietUntil: 0 },
+      pieces: [
+        ...track.course.pieces.filter((p) => p.kind !== 'cup' && p.kind !== 'pad'),
+        { kind: 'cup', id: 'tutorial-cup', at: from - 40, d: -1.4 },
+        { kind: 'pad', id: 'tutorial-pad', from, to: from + 60 },
+      ],
+    },
   };
 }
 /** Longest straight leaves room to teach before the real next bend. */
@@ -30,7 +41,7 @@ function straight(track: Track): { start: number; end: number } {
 }
 export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
   const base = createRace(track, rosterFor(track.course, fieldPlan(6)));
-  const s = straight(track).start + 30;
+  const s = straight(track).start + (lesson.setup.atPad ? 105 : 30);
   const lane = 0.8 + ((seed >>> 0) % 3) * 0.1;
   return {
     ...base,
@@ -43,7 +54,11 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
         s: i === 0 ? s : s + ahead - (i === 1 ? 0 : i * 3.5),
         d,
         v: 10,
-        effort: { ...r.effort, legs: i === 0 ? lesson.setup.legs : 1 },
+        effort: {
+          ...r.effort,
+          legs: i === 0 ? lesson.setup.legs : 1,
+          matches: i === 0 ? (lesson.setup.matches ?? r.effort.matches) : r.effort.matches,
+        },
         profile: {
           ...r.profile,
           name: i === 1 ? TUTORIAL_COPY.mentor : r.profile.name,
@@ -73,7 +88,7 @@ const trainingIntents: IntentTable = {
 export function stepTraining(race: Race, control: Control, track: Track): Race {
   return stepRace(race, control, track, trainingIntents);
 }
-export function observe(race: Race, track: Track): Observation {
+export function observe(race: Race, track: Track, steer = 0, before: Race = race): Observation {
   const p = race.riders[0]!;
   const shelter = strongestDraft(p, race.riders);
   const lap = Math.floor(p.s / track.length);
@@ -82,6 +97,12 @@ export function observe(race: Race, track: Track): Observation {
   );
   return {
     time: race.time,
+    d: p.d,
+    steer,
+    speed: p.v,
+    gained: race.events.some((e) => e.type === 'pickup' && e.rider === 0),
+    attack: race.events.some((e) => e.type === 'attack' && e.rider === 0),
+    boosted: padAt(track.course, before.riders[0]!.s) !== null,
     s: p.s,
     legs: p.effort.legs,
     pushing: p.pushing,

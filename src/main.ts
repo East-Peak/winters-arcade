@@ -1,7 +1,7 @@
 import { createProgress, tutorialEntry } from './tutorial/progress';
 import { createSession } from './tutorial/session';
 import { createPanel } from './tutorial/panel';
-import { MENTOR_KIT } from './tutorial/race';
+import { MENTOR_KIT, trainingTrack } from './tutorial/race';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
@@ -268,6 +268,7 @@ const lapsOn = (id: CourseId): number => {
 const { world, readoutsPort, reactions } = createWorlds(
   {
     leaderFree,
+    ...(training && { transformTrack: trainingTrack }),
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),
@@ -446,6 +447,7 @@ const game = createGame({
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
+    ...(training && { skipLesson: () => training.command('skip') }),
     titleMusic,
     screens,
     hud,
@@ -479,6 +481,11 @@ const trainingPanel = training
       () => training.command(),
       () => game.quit(),
       () => game.screen === 'racing',
+      (held) => {
+        input.flush?.();
+        audio.setMusicLevel?.(held ? -12 : 0, 0.15);
+      },
+      () => scene?.projectRoad(game.race.riders[0]!.s + 8) ?? null,
     )
   : null;
 if (trainingPanel) {

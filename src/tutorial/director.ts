@@ -1,6 +1,13 @@
+export type Highlight = 'steer' | 'draft' | 'legs' | 'place' | 'matches' | 'zone' | 'road';
 /** Pure training script. Time comes only from the fixed-step race clock. */
 export interface Observation {
   readonly time: number;
+  readonly d: number;
+  readonly steer: number;
+  readonly speed: number;
+  readonly gained: boolean;
+  readonly attack: boolean;
+  readonly boosted: boolean;
   readonly onWheel: boolean;
   readonly legs: number;
   readonly pushing: boolean;
@@ -19,9 +26,15 @@ export interface Objective {
 }
 export interface Lesson {
   readonly id: string;
-  readonly goal: 'line' | 'draft' | 'wind' | 'move-up';
-  readonly setup: { readonly position: 'wheel' | 'front' | 'back'; readonly legs: number };
-  readonly highlight: 'draft' | 'legs' | 'place';
+  readonly goal: 'line' | 'draft' | 'wind' | 'matches' | 'boost' | 'move-up';
+  readonly setup: {
+    readonly position: 'wheel' | 'front' | 'back';
+    readonly legs: number;
+    readonly atPad?: boolean;
+    readonly matches?: number;
+  };
+  readonly highlight: Highlight;
+  readonly cards: readonly Highlight[];
   readonly hintAfter: number;
   readonly timeout: number;
   objective(state: LessonState, observation: Observation, dt: number): Objective;
@@ -29,6 +42,7 @@ export interface Lesson {
 export interface LessonState {
   readonly id: string;
   readonly phase: 'card' | 'live' | 'nice' | 'retry' | 'done';
+  readonly card: number;
   readonly since: number;
   readonly last: number;
   readonly initial: Observation;
@@ -38,17 +52,60 @@ export interface LessonState {
   readonly completed: readonly string[];
   readonly skipped: readonly string[];
 }
+function burnObjective(s: LessonState, o: Observation, zone: boolean): Objective {
+  const earned = s.memory.earned === 1 || o.gained;
+  const ignited = o.attack && (zone ? o.boosted : s.memory.earned === 1);
+  const burned = s.memory.burned === 1 || ignited;
+  const speed = ignited && s.memory.burned !== 1 ? o.speed : (s.memory.speed ?? o.speed);
+  return {
+    memory: { earned: Number(earned), burned: Number(burned), speed },
+    progress: burned ? 0.7 : earned ? 0.4 : 0,
+    done: burned && o.speed >= speed + 0.5,
+  };
+}
 export const LESSONS: readonly Lesson[] = [
   {
     id: 'line',
     goal: 'line',
     setup: { position: 'wheel', legs: 0.7 },
     highlight: 'draft',
+    cards: ['steer', 'draft'],
     hintAfter: 12,
     timeout: 75,
     objective: (s, o, dt) => {
-      const held = o.onWheel ? (s.memory.held ?? 0) + dt : 0;
-      return { memory: { held }, progress: held / 10, done: held >= 10 - 1e-8 };
+      const left = s.memory.left === 1 || (o.steer < -0.1 && o.d < s.initial.d - 0.35);
+      const right = s.memory.right === 1 || (o.steer > 0.1 && o.d > s.initial.d + 0.35);
+      const steered = left && right;
+      const held = steered && s.memory.steered === 1 && o.onWheel ? (s.memory.held ?? 0) + dt : 0;
+      return {
+        memory: { left: Number(left), right: Number(right), steered: Number(steered), held },
+        progress: steered ? 0.3 + (0.7 * held) / 10 : (Number(left) + Number(right)) * 0.15,
+        done: held >= 10 - 1e-8,
+      };
+    },
+  },
+  {
+    id: 'wind',
+    goal: 'wind',
+    setup: { position: 'front', legs: 1 },
+    highlight: 'legs',
+    cards: ['legs', 'legs'],
+    hintAfter: 10,
+    timeout: 75,
+    objective: (s, o) => {
+      const drained = s.memory.drained === 1 || (o.pushing && o.legs <= s.initial.legs - 0.1);
+      const low = Math.min(s.memory.low ?? s.initial.legs, o.legs);
+      const recovered =
+        (s.memory.recovered ?? 0) +
+        (drained && o.easing ? Math.max(0, o.legs - (s.memory.legs ?? o.legs)) : 0);
+      return {
+        memory: { drained: Number(drained), low, legs: o.legs, recovered },
+        progress: drained
+          ? 0.5 + (0.5 * recovered) / Math.max(0.1, s.initial.legs - low)
+          : (s.initial.legs - o.legs) * 5,
+        retry: drained && o.legs >= 1 - 1e-8 && recovered < s.initial.legs - low - 1e-8,
+        done: drained && o.legs >= 1 - 1e-8 && recovered >= s.initial.legs - low - 1e-8,
+      };
     },
   },
   {
@@ -56,6 +113,7 @@ export const LESSONS: readonly Lesson[] = [
     goal: 'draft',
     setup: { position: 'wheel', legs: 0.6 },
     highlight: 'legs',
+    cards: ['draft', 'legs'],
     hintAfter: 12,
     timeout: 90,
     objective: (s, o) => {
@@ -74,27 +132,31 @@ export const LESSONS: readonly Lesson[] = [
     },
   },
   {
-    id: 'wind',
-    goal: 'wind',
-    setup: { position: 'front', legs: 1 },
-    highlight: 'legs',
-    hintAfter: 10,
-    timeout: 75,
-    objective: (s, o, dt) => {
-      const held = o.place === 1 && !o.onWheel && o.pushing ? (s.memory.held ?? 0) + dt : 0;
-      const pulled = s.memory.pulled === 1 || (held >= 8 - 1e-8 && o.legs < s.initial.legs - 0.01);
-      return {
-        memory: { held, pulled: Number(pulled) },
-        progress: pulled ? 0.9 : held / 10,
-        done: pulled && o.place > 1 && o.onWheel,
-      };
-    },
+    id: 'matches',
+    goal: 'matches',
+    setup: { position: 'wheel', legs: 1, matches: 1 },
+    highlight: 'matches',
+    cards: ['matches', 'matches'],
+    hintAfter: 0,
+    timeout: 60,
+    objective: (s, o) => burnObjective(s, o, false),
+  },
+  {
+    id: 'boost',
+    goal: 'boost',
+    setup: { position: 'wheel', legs: 1, atPad: true },
+    highlight: 'zone',
+    cards: ['zone', 'road'],
+    hintAfter: 0,
+    timeout: 40,
+    objective: (s, o) => burnObjective(s, o, true),
   },
   {
     id: 'move-up',
     goal: 'move-up',
     setup: { position: 'back', legs: 1 },
     highlight: 'place',
+    cards: ['place'],
     hintAfter: 8,
     timeout: 50,
     objective: (s, o) => ({
@@ -112,6 +174,7 @@ export function beginLesson(script: readonly Lesson[], id: string, o: Observatio
   return {
     id: lesson.id,
     phase: 'card',
+    card: 0,
     since: o.time,
     last: o.time,
     initial: o,
@@ -122,12 +185,14 @@ export function beginLesson(script: readonly Lesson[], id: string, o: Observatio
     skipped: [],
   };
 }
-function next(
+export function nextLesson(
   script: readonly Lesson[],
   s: LessonState,
   o: Observation,
   skipped: boolean,
 ): LessonState {
+  if (s.phase === 'done') return s;
+  skipped = skipped && s.phase !== 'nice' && !s.completed.includes(s.id);
   const following = script[script.findIndex((l) => l.id === s.id) + 1];
   const completed = skipped ? s.completed : [...new Set([...s.completed, s.id])];
   const skips = skipped
@@ -145,7 +210,9 @@ export function advanceLesson(
   s: LessonState,
   o: Observation,
 ): LessonState {
-  if (s.phase === 'live') return next(script, s, o, true);
+  if (s.phase === 'live') return nextLesson(script, s, o, true);
+  const lesson = script.find((l) => l.id === s.id)!;
+  if (s.phase === 'card' && s.card + 1 < lesson.cards.length) return { ...s, card: s.card + 1 };
   if (s.phase === 'card' || s.phase === 'retry')
     return {
       ...s,
@@ -161,7 +228,8 @@ export function advanceLesson(
 }
 export function tickLesson(script: readonly Lesson[], s: LessonState, o: Observation): LessonState {
   if (!Number.isFinite(o.time) || o.time <= s.last) return s;
-  if (s.phase === 'nice') return o.time - s.since >= 1.2 - 1e-8 ? next(script, s, o, false) : s;
+  if (s.phase === 'nice')
+    return o.time - s.since >= 1.2 - 1e-8 ? nextLesson(script, s, o, false) : s;
   if (s.phase !== 'live') return s;
   const lesson = script.find((l) => l.id === s.id)!;
   const result = lesson.objective(s, o, o.time - s.last);

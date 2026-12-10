@@ -13,29 +13,83 @@ it('holds the card, runs only after start, persists skips, and restarts the curr
   expect(session.step(r, { steer: 1, action: true })).toBe(r);
   session.command();
   r = session.step(r, { steer: 0, action: false });
+  session.command();
+  r = session.step(r, { steer: 0, action: false });
   expect(session.state.phase).toBe('live');
   expect(r.time).toBe(0);
   r = session.step(r, { steer: 0, action: false });
   expect(r.time).toBeCloseTo(GAME.dt);
   session.command();
   r = session.step(r, { steer: 0, action: false });
-  expect(session.state.id).toBe('draft');
+  expect(session.state.id).toBe('wind');
   expect(session.state.phase).toBe('card');
-  expect(progress.get()).toMatchObject({ current: 'draft', skipped: ['line'], completed: [] });
+  expect(progress.get()).toMatchObject({ current: 'wind', skipped: ['line'], completed: [] });
   expect(session.reset(track, 42)).toEqual(r);
 });
 it('consumes at most one command per step and does not claim skipped lessons complete', () => {
   const session = createSession('line', store());
   let r = session.reset(loadTrack('slice'), 1);
-  for (let i = 0; i < 4; i++) {
-    session.command();
-    session.command();
-    r = session.step(r, { steer: 0, action: false });
+  for (let i = 0; i < 6; i++) {
+    do {
+      session.command();
+      session.command();
+      r = session.step(r, { steer: 0, action: false });
+    } while (session.state.phase === 'card');
     expect(session.state.phase).toBe('live');
     session.command();
     r = session.step(r, { steer: 0, action: false });
   }
   expect(session.state.phase).toBe('done');
   expect(session.state.completed).toEqual([]);
-  expect(session.state.skipped).toHaveLength(4);
+  expect(session.state.skipped).toHaveLength(6);
+});
+
+it('freezes every briefing and resumes the exact race only after the last acknowledgement', () => {
+  const session = createSession('line', store());
+  const race = session.reset(loadTrack('slice'), 42);
+  for (let card = 0; card < 2; card++) {
+    expect(session.state.phase).toBe('card');
+    expect(session.state.card).toBe(card);
+    for (let tick = 0; tick < 120; tick++)
+      expect(session.step(race, { steer: 1, action: true, push: true })).toBe(race);
+    session.command();
+    expect(session.step(race, { steer: 1, action: true })).toBe(race);
+  }
+  expect(session.state.phase).toBe('live');
+  const next = session.step(race, { steer: 0, action: false });
+  expect(next.time).toBeCloseTo(GAME.dt);
+});
+it('skip works from a briefing and restart returns to its first card with the same seed', () => {
+  const progress = store();
+  const session = createSession('line', progress);
+  const track = loadTrack('slice');
+  let race = session.reset(track, 42);
+  session.command('skip');
+  race = session.step(race, { steer: 0, action: false });
+  expect(session.state.id).toBe('wind');
+  expect(session.state.card).toBe(0);
+  expect(progress.get().skipped).toContain('line');
+  const initial = race;
+  session.command();
+  race = session.step(race, { steer: 0, action: false });
+  expect(session.state.card).toBe(1);
+  expect(race).toBe(initial);
+  expect(session.reset(track, 42)).toEqual(initial);
+  expect(session.state.card).toBe(0);
+});
+
+it('a retry shows the first briefing again, before any acknowledgement or sim step', () => {
+  const session = createSession('wind', store());
+  let race = session.reset(loadTrack('slice'), 42);
+  while (session.state.phase === 'card') {
+    session.command();
+    race = session.step(race, { steer: 0, action: false });
+  }
+  race = session.step({ ...race, time: 100 }, { steer: 0, action: false });
+  expect(session.state.phase).toBe('retry');
+  session.command();
+  race = session.step(race, { steer: 0, action: false });
+  expect(session.state.phase).toBe('card');
+  expect(session.state.card).toBe(0);
+  expect(race.time).toBe(0);
 });

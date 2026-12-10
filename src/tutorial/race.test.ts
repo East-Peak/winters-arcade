@@ -59,34 +59,53 @@ it('observes real shelter, rather than rewarding proximity off-road or alongside
   expect(observe(change(r.riders[1]!.d, true), track).onWheel).toBe(false);
 });
 
-it.each(['line', 'draft', 'wind', 'move-up'])('a real controlled ride can complete %s', (id) => {
-  const session = createSession(id, createProgress({ read: () => null, write: () => undefined }));
-  let r = session.reset(original, 42);
-  session.command();
-  r = session.step(r, { steer: 0, action: false });
-  let dropping = false;
-  for (let i = 0; i < 90 / GAME.dt && session.state.phase === 'live'; i++) {
-    const p = r.riders[0]!;
-    const mentor = r.riders[1]!;
-    const pulled = session.state.memory.pulled === 1;
-    if (pulled && mentor.s > p.s + 2) dropping = true;
-    const control = autopilot(
-      track,
-      r,
-      id === 'move-up' || (id === 'wind' && pulled && !dropping) ? -1.4 : mentor.d,
-    );
-    r = session.step(r, {
-      ...control,
-      push: (id === 'wind' && !pulled) || id === 'move-up',
-      ease: id === 'wind' && pulled && !dropping,
-    });
-  }
-  expect(
-    session.state.phase,
-    JSON.stringify({
-      state: session.state,
-      positions: r.riders.map((p) => [p.s, p.d, p.v, p.effort.legs]),
-      dropping,
-    }),
-  ).toBe('nice');
+it.each(['line', 'draft', 'wind', 'matches', 'boost', 'move-up'])(
+  'a real controlled ride can complete %s',
+  (id) => {
+    const session = createSession(id, createProgress({ read: () => null, write: () => undefined }));
+    let r = session.reset(original, 42);
+    while (session.state.phase === 'card') {
+      session.command();
+      r = session.step(r, { steer: 0, action: false });
+    }
+    for (let i = 0; i < 90 / GAME.dt && session.state.phase === 'live'; i++) {
+      const mentor = r.riders[1]!;
+      const memory = session.state.memory;
+      const lane =
+        id === 'matches'
+          ? -1.4
+          : id === 'line' && memory.left !== 1
+            ? mentor.d - 0.6
+            : id === 'line' && memory.right !== 1
+              ? mentor.d + 0.6
+              : id === 'move-up'
+                ? -1.4
+                : mentor.d;
+      const control = autopilot(track, r, lane);
+      r = session.step(r, {
+        ...control,
+        action:
+          id === 'matches'
+            ? memory.earned === 1 && memory.burned !== 1
+            : id === 'boost' && memory.burned !== 1,
+        push: (id === 'wind' && memory.drained !== 1) || id === 'move-up',
+        ease: id === 'wind' && memory.drained === 1,
+      });
+    }
+    expect(
+      session.state.phase,
+      JSON.stringify({
+        state: session.state,
+        positions: r.riders.map((p) => [p.s, p.d, p.v, p.effort.legs]),
+      }),
+    ).toBe('nice');
+  },
+);
+
+it('adds the same deterministic teaching cup and pad only to the local overlay', () => {
+  const overlay = trainingTrack(original);
+  expect(overlay).toEqual(trainingTrack(overlay));
+  expect(overlay.course.pieces.some((p) => p.id === 'tutorial-cup')).toBe(true);
+  expect(overlay.course.pieces.some((p) => p.id === 'tutorial-pad')).toBe(true);
+  expect(original.course.pieces.some((p) => p.id.startsWith('tutorial-'))).toBe(false);
 });

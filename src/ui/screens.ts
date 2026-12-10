@@ -7,7 +7,7 @@ import { seasonTitle } from './seasonTitle';
 import { boardRows } from './board';
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
-import { COPY, DQ, LINKS, realRace } from './copy';
+import { COPY, TUTORIAL_COPY, DQ, LINKS, realRace } from './copy';
 import type { BestTime } from './courseMemory';
 import { mountClubSponsors } from './clubSponsors';
 import { el } from './dom';
@@ -173,6 +173,7 @@ export interface PauseToggle {
 }
 
 export interface PauseHandlers {
+  onSkipLesson?(): void;
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
@@ -229,8 +230,14 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
     if (gate.open()) action();
   };
   const resume = button(COPY.resume, gated(handlers.onResume));
-  const restart = button(COPY.restart, gated(handlers.onRestart));
-  const quit = button(COPY.quit, gated(handlers.onQuit));
+  const restart = button(
+    handlers.onSkipLesson ? TUTORIAL_COPY.restartLesson : COPY.restart,
+    gated(handlers.onRestart),
+  );
+  const quit = button(
+    handlers.onSkipLesson ? TUTORIAL_COPY.quitTutorial : COPY.quit,
+    gated(handlers.onQuit),
+  );
   /** A Sound or Music item: its words and aria-pressed follow the handler, whoever changed it. */
   const toggleItem = (toggle: PauseToggle): HTMLButtonElement => {
     const item = button(toggle.label(), () => undefined);
@@ -251,7 +258,10 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   const { onFeedback } = handlers;
   const feedback = onFeedback ? button(COPY.feedback, gated(onFeedback)) : null;
   feedback?.classList.add('feedback-btn');
-  const buttons = [resume, restart, sound, music, ...optional(feedback), quit];
+  const skip = handlers.onSkipLesson
+    ? button(TUTORIAL_COPY.skipLesson, gated(handlers.onSkipLesson))
+    : null;
+  const buttons = [resume, ...optional(skip), restart, sound, music, ...optional(feedback), quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
 
   const moveCursor = (step: number): void => {
