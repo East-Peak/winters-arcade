@@ -264,5 +264,3750 @@
   "climbs": [],
   "notes": [],
   "easterEggs": []
+ },
+ "character": {
+  "schema": 1,
+  "warnings": [],
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; oakland-grand-prix.osm; SHA-256 c82cbc125c49a880370e0529c222d566e3b0c52d8cfa7292825806c77c476de7",
+  "method": "25 m bins, both sides weighted by route distance; 12 strip probes per side at 8/16/28/40 m from centerline. Nearest footprint edge within 40 m at bin midpoint, with its closest point along the bin. Point amenities/trees count within 12 m of a probe and along the bin; point presence does not imply area cover. Setback is centerline distance, not surveyed curb setback. Classes are tag-based heuristics; retail does not prove continuous storefronts. Unknown is not open land. Levels are not converted to height.",
+  "origin": {
+   "lat": 37.810754,
+   "lon": -122.265853
+  },
+  "lengthM": 1029.0884541813305,
+  "shares": {
+   "residential": 0.024293344171165753,
+   "main-street/retail": 0.08502670459908013,
+   "commercial/office-park": 0.5728800325134974,
+   "industrial/warehouse": 0,
+   "school/park/green": 0.060733360427914385,
+   "farmland/orchard/vineyard": 0,
+   "open/grassland": 0,
+   "woodland": 0,
+   "unknown": 0.2570665582883424
+  },
+  "segments": [
+   {
+    "fromM": 0,
+    "toM": 25,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 9.231089802228828,
+     "buildingId": "osm:way/1241145445",
+     "buildingType": "office",
+     "buildingAreaM2": 1846.8907677047478,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1241145445",
+      "osm:way/282123105"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 7.127519858717572,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   },
+   {
+    "fromM": 25,
+    "toM": 50,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 8.590667720207996,
+     "buildingId": "osm:way/51362232",
+     "buildingType": "office",
+     "buildingAreaM2": 2241.092885774954,
+     "buildingLevels": 10,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362232"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 12.295209566490412,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   },
+   {
+    "fromM": 50,
+    "toM": 75,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 5.967583545967178,
+     "buildingId": "osm:way/51362232",
+     "buildingType": "office",
+     "buildingAreaM2": 2241.092885774954,
+     "buildingLevels": 10,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362232",
+      "osm:way/51362233"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 15.118307778538336,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   },
+   {
+    "fromM": 75,
+    "toM": 100,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 6.6159269458074,
+     "buildingId": "osm:way/51362232",
+     "buildingType": "office",
+     "buildingAreaM2": 2241.092885774954,
+     "buildingLevels": 10,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.25,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362232",
+      "osm:way/51362233"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 14.67303626739929,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   },
+   {
+    "fromM": 100,
+    "toM": 125,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362233"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 18.132835519000007,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   },
+   {
+    "fromM": 125,
+    "toM": 150,
+    "left": {
+     "class": "school/park/green",
+     "footprintsUnmapped": false,
+     "setbackM": 9.081414787111504,
+     "buildingId": "osm:way/25001870",
+     "buildingType": "yes",
+     "buildingAreaM2": 11261.036010020358,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/25001870",
+      "osm:way/37013976"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 37.801604492390666,
+     "buildingId": "osm:way/36976373",
+     "buildingType": "yes",
+     "buildingAreaM2": 931.7357456832246,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667303",
+      "osm:way/36976373",
+      "osm:way/91164909"
+     ]
+    }
+   },
+   {
+    "fromM": 150,
+    "toM": 175,
+    "left": {
+     "class": "school/park/green",
+     "footprintsUnmapped": false,
+     "setbackM": 10.309844759716176,
+     "buildingId": "osm:way/25001870",
+     "buildingType": "yes",
+     "buildingAreaM2": 11261.036010020358,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/25001870",
+      "osm:way/37013976"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 36.96426378615733,
+     "buildingId": "osm:way/36976373",
+     "buildingType": "yes",
+     "buildingAreaM2": 931.7357456832246,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.4166666666666667,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667303",
+      "osm:way/1322667304",
+      "osm:way/36976373",
+      "osm:way/36976399",
+      "osm:way/91164909"
+     ]
+    }
+   },
+   {
+    "fromM": 175,
+    "toM": 200,
+    "left": {
+     "class": "school/park/green",
+     "footprintsUnmapped": false,
+     "setbackM": 8.917015098144013,
+     "buildingId": "osm:way/25001870",
+     "buildingType": "yes",
+     "buildingAreaM2": 11261.036010020358,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/25001870",
+      "osm:way/37013976"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 39.77489656600233,
+     "buildingId": "osm:way/36976399",
+     "buildingType": "yes",
+     "buildingAreaM2": 716.0366756006606,
+     "buildingLevels": 6,
+     "buildingHeightM": 27,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5833333333333334,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512182",
+      "osm:way/1322667304",
+      "osm:way/36976399"
+     ]
+    }
+   },
+   {
+    "fromM": 200,
+    "toM": 225,
+    "left": {
+     "class": "school/park/green",
+     "footprintsUnmapped": false,
+     "setbackM": 6.902333995779301,
+     "buildingId": "osm:way/25001870",
+     "buildingType": "yes",
+     "buildingAreaM2": 11261.036010020358,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/25001870",
+      "osm:way/36976448",
+      "osm:way/37013976"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.6666666666666666,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512182",
+      "osm:way/1322667304",
+      "osm:way/1322667306",
+      "osm:way/25347646"
+     ]
+    }
+   },
+   {
+    "fromM": 225,
+    "toM": 250,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 10.74495814264479,
+     "buildingId": "osm:way/36976448",
+     "buildingType": "yes",
+     "buildingAreaM2": 3952.5045791900757,
+     "buildingLevels": 3,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/36976448"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 16.440590976213144,
+     "buildingId": "osm:way/36976444",
+     "buildingType": "yes",
+     "buildingAreaM2": 522.6597310266307,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.16666666666666666,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667306",
+      "osm:way/25347646",
+      "osm:way/36976444"
+     ]
+    }
+   },
+   {
+    "fromM": 250,
+    "toM": 275,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 7.018528538117479,
+     "buildingId": "osm:way/36976448",
+     "buildingType": "yes",
+     "buildingAreaM2": 3952.5045791900757,
+     "buildingLevels": 3,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667302",
+      "osm:way/36976448"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 22.790166225544198,
+     "buildingId": "osm:way/36976444",
+     "buildingType": "yes",
+     "buildingAreaM2": 522.6597310266307,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667306",
+      "osm:way/36976444"
+     ]
+    }
+   },
+   {
+    "fromM": 275,
+    "toM": 300,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 11.190030591973128,
+     "buildingId": "osm:way/430222989",
+     "buildingType": "yes",
+     "buildingAreaM2": 4324.014158690097,
+     "buildingLevels": 27,
+     "buildingHeightM": 113,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667312",
+      "osm:way/430222989"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 17.7238926225974,
+     "buildingId": "osm:way/923857190",
+     "buildingType": "yes",
+     "buildingAreaM2": 10.694278168816709,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1047718172",
+      "osm:way/1322667314",
+      "osm:way/923857190"
+     ]
+    }
+   },
+   {
+    "fromM": 300,
+    "toM": 325,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 10.609752122825535,
+     "buildingId": "osm:way/430222989",
+     "buildingType": "yes",
+     "buildingAreaM2": 4324.014158690097,
+     "buildingLevels": 27,
+     "buildingHeightM": 113,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667312",
+      "osm:way/430222989"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.75,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1047718172",
+      "osm:way/1322667314",
+      "osm:way/91960768"
+     ]
+    }
+   },
+   {
+    "fromM": 325,
+    "toM": 350,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 18.267055744106923,
+     "buildingId": "osm:way/430222988",
+     "buildingType": "yes",
+     "buildingAreaM2": 1048.0701847452647,
+     "buildingLevels": 4,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667312",
+      "osm:way/1322667313",
+      "osm:way/430222988"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 7.056565152009607,
+     "buildingId": "osm:way/91960727",
+     "buildingType": "yes",
+     "buildingAreaM2": 570.349362531022,
+     "buildingLevels": 2,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5833333333333334,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667314",
+      "osm:way/1334317126",
+      "osm:way/91960727",
+      "osm:way/91960768"
+     ]
+    }
+   },
+   {
+    "fromM": 350,
+    "toM": 375,
+    "left": {
+     "class": "residential",
+     "footprintsUnmapped": false,
+     "setbackM": 16.75580601173361,
+     "buildingId": "osm:way/1007811446",
+     "buildingType": "apartments",
+     "buildingAreaM2": 1980.063683050404,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1007811446"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 8.85760025793812,
+     "buildingId": "osm:way/91960727",
+     "buildingType": "yes",
+     "buildingAreaM2": 570.349362531022,
+     "buildingLevels": 2,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667314",
+      "osm:way/1322667315",
+      "osm:way/1334317126",
+      "osm:way/91960689",
+      "osm:way/91960727"
+     ]
+    }
+   },
+   {
+    "fromM": 375,
+    "toM": 400,
+    "left": {
+     "class": "residential",
+     "footprintsUnmapped": false,
+     "setbackM": 16.109334305111307,
+     "buildingId": "osm:way/1007811446",
+     "buildingType": "apartments",
+     "buildingAreaM2": 1980.063683050404,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1007811446"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 9.714036004148145,
+     "buildingId": "osm:way/91960689",
+     "buildingType": "yes",
+     "buildingAreaM2": 1626.536299296119,
+     "buildingLevels": 3,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667315",
+      "osm:way/91960689",
+      "osm:way/91960755"
+     ]
+    }
+   },
+   {
+    "fromM": 400,
+    "toM": 425,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 15.340911147367711,
+     "buildingId": "osm:way/91954545",
+     "buildingType": "yes",
+     "buildingAreaM2": 531.8200383107223,
+     "buildingLevels": 1,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/384388956",
+      "osm:way/91954507",
+      "osm:way/91954545"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 9.483129929353314,
+     "buildingId": "osm:way/91960755",
+     "buildingType": "yes",
+     "buildingAreaM2": 950.7028569188733,
+     "buildingLevels": 6,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/91960714",
+      "osm:way/91960755"
+     ]
+    }
+   },
+   {
+    "fromM": 425,
+    "toM": 450,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 20.868219942909477,
+     "buildingId": "osm:way/91954507",
+     "buildingType": "yes",
+     "buildingAreaM2": 534.1110268313205,
+     "buildingLevels": 2,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/384388956",
+      "osm:way/91954484",
+      "osm:way/91954507"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.8333333333333334,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/91960714",
+      "osm:way/91960755"
+     ]
+    }
+   },
+   {
+    "fromM": 450,
+    "toM": 475,
+    "left": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 10.245082764440983,
+     "buildingId": "osm:way/91954494",
+     "buildingType": "yes",
+     "buildingAreaM2": 1035.7150772856767,
+     "buildingLevels": 1,
+     "buildingHeightM": null,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766938",
+      "osm:way/91954494"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 12.569202905151435,
+     "buildingId": "osm:way/1284915477",
+     "buildingType": "yes",
+     "buildingAreaM2": 3.149726295392611,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.8333333333333334,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1284915477",
+      "osm:way/91960714"
+     ]
+    }
+   },
+   {
+    "fromM": 475,
+    "toM": 500,
+    "left": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 4.678186726219114,
+     "buildingId": "osm:way/91954492",
+     "buildingType": "yes",
+     "buildingAreaM2": 607.8986336446396,
+     "buildingLevels": 1,
+     "buildingHeightM": null,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766938",
+      "osm:way/91954492",
+      "osm:way/91954494"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.75,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/91960714"
+     ]
+    }
+   },
+   {
+    "fromM": 500,
+    "toM": 525,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 5.554812496379575,
+     "buildingId": "osm:way/22971155",
+     "buildingType": "yes",
+     "buildingAreaM2": 1614.424503252918,
+     "buildingLevels": 11,
+     "buildingHeightM": 49,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/22971155"
+     ]
+    },
+    "right": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 11.849305243882212,
+     "buildingId": "osm:way/91960729",
+     "buildingType": "yes",
+     "buildingAreaM2": 671.9849978643979,
+     "buildingLevels": 9,
+     "buildingHeightM": 35,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.3333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766940",
+      "osm:way/91960729",
+      "osm:way/91960741",
+      "osm:way/91960744"
+     ]
+    }
+   },
+   {
+    "fromM": 525,
+    "toM": 550,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 7.064146326299291,
+     "buildingId": "osm:way/22971155",
+     "buildingType": "yes",
+     "buildingAreaM2": 1614.424503252918,
+     "buildingLevels": 11,
+     "buildingHeightM": 49,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/22971155"
+     ]
+    },
+    "right": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 10.510761512720784,
+     "buildingId": "osm:way/91960729",
+     "buildingType": "yes",
+     "buildingAreaM2": 671.9849978643979,
+     "buildingLevels": 9,
+     "buildingHeightM": 35,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766940",
+      "osm:way/91960729",
+      "osm:way/91960744"
+     ]
+    }
+   },
+   {
+    "fromM": 550,
+    "toM": 575,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 10.301784498699588,
+     "buildingId": "osm:way/36979208",
+     "buildingType": "yes",
+     "buildingAreaM2": 2451.276215161415,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.25,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:relation/6232218",
+      "osm:way/1322667311",
+      "osm:way/36979208"
+     ]
+    },
+    "right": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 14.068019313313563,
+     "buildingId": "osm:way/91960729",
+     "buildingType": "yes",
+     "buildingAreaM2": 671.9849978643979,
+     "buildingLevels": 9,
+     "buildingHeightM": 35,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766940",
+      "osm:way/91960729"
+     ]
+    }
+   },
+   {
+    "fromM": 575,
+    "toM": 600,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 3.987077958424592,
+     "buildingId": "osm:way/36979208",
+     "buildingType": "yes",
+     "buildingAreaM2": 2451.276215161415,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 1,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667311",
+      "osm:way/36979208"
+     ]
+    },
+    "right": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 18.3844372730359,
+     "buildingId": "osm:way/91960729",
+     "buildingType": "yes",
+     "buildingAreaM2": 671.9849978643979,
+     "buildingLevels": 9,
+     "buildingHeightM": 35,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766940",
+      "osm:way/91960729",
+      "osm:way/91960744"
+     ]
+    }
+   },
+   {
+    "fromM": 600,
+    "toM": 625,
+    "left": {
+     "class": "school/park/green",
+     "footprintsUnmapped": false,
+     "setbackM": 2.57971783809617,
+     "buildingId": "osm:way/36979208",
+     "buildingType": "yes",
+     "buildingAreaM2": 2451.276215161415,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.6666666666666666,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667310",
+      "osm:way/1322667311",
+      "osm:way/1334316736",
+      "osm:way/36979208",
+      "osm:way/91941378"
+     ]
+    },
+    "right": {
+     "class": "main-street/retail",
+     "footprintsUnmapped": false,
+     "setbackM": 22.47902922591388,
+     "buildingId": "osm:way/91960696",
+     "buildingType": "yes",
+     "buildingAreaM2": 587.8457133496013,
+     "buildingLevels": 3,
+     "buildingHeightM": null,
+     "landuse": "retail",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1085766940",
+      "osm:way/1322667315",
+      "osm:way/22971353",
+      "osm:way/91960696"
+     ]
+    }
+   },
+   {
+    "fromM": 625,
+    "toM": 650,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 4.192782846699929,
+     "buildingId": "osm:way/91941259",
+     "buildingType": "yes",
+     "buildingAreaM2": 762.4717749004849,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.3333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667310",
+      "osm:way/91941259",
+      "osm:way/91941300",
+      "osm:way/91941378"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 21.010371327205455,
+     "buildingId": "osm:way/22971353",
+     "buildingType": "tower",
+     "buildingAreaM2": 1531.3614003728198,
+     "buildingLevels": 21,
+     "buildingHeightM": 85,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667315",
+      "osm:way/22971353"
+     ]
+    }
+   },
+   {
+    "fromM": 650,
+    "toM": 675,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 6.186437382897189,
+     "buildingId": "osm:way/91941259",
+     "buildingType": "yes",
+     "buildingAreaM2": 762.4717749004849,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667310",
+      "osm:way/36976551",
+      "osm:way/91941259",
+      "osm:way/91941300"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 20.573656104569547,
+     "buildingId": "osm:way/22971353",
+     "buildingType": "tower",
+     "buildingAreaM2": 1531.3614003728198,
+     "buildingLevels": 21,
+     "buildingHeightM": 85,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.3333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667314",
+      "osm:way/1322667315",
+      "osm:way/22971353",
+      "osm:way/91960768"
+     ]
+    }
+   },
+   {
+    "fromM": 675,
+    "toM": 700,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 8.100780601397902,
+     "buildingId": "osm:way/36976551",
+     "buildingType": "yes",
+     "buildingAreaM2": 1397.8325131490928,
+     "buildingLevels": 4,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667310",
+      "osm:way/36976551"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 20.540839512740583,
+     "buildingId": "osm:way/36976455",
+     "buildingType": "yes",
+     "buildingAreaM2": 594.6924708780862,
+     "buildingLevels": 2,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.25,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667314",
+      "osm:way/36976455",
+      "osm:way/91960768"
+     ]
+    }
+   },
+   {
+    "fromM": 700,
+    "toM": 725,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 12.227576980129015,
+     "buildingId": "osm:way/36976551",
+     "buildingType": "yes",
+     "buildingAreaM2": 1397.8325131490928,
+     "buildingLevels": 4,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667310",
+      "osm:way/36976551"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 20.74135105840875,
+     "buildingId": "osm:way/36976455",
+     "buildingType": "yes",
+     "buildingAreaM2": 594.6924708780862,
+     "buildingLevels": 2,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667314",
+      "osm:way/36976455"
+     ]
+    }
+   },
+   {
+    "fromM": 725,
+    "toM": 750,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 7.046764672507763,
+     "buildingId": "osm:way/36976546",
+     "buildingType": "yes",
+     "buildingAreaM2": 933.3093446241237,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667307",
+      "osm:way/36976546"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 16.01534809016025,
+     "buildingId": "osm:way/91164914",
+     "buildingType": "yes",
+     "buildingAreaM2": 800.0990865466238,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667305",
+      "osm:way/91164914"
+     ]
+    }
+   },
+   {
+    "fromM": 750,
+    "toM": 775,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 10.369037237908378,
+     "buildingId": "osm:way/36976546",
+     "buildingType": "yes",
+     "buildingAreaM2": 933.3093446241237,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.75,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512184",
+      "osm:way/1322667307",
+      "osm:way/36976546"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 14.772036046842794,
+     "buildingId": "osm:way/91164914",
+     "buildingType": "yes",
+     "buildingAreaM2": 800.0990865466238,
+     "buildingLevels": 5,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5833333333333334,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667304",
+      "osm:way/1322667305",
+      "osm:way/1322667306",
+      "osm:way/25347646",
+      "osm:way/91164914",
+      "osm:way/91164950"
+     ]
+    }
+   },
+   {
+    "fromM": 775,
+    "toM": 800,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "construction",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.4166666666666667,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512184",
+      "osm:way/1322667307",
+      "osm:way/1322667308"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 14.735496162056553,
+     "buildingId": "osm:way/36976399",
+     "buildingType": "yes",
+     "buildingAreaM2": 716.0366756006606,
+     "buildingLevels": 6,
+     "buildingHeightM": 27,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.16666666666666666,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667304",
+      "osm:way/36976399",
+      "osm:way/91164950"
+     ]
+    }
+   },
+   {
+    "fromM": 800,
+    "toM": 825,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "construction",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 1,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512183",
+      "osm:way/1322667308"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 15.529578346135043,
+     "buildingId": "osm:way/36976399",
+     "buildingType": "yes",
+     "buildingAreaM2": 716.0366756006606,
+     "buildingLevels": 6,
+     "buildingHeightM": 27,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.08333333333333333,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667303",
+      "osm:way/1322667304",
+      "osm:way/36976373",
+      "osm:way/36976399",
+      "osm:way/91164909"
+     ]
+    }
+   },
+   {
+    "fromM": 825,
+    "toM": 850,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "construction",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 1,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1043512183",
+      "osm:way/1322667308"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 17.6062486863359,
+     "buildingId": "osm:way/36976373",
+     "buildingType": "yes",
+     "buildingAreaM2": 931.7357456832246,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667303",
+      "osm:way/36976373"
+     ]
+    }
+   },
+   {
+    "fromM": 850,
+    "toM": 875,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 9.730913311492216,
+     "buildingId": "osm:way/91164911",
+     "buildingType": "yes",
+     "buildingAreaM2": 524.8541048496927,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/91164911"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 21.501392667565817,
+     "buildingId": "osm:way/36976373",
+     "buildingType": "yes",
+     "buildingAreaM2": 931.7357456832246,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": "commercial",
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1322667303",
+      "osm:way/36976373"
+     ]
+    }
+   },
+   {
+    "fromM": 875,
+    "toM": 900,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 6.297142587970721,
+     "buildingId": "osm:way/91164937",
+     "buildingType": "yes",
+     "buildingAreaM2": 616.273332719034,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0.5,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/91164911",
+      "osm:way/91164937",
+      "osm:way/91164951"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 18.022058212275848,
+     "buildingId": "osm:way/51362234",
+     "buildingType": "yes",
+     "buildingAreaM2": 2270.2977501364,
+     "buildingLevels": 9,
+     "buildingHeightM": 36,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 900,
+    "toM": 925,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 7.27694589087999,
+     "buildingId": "osm:way/666976180",
+     "buildingType": "yes",
+     "buildingAreaM2": 238.7243385294828,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36981685",
+      "osm:way/666976180",
+      "osm:way/91164902",
+      "osm:way/91164937"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 16.80105193258862,
+     "buildingId": "osm:way/51362234",
+     "buildingType": "yes",
+     "buildingAreaM2": 2270.2977501364,
+     "buildingLevels": 9,
+     "buildingHeightM": 36,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 925,
+    "toM": 950,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 8.65434901097689,
+     "buildingId": "osm:way/36981685",
+     "buildingType": "office",
+     "buildingAreaM2": 872.4688351470409,
+     "buildingLevels": 3,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36981685"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 15.99361457051701,
+     "buildingId": "osm:way/51362234",
+     "buildingType": "yes",
+     "buildingAreaM2": 2270.2977501364,
+     "buildingLevels": 9,
+     "buildingHeightM": 36,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 950,
+    "toM": 975,
+    "left": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36981685",
+      "osm:way/89534438"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 14.250992666708797,
+     "buildingId": "osm:way/51362234",
+     "buildingType": "yes",
+     "buildingAreaM2": 2270.2977501364,
+     "buildingLevels": 9,
+     "buildingHeightM": 36,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 975,
+    "toM": 1000,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 2.2699921720305296,
+     "buildingId": "osm:way/1241145445",
+     "buildingType": "office",
+     "buildingAreaM2": 1846.8907677047478,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1241145445",
+      "osm:way/89534437",
+      "osm:way/89534441"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": 13.101789768402043,
+     "buildingId": "osm:way/51362234",
+     "buildingType": "yes",
+     "buildingAreaM2": 2270.2977501364,
+     "buildingLevels": 9,
+     "buildingHeightM": 36,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 1000,
+    "toM": 1025,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 0.835197126664844,
+     "buildingId": "osm:way/1241145445",
+     "buildingType": "office",
+     "buildingAreaM2": 1846.8907677047478,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1241145445",
+      "osm:way/89534437",
+      "osm:way/89534443"
+     ]
+    },
+    "right": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 14.382622498805123,
+     "buildingId": "osm:way/36978930",
+     "buildingType": "office",
+     "buildingAreaM2": 2305.354440128074,
+     "buildingLevels": 20,
+     "buildingHeightM": 90,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930",
+      "osm:way/51362234"
+     ]
+    }
+   },
+   {
+    "fromM": 1025,
+    "toM": 1029.0884541813305,
+    "left": {
+     "class": "commercial/office-park",
+     "footprintsUnmapped": false,
+     "setbackM": 3.748712599102415,
+     "buildingId": "osm:way/1241145445",
+     "buildingType": "office",
+     "buildingAreaM2": 1846.8907677047478,
+     "buildingLevels": 8,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/1241145445"
+     ]
+    },
+    "right": {
+     "class": "unknown",
+     "footprintsUnmapped": false,
+     "setbackM": null,
+     "buildingId": null,
+     "buildingType": null,
+     "buildingAreaM2": null,
+     "buildingLevels": null,
+     "buildingHeightM": null,
+     "landuse": null,
+     "treePoints": 0,
+     "parkingPoint": false,
+     "treeCoverShare": 0,
+     "treeRow": false,
+     "parkingShare": 0,
+     "openFieldShare": 0,
+     "evidence": [
+      "osm:way/36978930"
+     ]
+    }
+   }
+  ],
+  "runs": [
+   {
+    "side": "left",
+    "fromM": 0,
+    "toM": 100,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 100,
+    "toM": 125,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 125,
+    "toM": 225,
+    "class": "school/park/green",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 225,
+    "toM": 350,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 350,
+    "toM": 400,
+    "class": "residential",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 400,
+    "toM": 450,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 450,
+    "toM": 500,
+    "class": "main-street/retail",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 500,
+    "toM": 550,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 550,
+    "toM": 600,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 600,
+    "toM": 625,
+    "class": "school/park/green",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 625,
+    "toM": 775,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 775,
+    "toM": 925,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 925,
+    "toM": 950,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 950,
+    "toM": 975,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "left",
+    "fromM": 975,
+    "toM": 1029.0884541813305,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 0,
+    "toM": 400,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 400,
+    "toM": 500,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 500,
+    "toM": 625,
+    "class": "main-street/retail",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 625,
+    "toM": 875,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 875,
+    "toM": 1000,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 1000,
+    "toM": 1025,
+    "class": "commercial/office-park",
+    "footprintsUnmapped": false
+   },
+   {
+    "side": "right",
+    "fromM": 1025,
+    "toM": 1029.0884541813305,
+    "class": "unknown",
+    "footprintsUnmapped": false
+   }
+  ],
+  "buildings": [
+   {
+    "id": "osm:way/1007811446",
+    "type": "apartments",
+    "rings": [
+     [
+      [
+       -32.19748763051716,
+       -388.6233804002861
+      ],
+      [
+       -11.20447944302415,
+       -344.44906740024965
+      ],
+      [
+       0.7035779877447292,
+       -350.0330544002936
+      ],
+      [
+       -0.6508096368516565,
+       -352.8748062005042
+      ],
+      [
+       11.679394584814332,
+       -358.657826400517
+      ],
+      [
+       12.79632463914053,
+       -356.3136576006215
+      ],
+      [
+       26.876679104602896,
+       -362.9149253999827
+      ],
+      [
+       6.173896837023345,
+       -406.5142536003709
+      ],
+      [
+       -9.357587226756493,
+       -399.23848440019856
+      ],
+      [
+       -8.073557400434659,
+       -396.5294213999672
+      ],
+      [
+       -18.9966056491108,
+       -391.40984520063637
+      ],
+      [
+       -20.31581437519481,
+       -394.19631000020087
+      ],
+      [
+       -32.19748763051716,
+       -388.6233804002861
+      ]
+     ]
+    ],
+    "areaM2": 1980.063683050404,
+    "levels": 8,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/1241145445",
+    "type": "office",
+    "rings": [
+     [
+      [
+       20.755550617222816,
+       39.46386059998699
+      ],
+      [
+       -3.5178899349742294,
+       44.47286279959701
+      ],
+      [
+       -5.35598742567644,
+       35.67117239966309
+      ],
+      [
+       -34.91505760527537,
+       41.841201599484506
+      ],
+      [
+       -40.965828293131096,
+       13.290994799756106
+      ],
+      [
+       -7.035779869948459,
+       5.948881199594084
+      ],
+      [
+       13.174497807209626,
+       1.5701507994927226
+      ],
+      [
+       14.537680157371458,
+       8.370451799608475
+      ],
+      [
+       20.755550617222816,
+       39.46386059998699
+      ]
+     ]
+    ],
+    "areaM2": 1846.8907677047478,
+    "levels": 8,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/1284915477",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -95.87129545642526,
+       -405.9724410003247
+      ],
+      [
+       -96.75956266479692,
+       -407.67528060058237
+      ],
+      [
+       -95.30843306647944,
+       -408.4271837999411
+      ],
+      [
+       -94.41137113254234,
+       -406.7243442004691
+      ],
+      [
+       -95.87129545642526,
+       -405.9724410003247
+      ]
+     ]
+    ],
+    "areaM2": 3.149726295392611,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/22971155",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -166.3961939304051,
+       -394.81552440036603
+      ],
+      [
+       -130.28505374571372,
+       -412.31938860064224
+      ],
+      [
+       -126.04599637436348,
+       -414.3760650003208
+      ],
+      [
+       -141.74458021013896,
+       -446.55309900000617
+      ],
+      [
+       -182.27067226249184,
+       -427.346395200258
+      ],
+      [
+       -181.3999945027515,
+       -425.55509640053793
+      ],
+      [
+       -166.3961939304051,
+       -394.81552440036603
+      ]
+     ]
+    ],
+    "areaM2": 1614.424503252918,
+    "levels": 11,
+    "heightM": 49
+   },
+   {
+    "id": "osm:way/22971353",
+    "type": "tower",
+    "rings": [
+     [
+      [
+       -98.62404432969585,
+       -350.906589000288
+      ],
+      [
+       -84.13913252196767,
+       -321.74822520052373
+      ],
+      [
+       -81.65022539316399,
+       -316.7502804002572
+      ],
+      [
+       -117.69100777833101,
+       -299.06949780027054
+      ],
+      [
+       -132.54529802981264,
+       -328.93553520044804
+      ],
+      [
+       -134.1899115743225,
+       -332.24169780058605
+      ],
+      [
+       -134.67362144042832,
+       -333.22580640030134
+      ],
+      [
+       -98.62404432969585,
+       -350.906589000288
+      ]
+     ]
+    ],
+    "areaM2": 1531.3614003728198,
+    "levels": 21,
+    "heightM": 85
+   },
+   {
+    "id": "osm:way/25001870",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       8.592446167552467,
+       -118.43581140047783
+      ],
+      [
+       -8.398962218860486,
+       -204.50661300064493
+      ],
+      [
+       -0.0703577982745507,
+       -205.8003288000499
+      ],
+      [
+       80.73557401184542,
+       -222.29796960035245
+      ],
+      [
+       91.90487455510738,
+       -216.29380140011227
+      ],
+      [
+       93.95404544188305,
+       -215.15488920015932
+      ],
+      [
+       101.81652944749406,
+       -211.25162700011458
+      ],
+      [
+       109.78455014989198,
+       -205.96618980041683
+      ],
+      [
+       120.54049862657249,
+       -198.5245596006632
+      ],
+      [
+       124.63884040137363,
+       -195.49483200061292
+      ],
+      [
+       136.77556067809707,
+       -184.1167674004269
+      ],
+      [
+       149.42237499387323,
+       -168.51477600037722
+      ],
+      [
+       154.21550003085366,
+       -149.46287580008104
+      ],
+      [
+       146.30904240116485,
+       -147.79320840021103
+      ],
+      [
+       140.00322469315782,
+       -146.4663204004184
+      ],
+      [
+       41.95963220203909,
+       -125.55677700041252
+      ],
+      [
+       8.592446167552467,
+       -118.43581140047783
+      ]
+     ]
+    ],
+    "areaM2": 11261.036010020358,
+    "levels": 5,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976373",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -66.52329867164998,
+       -107.54427240047768
+      ],
+      [
+       -72.89067945486569,
+       -137.32185060040712
+      ],
+      [
+       -70.50730902409875,
+       -137.8304910000657
+      ],
+      [
+       -55.591455698658194,
+       -140.97079260062253
+      ],
+      [
+       -51.48431919954141,
+       -141.84432720061693
+      ],
+      [
+       -44.50130767798642,
+       -143.31496140051806
+      ],
+      [
+       -38.133926896020505,
+       -113.53738320058864
+      ],
+      [
+       -40.75475489705764,
+       -112.98451320041315
+      ],
+      [
+       -39.60264594421907,
+       -108.80481600028068
+      ],
+      [
+       -52.96183297205562,
+       -107.38946880023998
+      ],
+      [
+       -53.63902678435381,
+       -110.26439280005258
+      ],
+      [
+       -66.52329867164998,
+       -107.54427240047768
+      ]
+     ]
+    ],
+    "areaM2": 931.7357456832246,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976399",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -75.52030218146827,
+       -144.97357140025883
+      ],
+      [
+       -71.34280788282713,
+       -145.58172840029476
+      ],
+      [
+       -56.893074974861115,
+       -147.66051960023177
+      ],
+      [
+       -52.50450728139633,
+       -148.3018488006553
+      ],
+      [
+       -52.65401760351087,
+       -149.3633592004894
+      ],
+      [
+       -48.23906573459955,
+       -150.0046884001273
+      ],
+      [
+       -51.572266447697054,
+       -172.80504720023052
+      ],
+      [
+       -56.928253874623294,
+       -172.04208659995692
+      ],
+      [
+       -57.26245341861457,
+       -174.34202580012126
+      ],
+      [
+       -79.34600748623704,
+       -171.15749460061895
+      ],
+      [
+       -75.52030218146827,
+       -144.97357140025883
+      ]
+     ]
+    ],
+    "areaM2": 716.0366756006606,
+    "levels": 6,
+    "heightM": 27
+   },
+   {
+    "id": "osm:way/36976444",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -60.745164453826625,
+       -217.5211728003133
+      ],
+      [
+       -31.8281091867637,
+       -222.55228980018177
+      ],
+      [
+       -31.11573647595314,
+       -229.67325540011643
+      ],
+      [
+       -33.67500140303136,
+       -229.21990200031826
+      ],
+      [
+       -35.57466196769248,
+       -239.98980960046833
+      ],
+      [
+       -63.840907596653935,
+       -235.08032400044993
+      ],
+      [
+       -62.785540616286646,
+       -229.08721320033897
+      ],
+      [
+       -60.745164453826625,
+       -217.5211728003133
+      ]
+     ]
+    ],
+    "areaM2": 522.6597310266307,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976448",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -0.0703577982745507,
+       -205.8003288000499
+      ],
+      [
+       -0.7651410604538326,
+       -209.16177840004838
+      ],
+      [
+       -8.645214514696121,
+       -247.26557880064075
+      ],
+      [
+       41.88047967819909,
+       -257.57107560007773
+      ],
+      [
+       64.14872296769829,
+       -262.115667000546
+      ],
+      [
+       85.39677817534258,
+       -266.45016780013054
+      ],
+      [
+       89.22248348011135,
+       -247.96219500013905
+      ],
+      [
+       90.64722890298228,
+       -241.05132000030244
+      ],
+      [
+       80.73557401184542,
+       -222.29796960035245
+      ],
+      [
+       -0.0703577982745507,
+       -205.8003288000499
+      ]
+     ]
+    ],
+    "areaM2": 3952.5045791900757,
+    "levels": 3,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976455",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -94.9038757242136,
+       -253.88896140026037
+      ],
+      [
+       -68.89787437810128,
+       -261.5296247999829
+      ],
+      [
+       -75.15971846328026,
+       -282.5607996006245
+      ],
+      [
+       -101.1657198081428,
+       -274.90907879998707
+      ],
+      [
+       -97.36639867882056,
+       -262.148839200148
+      ],
+      [
+       -94.9038757242136,
+       -253.88896140026037
+      ]
+     ]
+    ],
+    "areaM2": 594.6924708780862,
+    "levels": 2,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976546",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -139.84491964422804,
+       -181.8500004006502
+      ],
+      [
+       -103.71619001090538,
+       -199.6745291999597
+      ],
+      [
+       -114.0763758696357,
+       -220.3960968001259
+      ],
+      [
+       -150.20510550420815,
+       -202.5715680000307
+      ],
+      [
+       -139.84491964422804,
+       -181.8500004006502
+      ]
+     ]
+    ],
+    "areaM2": 933.3093446241237,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36976551",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -153.5471009416213,
+       -229.9165182006022
+      ],
+      [
+       -119.88968898722122,
+       -246.06032220069815
+      ],
+      [
+       -136.38859278321272,
+       -279.7301052005431
+      ],
+      [
+       -158.50732575059737,
+       -269.13711600010345
+      ],
+      [
+       -169.9492627638917,
+       -263.6415882003075
+      ],
+      [
+       -153.5471009416213,
+       -229.9165182006022
+      ]
+     ]
+    ],
+    "areaM2": 1397.8325131490928,
+    "levels": 4,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36978930",
+    "type": "office",
+    "rings": [
+     [
+      [
+       -20.57086139534609,
+       -10.836252000139737
+      ],
+      [
+       -15.003800572346387,
+       -7.552204200260135
+      ],
+      [
+       4.687588338943693,
+       -11.798245800382233
+      ],
+      [
+       8.029583777606645,
+       -17.16108480019885
+      ],
+      [
+       -7.4755161119764635,
+       -88.56977400030034
+      ],
+      [
+       -11.723368207642347,
+       -91.67690340046948
+      ],
+      [
+       -31.353194046223326,
+       -87.25394340063693
+      ],
+      [
+       -34.80952090723864,
+       -81.03968460029864
+      ],
+      [
+       -20.57086139534609,
+       -10.836252000139737
+      ]
+     ]
+    ],
+    "areaM2": 2305.354440128074,
+    "levels": 20,
+    "heightM": 90
+   },
+   {
+    "id": "osm:way/36979208",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -197.4855462309117,
+       -298.9036368006893
+      ],
+      [
+       -177.19611603116343,
+       -309.0543300006743
+      ],
+      [
+       -155.78975577583915,
+       -319.3045398002509
+      ],
+      [
+       -158.0148211601759,
+       -323.83807380058994
+      ],
+      [
+       -159.43956658304683,
+       -326.75722740013373
+      ],
+      [
+       -177.3895999773558,
+       -363.3682788005666
+      ],
+      [
+       -178.5505036557598,
+       -364.56247800037994
+      ],
+      [
+       -181.2856630803991,
+       -365.2922664002659
+      ],
+      [
+       -212.26068395855336,
+       -350.8070724006964
+      ],
+      [
+       -221.05540879661382,
+       -346.7711214006724
+      ],
+      [
+       -214.71441218884465,
+       -333.73444679996
+      ],
+      [
+       -197.4855462309117,
+       -298.9036368006893
+      ]
+     ]
+    ],
+    "areaM2": 2451.276215161415,
+    "levels": 5,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/36981685",
+    "type": "office",
+    "rings": [
+     [
+      [
+       -80.44534809068215,
+       -36.59999400030361
+      ],
+      [
+       -77.52549944416612,
+       -17.669725200643143
+      ],
+      [
+       -77.87728843803848,
+       -12.251599200180436
+      ],
+      [
+       -82.45054535338,
+       -4.4119026004890145
+      ],
+      [
+       -86.23227703407096,
+       -0.1548036002376989
+      ],
+      [
+       -92.03679542609103,
+       5.351781599687399
+      ],
+      [
+       -97.04978858471037,
+       8.31516479974806
+      ],
+      [
+       -111.3236269963651,
+       -20.655223200176565
+      ],
+      [
+       -80.44534809068215,
+       -36.59999400030361
+      ]
+     ]
+    ],
+    "areaM2": 872.4688351470409,
+    "levels": 3,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/430222988",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       28.433345400957098,
+       -358.76840040023785
+      ],
+      [
+       35.89127206305247,
+       -344.1615750000327
+      ],
+      [
+       14.44093818365037,
+       -333.8339634003372
+      ],
+      [
+       13.684591848761986,
+       -317.3363226000347
+      ],
+      [
+       1.6094346459974689,
+       -312.8359608000833
+      ],
+      [
+       -4.423746593226969,
+       -314.3397672003721
+      ],
+      [
+       -3.6761949814044197,
+       -321.8366843999861
+      ],
+      [
+       -4.423746593226969,
+       -329.3336016003858
+      ],
+      [
+       -6.631222527682633,
+       -336.3661080000725
+      ],
+      [
+       -10.228264985247055,
+       -343.64187720024483
+      ],
+      [
+       15.953630855926752,
+       -356.32471499996507
+      ],
+      [
+       17.466323528203134,
+       -353.3281596003024
+      ],
+      [
+       28.433345400957098,
+       -358.76840040023785
+      ]
+     ]
+    ],
+    "areaM2": 1048.0701847452647,
+    "levels": 4,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/430222989",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       28.98741306533747,
+       -365.1485202001574
+      ],
+      [
+       64.87868512838995,
+       -382.46440860059397
+      ],
+      [
+       69.59265764153037,
+       -384.8085774004895
+      ],
+      [
+       72.68840078435768,
+       -378.52797420016157
+      ],
+      [
+       92.15992157525866,
+       -339.09728580056225
+      ],
+      [
+       94.34980805983324,
+       -332.9493714002136
+      ],
+      [
+       96.00321632990853,
+       -327.15529380007155
+      ],
+      [
+       95.96803743014635,
+       -321.8366843999861
+      ],
+      [
+       93.0833676833925,
+       -316.60653420014876
+      ],
+      [
+       88.48372659385424,
+       -311.91819660035765
+      ],
+      [
+       81.68540429417597,
+       -307.8269586004733
+      ],
+      [
+       74.12194093279406,
+       -306.13517640034485
+      ],
+      [
+       66.61124592230523,
+       -306.6327594006599
+      ],
+      [
+       59.83930779682369,
+       -309.5850852005914
+      ],
+      [
+       56.27744423777164,
+       -313.34460120052756
+      ],
+      [
+       -6.692785600391736,
+       -282.8482920000558
+      ],
+      [
+       -5.936439264253545,
+       -303.0943914001653
+      ],
+      [
+       46.18110012350824,
+       -328.9023630000604
+      ],
+      [
+       31.40596239586659,
+       -360.06211620042853
+      ],
+      [
+       28.98741306533747,
+       -365.1485202001574
+      ]
+     ]
+    ],
+    "areaM2": 4324.014158690097,
+    "levels": 27,
+    "heightM": 113
+   },
+   {
+    "id": "osm:way/51362232",
+    "type": "office",
+    "rings": [
+     [
+      [
+       28.75875022063273,
+       -19.648999800202873
+      ],
+      [
+       65.39757389425795,
+       -27.19014660033379
+      ],
+      [
+       57.20968507022111,
+       -66.42180179996423
+      ],
+      [
+       51.8009292949014,
+       -65.30500440026971
+      ],
+      [
+       47.04298315768316,
+       -88.0943058002437
+      ],
+      [
+       15.821709983693294,
+       -81.66995640059298
+      ],
+      [
+       28.75875022063273,
+       -19.648999800202873
+      ]
+     ]
+    ],
+    "areaM2": 2241.092885774954,
+    "levels": 10,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/51362234",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -48.722775600705376,
+       -0.774018000402819
+      ],
+      [
+       -54.75595683992981,
+       -29.191536000151956
+      ],
+      [
+       -55.83770799449383,
+       -34.300054800139264
+      ],
+      [
+       -62.62723556860665,
+       -81.33823440064482
+      ],
+      [
+       -58.15951535130186,
+       -82.21176900063925
+      ],
+      [
+       -53.902868530070535,
+       -81.51515280035528
+      ],
+      [
+       -50.156315749141754,
+       -80.63056080023163
+      ],
+      [
+       -46.82311503604426,
+       -79.77914100049564
+      ],
+      [
+       -43.639424643811495,
+       -79.48059120014946
+      ],
+      [
+       -34.80952090723864,
+       -81.03968460029864
+      ],
+      [
+       -20.57086139534609,
+       -10.836252000139737
+      ],
+      [
+       -24.06236715612359,
+       -6.048397799971369
+      ],
+      [
+       -48.722775600705376,
+       -0.774018000402819
+      ]
+     ]
+    ],
+    "areaM2": 2270.2977501364,
+    "levels": 9,
+    "heightM": 36
+   },
+   {
+    "id": "osm:way/666976180",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -111.3236269963651,
+       -20.655223200176565
+      ],
+      [
+       -114.50731738734805,
+       -27.12380220034416
+      ],
+      [
+       -81.42156254720945,
+       -42.991171200352355
+      ],
+      [
+       -80.44534809068215,
+       -36.59999400030361
+      ],
+      [
+       -111.3236269963651,
+       -20.655223200176565
+      ]
+     ]
+    ],
+    "areaM2": 238.7243385294828,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91164911",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -87.88568530289643,
+       -84.94294680034336
+      ],
+      [
+       -137.62864898545672,
+       -74.07352260060165
+      ],
+      [
+       -131.70100444551883,
+       -62.04307140064854
+      ],
+      [
+       -108.58846757172579,
+       -73.42113600004888
+      ],
+      [
+       -105.41357190505848,
+       -66.57660540020193
+      ],
+      [
+       -86.5400924026157,
+       -76.20760080039908
+      ],
+      [
+       -87.88568530289643,
+       -84.94294680034336
+      ]
+     ]
+    ],
+    "areaM2": 524.8541048496927,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91164914",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -66.24186747730197,
+       -231.13283220067402
+      ],
+      [
+       -65.8285154094707,
+       -228.60068760015312
+      ],
+      [
+       -62.785540616286646,
+       -229.08721320033897
+      ],
+      [
+       -60.745164453826625,
+       -217.5211728003133
+      ],
+      [
+       -60.19109678944625,
+       -213.3304182000516
+      ],
+      [
+       -62.30183075018083,
+       -212.98763879997423
+      ],
+      [
+       -62.16111515238192,
+       -212.06987460024862
+      ],
+      [
+       -60.02399701745061,
+       -198.2149524001878
+      ],
+      [
+       -83.76975407946401,
+       -194.69869919995165
+      ],
+      [
+       -88.00001672649861,
+       -218.936520000354
+      ],
+      [
+       -83.20689168951819,
+       -219.6994806006276
+      ],
+      [
+       -84.58766348956111,
+       -228.1805063999569
+      ],
+      [
+       -66.24186747730197,
+       -231.13283220067402
+      ]
+     ]
+    ],
+    "areaM2": 800.0990865466238,
+    "levels": 5,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91164937",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -85.2824467517404,
+       -68.01406740050106
+      ],
+      [
+       -124.81473489643511,
+       -48.06651779995201
+      ],
+      [
+       -118.5265066383092,
+       -35.284163400640196
+      ],
+      [
+       -82.85510269564583,
+       -52.30150199994489
+      ],
+      [
+       -85.2824467517404,
+       -68.01406740050106
+      ]
+     ]
+    ],
+    "areaM2": 616.273332719034,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91941259",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -171.9456653022739,
+       -297.6873228006175
+      ],
+      [
+       -150.1523371545649,
+       -307.8048438002148
+      ],
+      [
+       -136.38859278321272,
+       -279.7301052005431
+      ],
+      [
+       -158.50732575059737,
+       -269.13711600010345
+      ],
+      [
+       -171.9456653022739,
+       -297.6873228006175
+      ]
+     ]
+    ],
+    "areaM2": 762.4717749004849,
+    "levels": null,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91954492",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -126.04599637436348,
+       -414.3760650003208
+      ],
+      [
+       -110.70799625677601,
+       -421.81769520007447
+      ],
+      [
+       -126.59126931442822,
+       -453.9836718004163
+      ],
+      [
+       -141.74458021013896,
+       -446.55309900000617
+      ],
+      [
+       -126.04599637436348,
+       -414.3760650003208
+      ]
+     ]
+    ],
+    "areaM2": 607.8986336446396,
+    "levels": 1,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91954494",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -84.74596853599131,
+       -434.4120738003322
+      ],
+      [
+       -110.70799625677601,
+       -421.81769520007447
+      ],
+      [
+       -126.59126931442822,
+       -453.9836718004163
+      ],
+      [
+       -100.66442049215588,
+       -466.6222800004053
+      ],
+      [
+       -84.74596853599131,
+       -434.4120738003322
+      ]
+     ]
+    ],
+    "areaM2": 1035.7150772856767,
+    "levels": 1,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91954507",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -24.598845370622875,
+       -411.2689356001517
+      ],
+      [
+       -40.42055535431617,
+       -403.32972240008297
+      ],
+      [
+       -53.70938458387816,
+       -430.21026179994135
+      ],
+      [
+       -48.151118486443906,
+       -432.764521199935
+      ],
+      [
+       -37.14012298961213,
+       -437.90621220030994
+      ],
+      [
+       -24.598845370622875,
+       -411.2689356001517
+      ]
+     ]
+    ],
+    "areaM2": 534.1110268313205,
+    "levels": 2,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91954545",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -33.33200713472444,
+       -389.3752836004305
+      ],
+      [
+       -40.42055535431617,
+       -403.32972240008297
+      ],
+      [
+       -24.598845370622875,
+       -411.2689356001517
+      ],
+      [
+       -10.043575764620133,
+       -418.5668196005825
+      ],
+      [
+       -2.955027545028407,
+       -404.6234382002736
+      ],
+      [
+       -33.33200713472444,
+       -389.3752836004305
+      ]
+     ]
+    ],
+    "areaM2": 531.8200383107223,
+    "levels": 1,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91960689",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -39.048578278588884,
+       -343.3543848000279
+      ],
+      [
+       -63.840907596653935,
+       -331.46767980018325
+      ],
+      [
+       -84.13913252196767,
+       -321.74822520052373
+      ],
+      [
+       -98.62404432969585,
+       -350.906589000288
+      ],
+      [
+       -95.1413332944838,
+       -352.4767398005664
+      ],
+      [
+       -93.52310392417068,
+       -353.20652820045234
+      ],
+      [
+       -53.20808526789125,
+       -372.52380600070705
+      ],
+      [
+       -39.048578278588884,
+       -343.3543848000279
+      ]
+     ]
+    ],
+    "areaM2": 1626.536299296119,
+    "levels": 3,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91960696",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -105.12334598514502,
+       -364.0317228004629
+      ],
+      [
+       -122.77435873522488,
+       -355.351663800379
+      ],
+      [
+       -141.20810199438986,
+       -346.31776800008856
+      ],
+      [
+       -134.67362144042832,
+       -333.22580640030134
+      ],
+      [
+       -98.62404432969585,
+       -350.906589000288
+      ],
+      [
+       -105.12334598514502,
+       -364.0317228004629
+      ]
+     ]
+    ],
+    "areaM2": 587.8457133496013,
+    "levels": 3,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91960727",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -54.52729399397526,
+       -313.68738060060497
+      ],
+      [
+       -29.28643370956657,
+       -324.0039348001712
+      ],
+      [
+       -37.16650716380886,
+       -339.6280410004793
+      ],
+      [
+       -39.048578278588884,
+       -343.3543848000279
+      ],
+      [
+       -63.840907596653935,
+       -331.46767980018325
+      ],
+      [
+       -54.52729399397526,
+       -313.68738060060497
+      ]
+     ]
+    ],
+    "areaM2": 570.349362531022,
+    "levels": 2,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/91960729",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -121.61345505557107,
+       -375.68622239995096
+      ],
+      [
+       -142.86151026446515,
+       -365.27015160000747
+      ],
+      [
+       -141.6126593366557,
+       -362.7932940001326
+      ],
+      [
+       -149.60706421450016,
+       -358.8126299999691
+      ],
+      [
+       -150.50412614843725,
+       -360.6923879999372
+      ],
+      [
+       -151.25167775901,
+       -360.32749380038706
+      ],
+      [
+       -160.05519732138612,
+       -378.3068261999342
+      ],
+      [
+       -129.96844365160354,
+       -393.145857000496
+      ],
+      [
+       -123.79454681583,
+       -380.28610080027966
+      ],
+      [
+       -121.61345505557107,
+       -375.68622239995096
+      ]
+     ]
+    ],
+    "areaM2": 671.9849978643979,
+    "levels": 9,
+    "heightM": 35
+   },
+   {
+    "id": "osm:way/91960755",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -63.92885484480958,
+       -391.05600840042973
+      ],
+      [
+       -102.8455122524148,
+       -372.2031414001025
+      ],
+      [
+       -100.0312003039355,
+       -366.45329340047726
+      ],
+      [
+       -93.52310392417068,
+       -353.20652820045234
+      ],
+      [
+       -53.20808526789125,
+       -372.52380600070705
+      ],
+      [
+       -61.46633189020264,
+       -390.10507200031645
+      ],
+      [
+       -63.075766536200106,
+       -389.33105400069934
+      ],
+      [
+       -63.92885484480958,
+       -391.05600840042973
+      ]
+     ]
+    ],
+    "areaM2": 950.7028569188733,
+    "levels": 6,
+    "heightM": null
+   },
+   {
+    "id": "osm:way/923857190",
+    "type": "yes",
+    "rings": [
+     [
+      [
+       -35.003004853431015,
+       -270.1543968002063
+      ],
+      [
+       -32.01279840864043,
+       -271.9456955999264
+      ],
+      [
+       -32.85709199293426,
+       -274.4778402004473
+      ],
+      [
+       -36.295829405318294,
+       -273.2836410006339
+      ],
+      [
+       -35.003004853431015,
+       -270.1543968002063
+      ]
+     ]
+    ],
+    "areaM2": 10.694278168816709,
+    "levels": null,
+    "heightM": null
+   }
+  ],
+  "medianSetbackM": 11.849305243882212,
+  "taggedLevels": {
+   "count": 26,
+   "median": 5
+  },
+  "taggedHeightM": {
+   "count": 7,
+   "median": 49
+  },
+  "summary": "commercial/office-park 57.3%; unknown 25.7%; main-street/retail 8.5%"
  }
 }

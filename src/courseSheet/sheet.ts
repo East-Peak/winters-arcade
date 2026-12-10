@@ -3,6 +3,7 @@
  * Every network read goes through the fetcher, so a rebuild can run from the cache alone.
  * A part that cannot be gathered is marked `unavailable` with the reason; the rest still builds.
  */
+import { buildCharacter, parseLocalBuilt } from './character';
 import { routePoints, queryCacheKey, type ExtractSource } from './extract';
 import type { Fetcher } from './fetchCache';
 import {
@@ -267,6 +268,7 @@ export interface SheetPoint {
 }
 
 export interface Sheet {
+  readonly character?: import('./character').CourseCharacter;
   readonly hoursAssumed?: boolean;
   readonly seasonAssumed?: boolean;
   readonly extractSources?: readonly ExtractSource[];
@@ -307,6 +309,8 @@ export function sheetResult(sheet: Sheet, strict: boolean): { lines: string[]; e
 }
 
 export interface BuildInput {
+  readonly localBuilt?: string;
+  readonly localBuiltSource?: string;
   readonly extractSources?: readonly ExtractSource[];
   readonly courseId: string;
   readonly displayName?: string;
@@ -497,7 +501,15 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     race.zone,
   );
 
+  const characterPlane = makePlane(pts[0]!.lat, pts[0]!.lon);
+  const character =
+    input.localBuilt !== undefined
+      ? buildCharacter(route, parseLocalBuilt(input.localBuilt, characterPlane), characterPlane)
+      : previous?.character;
+  if (input.localBuilt !== undefined && input.localBuiltSource && character)
+    character.source += `; ${input.localBuiltSource}`;
   return {
+    ...(character ? { character } : {}),
     ...(usedSources.size ? { extractSources: [...usedSources.values()] } : {}),
     ...(race.hoursAssumed !== undefined ? { hoursAssumed: race.hoursAssumed } : {}),
     ...(race.seasonAssumed !== undefined ? { seasonAssumed: race.seasonAssumed } : {}),

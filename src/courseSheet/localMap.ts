@@ -63,7 +63,11 @@ function selected(e: ObjectRecord): boolean {
   );
 }
 /** Parse the flat OSM 0.6 dialect written by osmium cat; reject truncation and missing references. */
-function readLocalMap(xml: string) {
+export function readLocalMap(
+  xml: string,
+  select = selected,
+  onIncomplete?: (message: string) => void,
+) {
   if (!xml.trim()) fail('file is empty');
   const objects: ObjectRecord[] = [];
   const stack: string[] = [];
@@ -143,7 +147,19 @@ function readLocalMap(xml: string) {
     });
   };
   const elements = objects
-    .filter(selected)
+    .filter(select)
+    .filter((e) => {
+      if (!onIncomplete || e.type !== 'relation') return true;
+      try {
+        shapes(e);
+        return true;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!message.includes(' missing ')) throw error;
+        onIncomplete(message);
+        return false;
+      }
+    })
     .sort((a, b) => Number(a.type === 'relation') - Number(b.type === 'relation') || a.id - b.id)
     .map((e) => {
       const base = { type: e.type, id: e.id, tags: e.tags, selectionShapes: shapes(e) };

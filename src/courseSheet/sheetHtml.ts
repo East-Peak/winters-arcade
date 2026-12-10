@@ -1,5 +1,6 @@
 /** The review page for a course sheet: one self-contained HTML file, no scripts, inline SVG. */
 import type { Sheet, SheetPoint } from './sheet';
+import { characterHtml } from './characterReport';
 import { ROSE_POINTS, type WindowStats } from './weather';
 
 export function escapeHtml(s: string): string {
@@ -346,6 +347,7 @@ ${sheet.hoursAssumed ? '<p class="note">Hours assumed: visual sun and wind windo
 ${sheet.seasonAssumed ? '<p class="note">Neutral season: no scheduled date; sun uses a March equinox reference only.</p>' : ''}
 ${headline(sheet)}
 ${roses}
+${sheet.character ? characterHtml(sheet.character) : ''}
 <h2>Along the route</h2>
 ${stripChart(sheet)}
 <h2>Water</h2>

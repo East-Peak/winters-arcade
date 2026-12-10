@@ -9,6 +9,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { createHash } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -20,7 +21,7 @@ const option = (name) => {
 const id = args.find(
   (a, i) =>
     !a.startsWith('--') &&
-    !['--date', '--through', '--seed', '--local-map'].includes(args[i - 1] ?? ''),
+    !['--date', '--through', '--seed', '--local-map', '--local-built'].includes(args[i - 1] ?? ''),
 );
 if (!id || !/^[a-z0-9-]+$/.test(id)) {
   console.error(
@@ -37,7 +38,10 @@ if (!id || !/^[a-z0-9-]+$/.test(id)) {
 const localDir = option('--local-map');
 if (flag('--local-map') && (!localDir || localDir.startsWith('--')))
   throw new Error('--local-map requires a directory');
-const offline = flag('--offline') || localDir !== undefined;
+const builtDir = option('--local-built');
+if (flag('--local-built') && (!builtDir || builtDir.startsWith('--')))
+  throw new Error('--local-built requires a directory');
+const offline = flag('--offline') || localDir !== undefined || builtDir !== undefined;
 // Recovery mode: cached non-map layers only; no output replacement after a map failure.
 const mapsOnly = flag('--maps-only');
 // Largest response read from each service, in bytes (the Overpass answers are the big ones).
@@ -60,7 +64,8 @@ const cacheDir = resolve(folder, 'cache', 'sheet');
 const outDir = resolve(folder, 'out');
 const sheetPath = resolve(outDir, 'sheet.json');
 const previous = existsSync(sheetPath) ? JSON.parse(readFileSync(sheetPath, 'utf8')) : undefined;
-const onlyMissing = flag('--only-missing') || (mapsOnly && previous !== undefined);
+const onlyMissing =
+  flag('--only-missing') || ((mapsOnly || builtDir !== undefined) && previous !== undefined);
 
 const server = await createServer({
   configFile: false,
@@ -226,7 +231,18 @@ try {
       cacheKey('overpass', query, overpassBody(query)),
     ),
   );
+  let localBuilt;
+  let localBuiltSource;
+  if (builtDir !== undefined) {
+    const { readSeedFile } = await server.ssrLoadModule('/src/courseSheet/extractFiles.ts');
+    const bytes = readSeedFile(resolve(builtDir, `${id}.osm`), 256_000_000);
+    if (!bytes) throw new Error(`local built: missing file ${id}.osm`);
+    localBuilt = new globalThis.TextDecoder().decode(bytes);
+    localBuiltSource = `${id}.osm; SHA-256 ${createHash('sha256').update(bytes).digest('hex')}`;
+  }
   const sheet = await buildSheet({
+    localBuilt,
+    localBuiltSource,
     courseId: id,
     displayName: course.event?.name,
     gpx,

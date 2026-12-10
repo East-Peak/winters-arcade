@@ -491,3 +491,24 @@ it('can recover legacy sheets when only calendar provenance was added', async ()
     }),
   ).resolves.toMatchObject({ race: { dateSource: 'calendar' } });
 });
+
+it('includes local built character and preserves it during missing-layer recovery', async () => {
+  const input = {
+    courseId: 'x',
+    gpx: GPX,
+    race: raceFromCourse({ race: { date: '04-17', hours: [8, 13] } }, undefined),
+    throughYear: 2025,
+    previous: undefined,
+    fetcher: stub().fetcher,
+  };
+  const previous = await buildSheet({
+    ...input,
+    localBuilt: '<osm version="0.6"/>',
+    localBuiltSource: 'x.osm; SHA-256 abc',
+  });
+  expect(previous.character?.source).toContain('x.osm; SHA-256 abc');
+  expect(previous.character?.origin).toEqual({ lat: 10, lon: 20 });
+  expect(previous.character?.shares.unknown).toBeCloseTo(1);
+  const recovered = await buildSheet({ ...input, previous, onlyMissing: true });
+  expect(recovered.character).toEqual(previous.character);
+});

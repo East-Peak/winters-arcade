@@ -388,3 +388,23 @@ it('does not attribute local map responses to an older seeded extract', async ()
     JSON.stringify(sources),
   );
 });
+
+it('preserves existing layers by default for local built input and records its fingerprint', async () => {
+  vi.resetModules();
+  io.writes.clear();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--local-built',
+    '/built',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.input).toMatchObject({
+    onlyMissing: true,
+    localBuiltSource: expect.stringMatching(/^test-course\.osm; SHA-256 [a-f0-9]{64}$/),
+  });
+  expect(io.fetchDeps).toMatchObject({ offline: true });
+});

@@ -321,3 +321,67 @@ and the default zone remains `America/Los_Angeles`.
 All 16 can produce sheets once local map files are available. Missing weather, tree,
 and landmark cache layers remain marked unavailable; `--strict` still fails on missing
 layers. No map download or generated sheet is part of this metadata change.
+
+## Local built frontage (character sheets)
+
+```sh
+npm run courses:character -- --local-built /path/to/local-built
+npm run courses:character -- --report-only
+# One existing sheet:
+npm run courses:character -- --local-built /path/to/local-built --course cats-hill-classic
+# Normal sheet generation, with built evidence (implies offline):
+npm run course:sheet -- cats-hill-classic --local-built /path/to/local-built
+```
+
+The batch command reads each compiled course's existing sheet, GPX and compact look,
+then adds `character` to `sheet.json` and its review section to `sheet.html`. Other
+sheet fields are retained. Missing or malformed files fail that course, the batch
+continues, and the final exit code is nonzero if any course failed. `--report-only`
+reads the saved sheets without changing them. XML is parsed as data, with a bounded
+256 MB read (the current largest input is about 222 MiB); raw `.osm` files are not
+copied into the repository. Both commands record the source filename and SHA-256. Normal sheet generation
+with `--local-built` preserves existing complete layers by default.
+
+Measurements use the existing local plane, with its origin recorded in the sheet.
+Each 25 m bin (including the short final bin) has independent left/right results.
+Twelve probes per side sample 20%, 50%, and 80% along the bin, at 8, 16, 28 and
+40 m from the route centerline. Polygon shares are fractions of those probes,
+not a cadastral survey. Relations preserve holes. Missing references, unclosed
+relation rings and unsupported nested/node relations are skipped with warnings;
+complete features remain usable. A malformed XML document still fails. The normal
+water/road local-map reader retains its strict missing-reference behavior.
+
+Nearest building evidence is the closest footprint edge within 40 m of the bin
+midpoint whose closest point falls longitudinally within that bin. Setback means
+**centerline-to-footprint**, not curb-to-building. Tagged levels and tagged metric
+heights are retained independently; neither supplies a missing value for the other.
+The building list contains the unique footprints selected by those measurements,
+not every building within the corridor. Point shops, schools, parking and trees count
+within 12 m of a probe, on the correct side and longitudinally in the bin. Point
+presence is separate from polygon cover. Tree rows count within 5 m of a probe.
+
+Explicit building types take priority, then nearby point shops/schools, then mapped
+park/school areas, then landuse, then woods/open cover. A green or farm area requires
+at least three probes; woods/open cover requires at least 25%. Landuse is chosen
+by probe count, with the smaller area breaking ties. Generic `building=yes` does
+not establish a residential or commercial use. Residential landuse without a
+sampled footprint is **residential, footprints unmapped**. No evidence is **unknown**,
+never an inferred open field. Retail is a mapped use, not proof of continuous
+storefronts or a sidewalk. Fences and hedges remain source evidence, not fabricated
+geometry. Classes are reproducible heuristics over this extract, not ground truth.
+
+Class shares use both sides' route distance (denominator: twice lap length).
+Runs coalesce each side independently and retain the unmapped-footprint flag.
+The median setback is weighted by the measured bin lengths; height/level medians
+count unique sampled buildings, with coverage counts. Existing look stretches are
+compared at matching distances, including the runtime's explicit urban overrides.
+A disagreement flag means at least 25% of **known** frontage is incompatible with
+its assigned recipe; at least 50% unknown yields “insufficient evidence” instead.
+Handcrafted Berkeley and Pescadero are labeled for manual comparison. These are
+frontage comparisons, not species or seasonal-palette judgments.
+
+This tranche adds evidence and reports only. It does not change gameplay course
+definitions, compact look files, or rendered scenery. Remaining work: residential
+prop kit/model sheets; side-specific runtime recipes; all nearby real footprints
+and orientation; procedural placement using measured setbacks where available;
+shared occupancy integration; rendering budgets and visual checks.
