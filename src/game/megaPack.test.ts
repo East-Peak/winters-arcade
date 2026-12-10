@@ -1,3 +1,9 @@
+import { courseDefinition } from '../track/courses';
+const crit = {
+  ...courseDefinition('winters'),
+  id: 'cats-hill-classic',
+  kind: 'criterium' as const,
+};
 import { AI } from './ai';
 import { describe, expect, it } from 'vitest';
 import { fieldPlan } from './field';
@@ -41,17 +47,17 @@ describe('Cats Hill experimental mega pack', () => {
     expect(Math.max(...extraSlots)).toBeGreaterThan((size * 2) / 3);
     expect(JSON.stringify(fieldPlan(20))).toBe(original);
     const spots = field.map((r) => gridSpot(r.slot, size, { leaderS: 26, rowGap: 3 }, true));
-    expect(new Set(spots.map((s) => s.d)).size).toBe(6);
+    expect(new Set(spots.map((s) => s.d)).size).toBe(8);
     expect(Math.min(...spots.map((s) => s.s))).toBeGreaterThanOrEqual(0);
-    expect(Math.min(...spots.map((s) => s.d))).toBe(0.3);
-    expect(Math.max(...spots.map((s) => s.d))).toBeCloseTo(3.2);
+    expect(Math.min(...spots.map((s) => s.d))).toBe(-2.8);
+    expect(Math.max(...spots.map((s) => s.d))).toBeCloseTo(2.8);
     for (const a of spots)
       for (const b of spots) {
         if (a !== b) expect(Math.abs(a.d - b.d) >= 0.5 || Math.abs(a.s - b.s) >= 2.3).toBe(true);
       }
     expect(megaPack('cats-hill-classic', size)).toBe(true);
-    expect(packLanes('cats-hill-classic', size)).toEqual({ min: 0.3, max: 3.2 });
-    expect(packLanes('winters', size)).toEqual({ min: 0.7, max: 3.3 });
+    expect(packLanes(crit, size)).toEqual({ min: -2.8, max: 2.8 });
+    expect(packLanes({ ...crit, id: 'winters' }, size)).toEqual({ min: 0.7, max: 3.3 });
   });
 });
 
@@ -59,7 +65,7 @@ it('keeps the lab’s live lane overrides on the legacy path', () => {
   const before = AI.laneMin;
   try {
     Object.assign(AI, { laneMin: 0.9 });
-    expect(packLanes('winters', 12).min).toBe(0.9);
+    expect(packLanes(crit, 12).min).toBe(0.9);
   } finally {
     Object.assign(AI, { laneMin: before });
   }

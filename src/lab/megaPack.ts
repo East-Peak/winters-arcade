@@ -1,5 +1,5 @@
 import type { Track } from '../track/types';
-/** Browser-free experiment, using the actual compiled Cats Hill and shipped rules. */
+/** Browser-free experiment, using the actual compiled Cats Hill and opt-in race rules. */
 import game from '../../courses-src/cats-hill-classic/out/game.json';
 import road from '../../courses-src/cats-hill-classic/out/road.json';
 import { buildCompiledCourse, type CompiledGame } from '../track/courses/compiled';
@@ -8,7 +8,8 @@ import { fieldPlan } from '../game/field';
 import { rosterFor } from '../game/roster';
 import { results, createRace, raceCapSeconds, settleRace, stepRace } from '../game/race';
 import { GAME } from '../game/config';
-import type { Race } from '../game/types';
+import { sampleAt } from '../track/query';
+import type { Race, Rider } from '../game/types';
 import { makeBot } from './personas';
 
 const compiled = buildCompiledCourse('cats-hill-classic', game as CompiledGame, road as RoadFile);
@@ -23,12 +24,34 @@ export function megaRace(size: 12 | 20 | 30 | 40) {
   };
 }
 
+/** Widest physical row in any one-bike-length longitudinal window; bodies must be a bump width apart. */
+export function packWidth(riders: readonly Rider[]): number {
+  let widest = 0;
+  for (const anchor of riders) {
+    const row = riders
+      .filter((r) => r.s >= anchor.s && r.s < anchor.s + GAME.bump.length)
+      .sort((a, b) => a.d - b.d);
+    let last = -Infinity;
+    let count = 0;
+    for (const r of row)
+      if (r.d - last >= GAME.bump.width) {
+        count++;
+        last = r.d;
+      }
+    widest = Math.max(widest, count);
+  }
+  return widest;
+}
+
 /** Throws on nonfinite motion; reports real finish stamps, never projected classifications. */
 export function smokeMegaPack(size: 30 | 40, seed: number) {
   let { race } = megaRace(size);
   const bot = makeBot('expert', seed);
   const stalled = Array<number>(size).fill(0);
   const shoulder = Array<number>(size).fill(0);
+  const widths: { time: number; straight: number; corner: number }[] = [];
+  let nextSample = 0;
+  let crashes = 0;
   let maxStall = 0;
   let maxAiShoulder = 0;
   let aiShoulderSteps = 0;
@@ -37,6 +60,14 @@ export function smokeMegaPack(size: 30 | 40, seed: number) {
   const initialPlace = place(race);
   let bestPlace = initialPlace;
   const watch = (before: Race, after: Race): void => {
+    crashes += after.events.filter((e) => e.type === 'crash').length;
+    if (after.time >= nextSample) {
+      const active = after.riders.filter((r) => r.finishTime === null);
+      const straight = active.filter((r) => Math.abs(sampleAt(track, r.s).curvature) < 0.001);
+      const corner = active.filter((r) => Math.abs(sampleAt(track, r.s).curvature) >= 0.01);
+      widths.push({ time: after.time, straight: packWidth(straight), corner: packWidth(corner) });
+      nextSample += 1;
+    }
     bestPlace = Math.min(bestPlace, place(after));
     after.riders.forEach((r, i) => {
       if (![r.s, r.d, r.v, r.effort.legs, r.finishTime ?? 0].every(Number.isFinite))
@@ -73,6 +104,12 @@ export function smokeMegaPack(size: 30 | 40, seed: number) {
     maxAiShoulder,
     aiShoulderShare: aiShoulderSteps / aiSteps,
     playerGained: initialPlace - bestPlace,
+    crashes,
+    widths,
+    straightMean:
+      widths.filter((w) => w.straight > 0).reduce((sum, w) => sum + w.straight, 0) /
+      widths.filter((w) => w.straight > 0).length,
+    straightMax: Math.max(...widths.map((w) => w.straight)),
   };
 }
 

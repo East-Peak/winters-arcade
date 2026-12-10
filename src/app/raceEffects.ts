@@ -1,3 +1,4 @@
+import { closedPack } from '../game/megaPack';
 /**
  * What the race's news does the moment it happens, kept apart from how it is shown.
  *
@@ -272,7 +273,8 @@ export function createRaceReactions(track: Track): RaceReactions {
     const player = race.riders[0];
     if (!player) return NOTHING;
     const popups: Popup[] = [];
-    const overLine = player.d < TUNING.centerline.overLineD;
+    const overLine =
+      !closedPack(track.course, race.riders.length) && player.d < TUNING.centerline.overLineD;
     if (overLine && !wasOverLine && race.time - lineWarnedAt > 3 && !isHeld(player.penalty)) {
       lineWarnedAt = race.time;
       popups.push(say('yellowLine', 'coach', 0, POPUPS.yellowLine, 'warn'));

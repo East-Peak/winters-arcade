@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { megaRace, smokeMegaPack, megaWinner } from './megaPack';
+import { megaRace, smokeMegaPack, megaWinner, packWidth } from './megaPack';
 import { fieldStepBench } from './stepBench';
 
 describe('experimental pack workloads', () => {
@@ -25,6 +25,20 @@ describe('experimental pack workloads', () => {
       expect(result.spread).toBeGreaterThan(0);
       expect(result.spread).toBeLessThan(120);
       expect(result.playerGained).toBeGreaterThan(0);
+      // The typical row is 6–8; the mean also includes corner approaches and finish stragglers.
+      const straightWidths = result.widths
+        .filter((w) => w.straight > 0)
+        .map((w) => w.straight)
+        .sort((a, b) => a - b);
+      expect(straightWidths[Math.floor(straightWidths.length / 2)]).toBeGreaterThanOrEqual(6);
+      expect(straightWidths[Math.floor(straightWidths.length / 2)]).toBeLessThanOrEqual(8);
+      expect(result.straightMean).toBeGreaterThan(5);
+      const corners = result.widths.filter((w) => w.corner > 0);
+      expect(corners.reduce((sum, w) => sum + w.corner, 0) / corners.length).toBeLessThan(
+        result.straightMean,
+      );
+      const late = result.widths.filter((w) => w.time > 60 && w.straight > 0);
+      expect(Math.max(...late.map((w) => w.straight))).toBeGreaterThanOrEqual(6);
       console.info(JSON.stringify(result));
     },
     60000,
@@ -46,4 +60,13 @@ it('reports the classified winner, including penalties rather than first over th
     })),
   };
   expect(megaWinner(finished, track)).toBe('diesel');
+});
+
+it('measures physical abreast width without counting overlapping or longitudinal files', () => {
+  const { race } = megaRace(40);
+  const row = race.riders.slice(0, 8).map((r, i) => ({ ...r, s: 100, d: -2.8 + i * 0.8 }));
+  expect(packWidth(row)).toBe(8);
+  expect(packWidth(row.map((r, i) => ({ ...r, s: 100 + (i % 2) * 3 })))).toBe(4);
+  expect(packWidth(row.map((r, i) => ({ ...r, s: 100 + i * 6 })))).toBe(1);
+  expect(packWidth(row.map((r) => ({ ...r, d: 0 })))).toBe(1);
 });

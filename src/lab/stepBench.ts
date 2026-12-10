@@ -193,8 +193,8 @@ export function fieldStepBench(size: 12 | 20 | 30 | 40, kind: 'straight' | 'dens
     ...start,
     riders: start.riders.map((r, i) => ({
       ...r,
-      s: at.s + Math.floor(i / 6) * (kind === 'dense-corner' ? 2.31 : 4),
-      d: size > 20 ? 0.3 + (i % 6) * 0.58 : 0.7 + (i % 6) * 0.52,
+      s: at.s + Math.floor(i / (size > 20 ? 8 : 6)) * (kind === 'dense-corner' ? 2.31 : 4),
+      d: size > 20 ? -2.8 + (i % 8) * 0.8 : 0.7 + (i % 6) * 0.52,
       v: kind === 'dense-corner' ? 22 : 18,
     })),
   };
