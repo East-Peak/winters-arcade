@@ -1,3 +1,4 @@
+import { sheetRecovery } from '../src/courseBuilder/cache.ts';
 // Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>] [--local-map <dir>]`.
 // Reads courses-src/<id>/route.gpx and the race block of course.json, gathers conditions and
 // landmarks from free public data, and writes courses-src/<id>/out/sheet.json and sheet.html.
@@ -65,8 +66,7 @@ const cacheDir = resolve(folder, 'cache', 'sheet');
 const outDir = resolve(folder, 'out');
 const sheetPath = resolve(outDir, 'sheet.json');
 const previous = existsSync(sheetPath) ? JSON.parse(readFileSync(sheetPath, 'utf8')) : undefined;
-const onlyMissing =
-  flag('--only-missing') || ((mapsOnly || builtDir !== undefined) && previous !== undefined);
+const onlyMissing = sheetRecovery(args, previous !== undefined, builtDir !== undefined);
 
 const server = await createServer({
   configFile: false,

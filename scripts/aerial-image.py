@@ -1,5 +1,6 @@
 """Parse untrusted four-band TIFF data and render review-only overlays in scratch."""
 import json
+import os
 import sys
 from pathlib import Path
 import numpy as np
@@ -9,7 +10,16 @@ ROOT = Path('/private/tmp/claude-501/s/164945231030/scratchpad/aerial').resolve(
 
 def safe(path):
     p = Path(path).resolve()
-    if ROOT not in p.parents or p.parent == ROOT:
+    work = os.environ.get('COURSE_BUILD_WORK')
+    base = os.environ.get('COURSE_WORK_DIR')
+    configured = Path(work, 'cache', 'aerial').resolve() if work else None
+    shared = Path(base).resolve() if base else None
+    allowed = ROOT in p.parents and p.parent != ROOT
+    allowed |= configured is not None and configured in p.parents
+    if shared is not None and shared in p.parents:
+        allowed |= p.relative_to(shared).parts[1:3] == ('cache', 'aerial')
+    repo = Path(__file__).resolve().parents[1]
+    if not allowed or repo in p.parents:
         raise ValueError('image output must be in an aerial course scratch directory')
     return p
 

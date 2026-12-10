@@ -72,6 +72,7 @@ export function courseStages(id, read = courseReader()) {
         `@map/${id}.osm`,
         ...code('src/courseSheet'),
         'scripts/course-sheet.mjs',
+        'src/courseBuilder/cache.ts',
         'src/seasonPicker/calendar.data.json',
         ...code('src/courseDraft'),
       ],
@@ -139,6 +140,8 @@ export function courseStages(id, read = courseReader()) {
         'src/courseDraft/gpx.ts',
         'src/courseSheet/geo.ts',
         'scripts/courses-aerial.mjs',
+        'src/courseBuilder/cache.ts',
+        'src/courseBuilder/work.ts',
         'scripts/aerial-image.py',
         ...(id === 'cats-hill-classic' ? ['@lap/cats-hill-lap-reference-2026-12-10.md'] : []),
         ...(existsSync(resolve(root, `${dir}/width-corrections.json`))

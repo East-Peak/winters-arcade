@@ -12,18 +12,18 @@ import { cachedRequest, serviceUrl, hash } from '../src/aerialWidth/fetch.ts';
 import { project, tilesFor, pixelPosition, nativeResolution } from '../src/aerialWidth/geo.ts';
 import { measure, intervals, median } from '../src/aerialWidth/measure.ts';
 import { resolveLayers, findFeatures, qualify } from '../src/aerialWidth/layers.ts';
+import { verifiedAerialRead, matchingTile } from '../src/courseBuilder/cache.ts';
+import { aerialPaths } from '../src/courseBuilder/work.ts';
 import { recordGeneratedStage } from './course-manifest.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const scratch = '/private/tmp/claude-501/s/164945231030/scratchpad/aerial';
-const python = `${scratch}/venv/bin/python`;
+const python = aerialPaths('').python;
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const save = async (p, v) =>
   writeFileSync(p, await format(JSON.stringify(v), { parser: 'json', printWidth: 100 }));
 const round = (x) => (x === null ? null : Math.round(x * 100) / 100);
-let cacheDir;
+let cacheDir, legacyDir;
 const get = cachedRequest({
-  read: (key) =>
-    existsSync(`${cacheDir}/${key}`) ? readFileSync(`${cacheDir}/${key}`) : undefined,
+  read: (key) => verifiedAerialRead(cacheDir, legacyDir, key),
   write: (key, b) => writeFileSync(`${cacheDir}/${key}`, b),
   network: process.argv.includes('--offline')
     ? async () => {
@@ -53,7 +53,9 @@ const selected = process.argv.slice(2).filter((arg) => arg !== '--offline');
 if (selected.some((id) => !names.includes(id))) throw new Error('unknown criterium');
 const ids = selected.length ? selected : names;
 for (const id of ids) {
-  cacheDir = `${scratch}/${id}`;
+  const paths = aerialPaths(id);
+  cacheDir = paths.cache;
+  legacyDir = paths.legacy;
   mkdirSync(cacheDir, { recursive: true });
   const dir = resolve(root, 'courses-src', id),
     course = json(`${dir}/course.json`);
@@ -123,7 +125,9 @@ for (const id of ids) {
         mosaicOperation: 'MT_FIRST',
       }),
     });
-    const file = `${cacheDir}/tile-${tile.id}-${hash(bytes).slice(0, 12)}.tif`;
+    const name = `tile-${tile.id}-${hash(bytes).slice(0, 12)}.tif`;
+    // Preserve historical evidence links when the exact raster already exists.
+    const file = matchingTile(cacheDir, legacyDir, name, hash(bytes)) ?? `${cacheDir}/${name}`;
     if (!existsSync(file)) writeFileSync(file, bytes);
     const decoded = imageTool('decode', file);
     if (decoded.width !== tile.size || decoded.height !== tile.size)
@@ -296,10 +300,12 @@ for (const id of ids) {
     acquisitionDates: summary.dates,
     retrievalDates: [
       ...new Set(
-        readdirSync(cacheDir)
-          .sort()
-          .filter((n) => n.endsWith('.receipt.json'))
-          .map((n) => json(`${cacheDir}/${n}`).retrieved.slice(0, 10)),
+        [...new Set([legacyDir, cacheDir])].filter(existsSync).flatMap((dir) =>
+          readdirSync(dir)
+            .sort()
+            .filter((n) => n.endsWith('.receipt.json'))
+            .map((n) => json(`${dir}/${n}`).retrieved.slice(0, 10)),
+        ),
       ),
     ],
     nativeM,
