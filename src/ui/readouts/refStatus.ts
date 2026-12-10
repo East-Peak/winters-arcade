@@ -86,7 +86,11 @@ export function createRefStatus() {
       root.dataset.over = String(cue.over);
       state.textContent = cue.state;
       motion.textContent = `${cue.direction === 'AHEAD' ? '↑' : '↓'} ${cue.direction} · ${cue.motion}`;
-      line.textContent = cue.busted ? 'BUST · YELLOW LINE' : cue.over ? 'OVER THE LINE' : '';
+      line.textContent = cue.busted
+        ? 'BUST · CENTER LINE'
+        : cue.over
+          ? "DON'T CROSS THE CENTER LINE"
+          : '';
       line.hidden = !line.textContent;
       lesson.hidden = !cue.lesson;
       root.classList.toggle('wr-ref-bust', cue.busted);

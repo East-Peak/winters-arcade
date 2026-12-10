@@ -141,7 +141,7 @@ export const COPY = {
     feed: 'Feed',
     primes: 'Primes',
     kom: 'KOM',
-    yellowLine: 'Yellow line',
+    yellowLine: 'Center line',
     refWatching: 'Ref watching',
     dragSteer: 'Drag to steer',
     holdSteer: 'Hold Steer',
@@ -242,7 +242,7 @@ export const PODIUM_COPY = {
 
 /** What the ref yells, by bust number. */
 export const REF_YELLS: readonly string[] = [
-  `YELLOW LINE! That’s ${PENALTY.amount}, hotshot.`,
+  `CENTER LINE! That’s ${PENALTY.amount}, hotshot.`,
   `The line is not a suggestion! ${capital(PENALTY.number)} more.`,
   'Three?! Hand over the number. And the snacks.',
 ];
@@ -274,7 +274,7 @@ export const POPUPS = {
   /** The cups ahead have turned to ghosts: the rule keeps them from the rider who leads clear of the field. */
   cupLeft: 'Clear · cups are for the chasers',
   sittingIn: 'Sitting in · legs coming back',
-  closeCall: 'Over the yellow line · close call',
+  closeCall: 'Over the center line · close call',
   released: `${PENALTY.plus} · back in the race`,
   kom: 'KOM! +1 boost',
   /** Already carrying as many boosts as you can. */
@@ -283,7 +283,7 @@ export const POPUPS = {
   /** Already carrying as many boosts as you can. */
   primeFull: 'PRIME!',
   cleanLine: 'Clean line',
-  yellowLine: 'Yellow line!',
+  yellowLine: "Don't cross the center line",
   offRoad: 'Off the road!',
   hayBale: 'Hay bale! Oof.',
   /** The same knock where the wall is the guardrail, not the bales. */

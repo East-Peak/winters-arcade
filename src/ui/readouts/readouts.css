@@ -988,6 +988,9 @@
   color: var(--paper);
 }
 .wr-ref-line {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  white-space: normal;
   position: absolute;
   top: calc(100% + 5px);
   left: 50%;

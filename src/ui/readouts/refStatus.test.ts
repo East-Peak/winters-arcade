@@ -14,7 +14,7 @@ it('keeps all cue words outside the compact radar labels, with instant paint and
   });
   expect(view.root.textContent).toContain('APPROACHING');
   expect(view.root.textContent).toContain('AHEAD · CLOSING');
-  expect(view.root.textContent).toContain('OVER THE LINE');
+  expect(view.root.textContent).toContain("DON'T CROSS THE CENTER LINE");
   expect(view.root.querySelector('svg')).not.toBeNull();
   view.update({
     state: 'WATCHING',
@@ -24,7 +24,7 @@ it('keeps all cue words outside the compact radar labels, with instant paint and
     busted: true,
     lesson: false,
   });
-  expect(view.root.textContent).toContain('BUST · YELLOW LINE');
+  expect(view.root.textContent).toContain('BUST · CENTER LINE');
   view.update(undefined);
   expect(view.root.hidden).toBe(true);
 });
