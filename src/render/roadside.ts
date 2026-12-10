@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import type { PlacementLedger } from './placementLedger';
 import { dressingFor } from './courseDressing';
 import { planFrontage } from './frontagePlan';
@@ -304,6 +305,7 @@ function put(
   yaw: (heading: number, side: Side) => number,
   extra: { y?: number; variant?: number; free?: boolean; reach?: number } = {},
 ): Placement | null {
+  lateral = Math.abs(setbackAt(c.track, s, side * lateral));
   const shoulder = shoulderAt(c.table, s).out;
   // A mailbox stands at the shoulder's edge, by its drive: the one prop that does.
   const rideable = ON_ROAD.has(prop) || lateral >= shoulder + (prop === 'mailboxCluster' ? 0.4 : 1);
@@ -347,8 +349,8 @@ function run(
     // A barrier runs straight from its start to its end on the curved line: it turns to the chord, so
     // the next one begins where it ends on a bend too.
     const [p0, p1] = [
-      toWorld(c.track, s, side * lateral),
-      toWorld(c.track, s + length, side * lateral),
+      toWorld(c.track, s, setbackAt(c.track, s, side * lateral)),
+      toWorld(c.track, s + length, setbackAt(c.track, s + length, side * lateral)),
     ];
     const chord = Math.atan2(p1.x - p0.x, -(p1.z - p0.z));
     const heading = prop === 'crowdBarrier' ? chord : null;

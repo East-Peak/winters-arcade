@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import type { Track } from '../track/types';
 import { toWorld } from '../track/query';
 import type { CourseDressing } from './courseDressing';
@@ -13,6 +14,7 @@ export function dressingBox(
   side: number,
   lateral: number,
 ): StreetBox {
+  lateral = Math.abs(setbackAt(track, s, side * lateral));
   const spec = dressingProps.find((p) => p.id === prop);
   const p = toWorld(track, s, side * lateral);
   return {

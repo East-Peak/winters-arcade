@@ -121,3 +121,24 @@ it('selects all affected races for rider rendering and rejects a fallback course
   expect(() => verifyCourse('course=cats-hill-classic', 'winters')).toThrow('Requested');
   expect(() => verifyCourse('course=berkeley-hills', 'berkeley')).not.toThrow();
 });
+
+it('makes tutorial and pinch shots available and pins the pinch mouth to the active road', async () => {
+  for (const pack of Object.values(packs))
+    for (const shot of pack.shots) expect(shot.unavailable, shot.name).toBeUndefined();
+  expect(packs.tutorial.shots).toHaveLength(12);
+  const shot = packs.shipped.shots.find((s: { name: string }) => s.name === 'pinch-mouth');
+  const query = new URLSearchParams(shot.query);
+  const { compiledRegistry } = await import('./track/courses/catalog');
+  const { roadWidthAt } = await import('./track/roadWidth');
+  const track = (await compiledRegistry.load(query.get('course')!))!.build(1);
+  const at = Number(query.get('at'));
+  const sector = track.course.sectors.find((s) => at < s.gameEnd)!;
+  const real =
+    sector.realStartM +
+    ((at - sector.gameStart) / (sector.gameEnd - sector.gameStart)) *
+      (sector.realEndM - sector.realStartM);
+  // The adopted Cats Hill narrow street begins at 550 real-route meters.
+  expect(real).toBeCloseTo(550, 2);
+  expect(roadWidthAt(track, at).width).toBeCloseTo(6.5, 8);
+  expect(roadWidthAt(track, at - 25).width).toBeGreaterThan(6.5);
+});

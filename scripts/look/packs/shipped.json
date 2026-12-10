@@ -32,9 +32,8 @@
     },
     {
       "name": "pinch-mouth",
-      "query": "course=cats-hill-classic&at=825&field=12",
-      "viewport": "desktop",
-      "unavailable": "No width-profile runtime is integrated at this HEAD; set the measured pinch mouth after integration."
+      "query": "course=cats-hill-classic&at=549.4942733774684&field=12&pos=7",
+      "viewport": "desktop"
     }
   ]
 }

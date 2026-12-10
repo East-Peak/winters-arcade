@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { MeshBuilder, Vec3 } from './meshBuilder';
@@ -17,7 +18,7 @@ const LIFT = 0.1;
  */
 export function addStrip(b: MeshBuilder, field: TerrainField, track: Track, strip: Strip): void {
   const corner = (ds: number, lateral: number): Vec3 => {
-    const p = toWorld(track, strip.s + ds, strip.side * lateral);
+    const p = toWorld(track, strip.s + ds, setbackAt(track, strip.s + ds, strip.side * lateral));
     const ground = surfaceAt(field, p.x, p.z);
     // On the shoulder the strip lies on the shoulder's slope, which stands above the ground near the asphalt.
     const slope =

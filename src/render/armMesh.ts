@@ -1,3 +1,4 @@
+import { edgeAt, setbackAt, shoulderFraction } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { Vec3 } from './meshBuilder';
@@ -114,17 +115,20 @@ const point = (arm: Arm, t: number, u: number): [number, number] => {
 /** Works out the mouth of an arm: where its two edges leave the race road's asphalt, and the flares' ends. */
 export function planMouth(track: Track, arm: Arm): Mouth {
   const w = (arm.width ?? 7) / 2;
-  const edge = ASPHALT_EDGE + 0.001;
+  const inside = (t: number, u: number) => {
+    const reach = roadReach(track, ...point(arm, t, u));
+    return reach.distance < edgeAt(track, reach.s, reach.side) + 0.001;
+  };
   /** Where a line along the arm at offset `u` last stands on the asphalt, walking in from far out; null if never. */
   const leaves = (u: number): number | null => {
     let t = 40;
-    while (t > -30 && roadReach(track, ...point(arm, t, u)).distance >= edge) t -= 0.05;
+    while (t > -30 && !inside(t, u)) t -= 0.05;
     if (t <= -29.9) return null;
     // Refine by bisection to a millimetre, inside to out.
     let [lo, hi] = [t, t + 0.05];
     for (let k = 0; k < 12; k++) {
       const mid = (lo + hi) / 2;
-      if (roadReach(track, ...point(arm, mid, u)).distance < edge) lo = mid;
+      if (inside(mid, u)) lo = mid;
       else hi = mid;
     }
     return hi;
@@ -153,7 +157,7 @@ export function planMouth(track: Track, arm: Arm): Mouth {
     const tangent: [number, number] = [Math.sin(road.heading), -Math.cos(road.heading)];
     const away = arm.dz * -1 * sigma * tangent[0] + arm.dx * sigma * tangent[1] >= 0 ? 1 : -1;
     const bs = here.s + away * FLARE;
-    const b = toWorld(track, bs, here.side * ASPHALT_EDGE);
+    const b = toWorld(track, bs, here.side * edgeAt(track, bs, here.side));
     gapS.push(here.s, bs);
     ends.push([
       [fx, 0, fz],
@@ -205,10 +209,10 @@ export function addArm(
       // On the race road's shoulder the surface stands above the ground, falling from the asphalt's edge
       // (from the road's own level at the nearest point of its centerline, between samples).
       const near = roadReach(track, x, z);
-      if (near.distance < arm.shoulder) {
+      if (near.distance < Math.abs(setbackAt(track, near.s, near.side * arm.shoulder))) {
         const slope =
           toWorld(track, near.s, 0).y -
-          (SHOULDER_DROP * Math.max(0, near.distance - HALF_WIDTH)) / (arm.shoulder - HALF_WIDTH);
+          SHOULDER_DROP * shoulderFraction(track, near.s, near.side * near.distance, arm.shoulder);
         y = Math.max(y, slope);
       }
     }
@@ -221,7 +225,11 @@ export function addArm(
     // the mouth; a few metres off it is the one level of the mouth.
     const reach = roadReach(track, x, z);
     const own = toWorld(track, reach.s, 0).y;
-    const off = smoothstep(ASPHALT_EDGE + 0.5, ASPHALT_EDGE + MOUTH_LEVEL_OVER, reach.distance);
+    const off = smoothstep(
+      edgeAt(track, reach.s, reach.side) + 0.5,
+      edgeAt(track, reach.s, reach.side) + MOUTH_LEVEL_OVER,
+      reach.distance,
+    );
     const level = own + (mouth.level - own) * off;
     return [x, y + (level - y) * w + lift, z];
   };
@@ -287,11 +295,14 @@ export function addArm(
       let z = (1 - q) ** 2 * a[2] + 2 * q * (1 - q) * corner[2] + q * q * b[2];
       // The curve never cuts into the race road's asphalt, however sharply the road bends here.
       const near = roadReach(track, x, z);
-      if (near.distance < ASPHALT_EDGE + 0.01) {
+      if (near.distance < edgeAt(track, near.s, near.side) + 0.01) {
         const c = toWorld(track, near.s, 0);
         const [vx, vz] = [x - c.x, z - c.z];
         const l = Math.hypot(vx, vz) || 1;
-        [x, z] = [c.x + (vx / l) * (ASPHALT_EDGE + 0.01), c.z + (vz / l) * (ASPHALT_EDGE + 0.01)];
+        [x, z] = [
+          c.x + (vx / l) * (edgeAt(track, near.s, near.side) + 0.01),
+          c.z + (vz / l) * (edgeAt(track, near.s, near.side) + 0.01),
+        ];
       }
       out.push([x, z]);
     }
@@ -309,7 +320,7 @@ export function addArm(
   for (let k = 1; k < edgeSteps; k++) {
     const road = toWorld(track, sL + ((sR - sL) * k) / edgeSteps, 0);
     const side = mouth.gap.side;
-    const lateral = side * (ASPHALT_EDGE - 0.3);
+    const lateral = side * (edgeAt(track, sL + ((sR - sL) * k) / edgeSteps, side) - 0.3);
     outline.push([
       road.x + Math.cos(road.heading) * lateral,
       road.z + Math.sin(road.heading) * lateral,

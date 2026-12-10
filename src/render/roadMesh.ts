@@ -1,3 +1,4 @@
+import { edgeAt, paintAt, setbackAt, narrowingCues, roadStations } from './widthPlacement';
 import { surfaceColor, dressRoad } from './dressingRoad';
 import { hasCenterlineRule } from '../game/courseRules';
 import { frontageAt } from './frontageLook';
@@ -43,10 +44,30 @@ function strip(
   color: number,
 ): void {
   b.quad(
-    point(track, s0, d0, PAINT_LIFT),
-    point(track, s0, d1, PAINT_LIFT),
-    point(track, s1, d1, PAINT_LIFT),
-    point(track, s1, d0, PAINT_LIFT),
+    point(
+      track,
+      s0,
+      track.widthProfile && Math.abs(d0) > 3 ? setbackAt(track, s0, d0) : paintAt(track, s0, d0),
+      PAINT_LIFT,
+    ),
+    point(
+      track,
+      s0,
+      track.widthProfile && Math.abs(d1) > 3 ? setbackAt(track, s0, d1) : paintAt(track, s0, d1),
+      PAINT_LIFT,
+    ),
+    point(
+      track,
+      s1,
+      track.widthProfile && Math.abs(d1) > 3 ? setbackAt(track, s1, d1) : paintAt(track, s1, d1),
+      PAINT_LIFT,
+    ),
+    point(
+      track,
+      s1,
+      track.widthProfile && Math.abs(d0) > 3 ? setbackAt(track, s1, d0) : paintAt(track, s1, d0),
+      PAINT_LIFT,
+    ),
     color,
   );
 }
@@ -57,7 +78,9 @@ function strip(
  */
 export function buildPrimeBand(track: Track, at: number): Mesh {
   const b = new MeshBuilder();
-  const [p, q, r, s] = primeLine({ at }).map((c) => point(track, c.s, c.d, PAINT_LIFT));
+  const [p, q, r, s] = primeLine({ at }).map((c) =>
+    point(track, c.s, paintAt(track, c.s, c.d), PAINT_LIFT),
+  );
   b.quad(p as Vec3, q as Vec3, r as Vec3, s as Vec3, PALETTE.primePaint);
   const mesh = new Mesh(
     b.build(),
@@ -100,6 +123,7 @@ export function buildRoad(
 ): Group {
   const asphalts = new Map<number, MeshBuilder>();
   const paints = new Map<number, MeshBuilder>();
+  const cuePaints = new Map<number, MeshBuilder>();
   const chunk = (builders: Map<number, MeshBuilder>, s: number): MeshBuilder => {
     const key = Math.floor(s / ROAD_CHUNK);
     let builder = builders.get(key);
@@ -109,7 +133,7 @@ export function buildRoad(
     }
     return builder;
   };
-  const { step, length } = track;
+  const { step } = track;
   const zones = sceneryFor(track.course);
   const urban = urbanStyle(track.course) !== undefined;
   const frontage = registeredLook(track.course.id)?.frontage;
@@ -124,15 +148,17 @@ export function buildRoad(
     return width;
   };
 
-  for (let s0 = 0; s0 < length; s0 += step) {
-    const s1 = Math.min(length, s0 + step);
+  const stations = roadStations(track);
+  for (let i = 0; i < stations.length - 1; i++) {
+    const s0 = stations[i]!,
+      s1 = stations[i + 1]!;
     const asphalt = chunk(asphalts, s0);
     const paint = chunk(paints, s0);
     const band = Math.round(s0 / step) % 2 === 0 ? PALETTE.asphalt : PALETTE.asphaltAlt;
-    const l0 = point(track, s0, -HALF_WIDTH);
-    const r0 = point(track, s0, HALF_WIDTH);
-    const l1 = point(track, s1, -HALF_WIDTH);
-    const r1 = point(track, s1, HALF_WIDTH);
+    const l0 = point(track, s0, -edgeAt(track, s0, -1));
+    const r0 = point(track, s0, edgeAt(track, s0, 1));
+    const l1 = point(track, s1, -edgeAt(track, s1, -1));
+    const r1 = point(track, s1, edgeAt(track, s1, 1));
     const left = surfaceColor(track.course.id, s0, -1) ?? band;
     const right = surfaceColor(track.course.id, s0, 1) ?? band;
     if (left === right) asphalt.quad(l0, r0, r1, l1, left);
@@ -150,18 +176,18 @@ export function buildRoad(
       const in0 = side < 0 ? l0 : r0;
       const in1 = side < 0 ? l1 : r1;
       if (urban) {
-        const curb0 = point(track, s0, side * HALF_WIDTH, 0.15);
-        const curb1 = point(track, s1, side * HALF_WIDTH, 0.15);
+        const curb0 = point(track, s0, side * edgeAt(track, s0, side), 0.15);
+        const curb1 = point(track, s1, side * edgeAt(track, s1, side), 0.15);
         const w0 = sidewalk(s0, side),
           w1 = sidewalk(s1, side);
         const out0 = point(track, s0, side * w0, 0.15);
         const out1 = point(track, s1, side * w1, 0.15);
         const cls = frontage && frontageAt(frontage, realAt(track, s0), side);
         if ((cls === 'residential' || cls === 'school/park/green') && Math.min(w0, w1) > 7.6) {
-          const a = point(track, s0, side * 5.3, 0.152),
-            b = point(track, s0, side * 7.6, 0.152);
-          const c = point(track, s1, side * 5.3, 0.152),
-            d = point(track, s1, side * 7.6, 0.152);
+          const a = point(track, s0, setbackAt(track, s0, side * 5.3), 0.152),
+            b = point(track, s0, setbackAt(track, s0, side * 7.6), 0.152);
+          const c = point(track, s1, setbackAt(track, s1, side * 5.3), 0.152),
+            d = point(track, s1, setbackAt(track, s1, side * 7.6), 0.152);
           if (side < 0) asphalt.quad(b, a, c, d, 0x789650);
           else asphalt.quad(a, b, d, c, 0x789650);
         }
@@ -177,8 +203,8 @@ export function buildRoad(
           asphalt.quad(foot1, out1, out0, foot0, PROP.concreteDark);
         }
       } else {
-        const out0 = point(track, s0, side * shoulder.out, -SHOULDER_DROP);
-        const out1 = point(track, s1, side * shoulder.out, -SHOULDER_DROP);
+        const out0 = point(track, s0, setbackAt(track, s0, side * shoulder.out), -SHOULDER_DROP);
+        const out1 = point(track, s1, setbackAt(track, s1, side * shoulder.out), -SHOULDER_DROP);
         if (side < 0) asphalt.quad(out0, in0, in1, out1, shoulder.color);
         else asphalt.quad(in0, out0, out1, in1, shoulder.color);
       }
@@ -208,17 +234,31 @@ export function buildRoad(
   // Each launch pad: chevrons across the lane, pointing down the road.
   for (const pad of pieces(track.course, 'pad')) {
     for (const arm of padArms(pad)) {
-      const [a, b, c, d] = arm.map((p) => point(track, p.s, p.d, PAINT_LIFT));
+      const [a, b, c, d] = arm.map((p) => point(track, p.s, paintAt(track, p.s, p.d), PAINT_LIFT));
       chunk(paints, arm[0].s).quad(a as Vec3, b as Vec3, c as Vec3, d as Vec3, PALETTE.padPaint);
     }
   }
 
   // Each prime: a band across the whole road, where the rule reads the line.
   for (const prime of pieces(track.course, 'prime')) {
-    const [a, b, c, d] = primeLine(prime).map((p) => point(track, p.s, p.d, PAINT_LIFT));
+    const [a, b, c, d] = primeLine(prime).map((p) =>
+      point(track, p.s, paintAt(track, p.s, p.d), PAINT_LIFT),
+    );
     chunk(paints, prime.at).quad(a as Vec3, b as Vec3, c as Vec3, d as Vec3, PALETTE.primePaint);
   }
 
+  for (const cue of narrowingCues(track)) {
+    const tip = cue.d - cue.side * 0.45;
+    const p = chunk(cuePaints, cue.s);
+    for (const direction of [-1, 1]) {
+      const a = point(track, cue.s + direction * 0.9, cue.d, PAINT_LIFT);
+      const b = point(track, cue.s, tip, PAINT_LIFT);
+      const c = point(track, cue.s + 0.12, tip, PAINT_LIFT);
+      const d = point(track, cue.s + direction * 0.9 + 0.12, cue.d, PAINT_LIFT);
+      if (cue.side > 0) p.quad(d, c, b, a, PALETTE.edgeLine);
+      else p.quad(a, b, c, d, PALETTE.edgeLine);
+    }
+  }
   const group = new Group();
   group.name = 'road';
   const asphaltMaterial = vertexLit(new MeshLambertMaterial({ vertexColors: true }));
@@ -234,11 +274,16 @@ export function buildRoad(
     polygonOffsetFactor: PAINT_OFFSET.factor,
     polygonOffsetUnits: PAINT_OFFSET.units,
   });
-  for (const [key, builder] of paints) {
-    const mesh = new Mesh(builder.build(), paintMaterial);
-    mesh.name = `paint-${key}`;
-    mesh.userData.far = true;
-    group.add(mesh);
+  for (const [builders, prefix] of [
+    [paints, 'paint'],
+    [cuePaints, 'narrowing'],
+  ] as const) {
+    for (const [key, builder] of builders) {
+      const mesh = new Mesh(builder.build(), paintMaterial);
+      mesh.name = `${prefix}-${key}`;
+      mesh.userData.far = true;
+      group.add(mesh);
+    }
   }
   return group;
 }

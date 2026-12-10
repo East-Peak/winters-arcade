@@ -2,6 +2,7 @@ import { buildTutorialCones, createTutorialSight } from './tutorialCones';
 import { centerLine } from '../tutorial/centerLine';
 import type { Footprint } from './roadside';
 import { projectSpotlight } from './spotlight';
+import { roadDrop } from './widthPlacement';
 import { PlayerRider } from './playerRider';
 import { currentRacer } from './playerAppearance';
 import { registeredLook } from './defaultLook';
@@ -139,7 +140,7 @@ export interface SceneOptions {
 function seat(object: Object3D, track: Track, s: number, d: number): void {
   const p = toWorld(track, s, d);
   // The shoulder falls away from the tarmac: riders on the dirt sit a little lower.
-  const drop = Math.max(0, Math.abs(d) - track.roadWidth / 2) * 0.18;
+  const drop = roadDrop(track, s, d);
   object.position.set(p.x, p.y - drop, p.z);
   object.rotation.order = 'YXZ';
   object.rotation.y = -p.heading;

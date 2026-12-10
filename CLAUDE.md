@@ -70,6 +70,7 @@ desktop uses 1280×720. Cats Hill's 40-rider shots are desktop-only under the ex
 
 Tutorial shots use `?tutorial=line|wind|center-line&lesson&step=0|1&freeze=1` to show
 the selected briefing card without advancing the race or changing saved progress.
-The pinch-mouth shot remains explicitly `unavailable` until the width-profile runtime
-is integrated and its measured placement is verified. Capture writes labeled evidence
-and exits nonzero for unavailable shots, never substituting an arbitrary road shot.
+The pinch-mouth shot uses the active Cats Hill width profile: 550 real-route meters
+(549.4942733774684 game meters), where the 6.5 m narrow street begins. A pack test
+checks that placement against the compiled sector mapping and granted road width.
+Capture still exits nonzero for unavailable shots, never substituting an arbitrary road shot.

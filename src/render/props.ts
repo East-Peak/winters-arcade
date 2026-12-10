@@ -1,3 +1,5 @@
+import { paintAt, setbackAt } from './widthPlacement';
+import { roadWidthAt } from '../track/roadWidth';
 import { frontageBuilding, parkFacility } from './props/residential';
 import { ARCH_POST, archPosts } from './archPosts';
 import { urbanStyle } from './defaultLook';
@@ -133,7 +135,7 @@ function makeBoard(
 
 /** Faces a board back down the road so approaching riders read it. */
 function placeBoard(board: Mesh, track: Track, s: number, lateral: number, height: number): Mesh {
-  const p = toWorld(track, s, lateral);
+  const p = toWorld(track, s, lateral === 0 ? paintAt(track, s, 0) : setbackAt(track, s, lateral));
   board.position.set(p.x, p.y + height, p.z);
   board.rotation.y = -p.heading;
   return board;
@@ -312,13 +314,33 @@ function arch(
   }
   // One board a side, back to back, so the lettering reads the right way from both directions.
   const front = placeBoard(
-    makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font),
+    makeBoard(
+      text,
+      track.widthProfile ? roadWidthAt(track, s).width + 2.5 : 9.5,
+      1.5,
+      bg,
+      PALETTE.tentWhite,
+      font,
+    ),
     track,
     s,
     0,
     5.2,
   );
-  const back = placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2);
+  const back = placeBoard(
+    makeBoard(
+      text,
+      track.widthProfile ? roadWidthAt(track, s).width + 2.5 : 9.5,
+      1.5,
+      bg,
+      PALETTE.tentWhite,
+      font,
+    ),
+    track,
+    s,
+    0,
+    5.2,
+  );
   back.rotation.y += Math.PI;
   const heading = toWorld(track, s, 0).heading;
   const [dx, dz] = [Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04];
@@ -469,7 +491,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       ),
     );
     for (const s of [handUp - 90, handUp + 70]) {
-      const p = toWorld(track, s, 5.6);
+      const p = toWorld(track, s, setbackAt(track, s, 5.6));
       b.box([p.x, p.y + 1.0, p.z], [0.16, 2.0, 0.16], PALETTE.post);
     }
   }
@@ -524,7 +546,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   // Marker posts every 20 m, on and round the bends only: the fences and poles do the work elsewhere.
   for (const s of markerStations(track)) {
     for (const side of [-1, 1] as const) {
-      const p = toWorld(track, s, side * 4.3);
+      const p = toWorld(track, s, setbackAt(track, s, side * 4.3));
       b.box([p.x, p.y + 0.3, p.z], [0.14, 0.9, 0.14], PALETTE.post);
     }
   }

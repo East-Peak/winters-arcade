@@ -1,3 +1,5 @@
+import { roadRibbonClear } from './roadRibbon';
+import { edgeAt, setbackAt, maximumEdge } from './widthPlacement';
 import { ARCH_POST, archPosts } from './archPosts';
 import { reserveStreet, sidewalkContains } from './streetOccupancy';
 import { furnitureOf } from './props/townFurniture';
@@ -29,6 +31,7 @@ const local = (p: StreetBox, x: number, z: number): [number, number] => {
 /** Slab intersection against an expanded box. Conservative for the road ribbon's swept width:
  * checks whole segments (not only samples), including the closing segment at the lap seam. */
 export function roadClear(track: Track, p: StreetBox, margin = 0): boolean {
+  if (track.widthProfile) return roadRibbonClear(track, p, margin);
   const points = track.samples;
   const pad = track.roadWidth / 2 + margin;
   // A conservative world AABB of the expanded rotated slab avoids transforms for
@@ -111,6 +114,7 @@ export function planUrban(
     (!city || bends.every((c) => distance(s, c.s) >= 12 + half));
   const seed = [...track.course.id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 0);
   const place = (prop: string, s: number, side: number, lateral: number): Placement => {
+    lateral = Math.abs(setbackAt(track, s, side * lateral));
     const p = toWorld(track, wrap(s), side * lateral);
     return {
       prop,
@@ -252,11 +256,14 @@ export function planUrban(
 export function sidewalkOuter(track: Track, s: number, side: number): number {
   const p = toWorld(track, s, 0);
   const sample = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))]!;
+  const edge = edgeAt(track, s, side);
   const cap =
-    side * sample.curvature > 0 ? Math.min(8, Math.max(3.5, 0.75 / Math.abs(sample.curvature))) : 8;
+    side * sample.curvature > 0
+      ? Math.min(edge + 4.5, Math.max(edge, 0.75 / Math.abs(sample.curvature)))
+      : edge + 4.5;
   // Broad phase once per station, not once per 25 cm of apron. Most road segments
   // cannot approach an 8 m apron; only these nearby returning segments need projections.
-  const reach = 8 + track.roadWidth / 2 + 0.1;
+  const reach = cap + maximumEdge(track) + 0.1;
   const nearby = track.samples.flatMap((a, i) => {
     const b = track.samples[i + 1];
     if (!b) return [];
@@ -271,8 +278,8 @@ export function sidewalkOuter(track: Track, s: number, side: number): number {
       return [];
     return [{ a, b }];
   });
-  let out = 3.5;
-  for (let lateral = 3.75; lateral <= cap; lateral += 0.25) {
+  let out = edge;
+  for (let lateral = edge + 0.25; lateral <= cap; lateral += 0.25) {
     const x = p.x + side * lateral * Math.cos(p.heading),
       z = p.z + side * lateral * Math.sin(p.heading);
     const blocked = nearby.some(({ a, b }) => {
@@ -282,7 +289,16 @@ export function sidewalkOuter(track: Track, s: number, side: number): number {
         0,
         Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
       );
-      return Math.hypot(x - a.x - t * dx, z - a.z - t * dz) < track.roadWidth / 2 + 0.1;
+      return (
+        Math.hypot(x - a.x - t * dx, z - a.z - t * dz) <
+        Math.max(
+          edgeAt(track, a.s, -1),
+          edgeAt(track, a.s, 1),
+          edgeAt(track, b.s, -1),
+          edgeAt(track, b.s, 1),
+        ) +
+          0.1
+      );
     });
     if (blocked) break;
     out = lateral;

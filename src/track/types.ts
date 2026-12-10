@@ -1,3 +1,4 @@
+import type { RoadWidthProfile } from './roadWidth';
 import type { CourseDefinition } from './course';
 
 export interface CoursePoint {
@@ -54,6 +55,8 @@ export interface Track {
   readonly length: number;
   readonly step: number;
   readonly roadWidth: number;
+  /** Opted-in criterium corridor; absent preserves the legacy road exactly. */
+  readonly widthProfile?: RoadWidthProfile;
   readonly samples: readonly TrackSample[];
   /**
    * The compass bearing (radians, 0 to 2 pi) of the REAL road at each sample, in sample order.

@@ -1,3 +1,4 @@
+import { edgeAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
@@ -130,7 +131,7 @@ export function flybyPose(
     case 'roadside': {
       const s = plan.anchorS ?? bunch.center.s;
       return {
-        position: place(s, 0, 0, track.roadWidth / 2 + 6, 1.3),
+        position: place(s, 0, 0, edgeAt(track, s, 1) + 6, 1.3),
         target: place(s, 0, 0, 0, 1.1),
         fov: 38,
       };

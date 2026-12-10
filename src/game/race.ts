@@ -1,3 +1,11 @@
+import { centerlineProgress } from '../sim/progress';
+import {
+  widthGrid,
+  widthBounds,
+  widthLanes,
+  widthCornerCap,
+  resolveWidthMotion,
+} from './widthRace';
 import { stepFormation, formationControl, boxedState } from './gambleBlock';
 import { closedPack } from './megaPack';
 import { courseRules, startsFinalLap, hasCenterlineRule } from './courseRules';
@@ -151,6 +159,10 @@ export function createRace(
       closedPack(track.course, field.length),
     ),
   );
+  if (track.widthProfile)
+    riders.forEach((r, i) => {
+      riders[i] = { ...r, ...widthGrid(track, r.profile.slot) };
+    });
   const player = riders[0];
   return {
     ...(refRule === 'gamble' && { refRule }),
@@ -256,7 +268,7 @@ function moveRider(
   const { head: headwind } = windAt(race, track, r.s);
   // No shelter on the dirt: the draft is a thing of the road.
   const wake = strongestDraft(r, race.riders, TUNING.draft, sheltersOf(race, track));
-  const onDirt = Math.abs(r.d) > GAME.steering.roadEdge;
+  const onDirt = !track.widthProfile && Math.abs(r.d) > GAME.steering.roadEdge;
   const reduction = onDirt ? 0 : wake.reduction;
   const leaderIndex = onDirt ? null : wake.leaderIndex;
   const held = isHeld(r.penalty);
@@ -408,18 +420,27 @@ function moveRider(
   // can no longer steer clear of a slower wheel in its line, at the contact limit.
   if (!r.isPlayer && control.cap !== undefined)
     v = Math.min(v, slowTo(r, control.cap, AI.brakeDecel));
+  if (track.widthProfile) v = Math.min(v, widthCornerCap(track, r.s, r.d, race.riders));
   const road = ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK);
   const unblockedSpeed = v;
   v = Math.min(v, slowTo(r, road, AI.contactDecel));
   const blocked = v < unblockedSpeed - 1e-8;
 
-  const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
+  let steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
+  if (track.widthProfile) {
+    const lanes = widthLanes(track, r.s, Math.max(18, r.v * 2));
+    const target = clamp(r.d, lanes[0]!, lanes.at(-1)!);
+    if (target !== r.d)
+      steer = clamp((target - r.d) * AI.steerGain + holdLaneSteer(v, curvature), -1, 1);
+  }
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
   const boundary =
     courseRules(track.course).kind === 'criterium'
       ? Math.max(0, track.roadWidth / 2 - GAME.bump.width / 2)
       : shoulder;
-  let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -boundary, boundary);
+  const bounds = track.widthProfile ? widthBounds(track, r.s) : { min: -boundary, max: boundary };
+  let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, bounds.min, bounds.max);
+  if (track.widthProfile) d = r.d + clamp(d - r.d, -speed * dt, speed * dt);
   // Hay bales are solid: hit the row and you thump to a crawl and bounce back.
   const bales = GAME.bales;
   let row: Occurrence<'bales'> | undefined;
@@ -435,10 +456,12 @@ function moveRider(
     v = Math.min(v, bales.speed);
   }
   // Run wide and you are on the dirt: it scrubs speed until you steer back.
-  const offRoad = Math.abs(d) > roadEdge;
+  const offRoad = !track.widthProfile && Math.abs(d) > roadEdge;
   if (offRoad && v > shoulderMinSpeed) v = Math.max(shoulderMinSpeed, v - shoulderDrag * dt);
 
-  const { ds, cut } = stepProgress(r.cut, { speed: v, dt, curvature, d });
+  const { ds, cut } = track.widthProfile
+    ? { ds: centerlineProgress(v, dt, curvature, d), cut: r.cut }
+    : stepProgress(r.cut, { speed: v, dt, curvature, d });
   const s = r.s + ds;
 
   return {
@@ -649,7 +672,7 @@ function advance(
     race = { ...race, formation: stepFormation(race, finishLine(course).at - BLOCK_LAST)! };
   const decisions = fieldDecisions(race, control, track, intents);
   let impeded = false;
-  const riders = before.map((_, i) => {
+  let riders = before.map((_, i) => {
     const decision = decisions[i] as Decision;
     const moved = moveRider(race, i, decision.control, track, marks);
     if (i === 0) impeded = moved.blocked;
@@ -671,16 +694,18 @@ function advance(
   });
   // Once the player's race is over they are just another rider on the road.
   const freePlayer = riders[0]!;
-  resolveBumps(
-    riders,
-    before,
-    judged,
-    race.formation?.slots.map((s) => s.index),
-  );
+  if (track.widthProfile) riders = resolveWidthMotion(track, before, riders);
+  else
+    resolveBumps(
+      riders,
+      before,
+      judged,
+      race.formation?.slots.map((s) => s.index),
+    );
   impeded ||= riders[0]!.s < freePlayer.s - 1e-8;
   // Contact resolution can restore a prior lane (including a displaced probe/loaded rider).
   // Closed street circuits end at the curb; only open road races have rideable shoulders.
-  if (courseRules(course).kind === 'criterium') {
+  if (!track.widthProfile && courseRules(course).kind === 'criterium') {
     const edge = Math.max(0, track.roadWidth / 2 - GAME.bump.width / 2);
     for (let i = 0; i < riders.length; i++) {
       const r = riders[i]!;

@@ -1,3 +1,4 @@
+import { edgeAt, roadStations } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { boxesOverlap, roadClear, sidewalkOuter, type StreetBox } from './urbanPlan';
@@ -30,11 +31,13 @@ function sidewalk(track: Track): Apron[] {
   const point = (s: number, side: number, outer: boolean): Point => {
     const key = `${s}|${side}`;
     if (outer && !widths.has(key)) widths.set(key, sidewalkOuter(track, s, side));
-    const p = toWorld(track, s, side * (outer ? widths.get(key)! : track.roadWidth / 2));
+    const p = toWorld(track, s, side * (outer ? widths.get(key)! : edgeAt(track, s, side)));
     return [p.x, p.z];
   };
-  for (let s = 0; s < track.length; s += track.step) {
-    const end = Math.min(track.length, s + track.step);
+  const stations = roadStations(track);
+  for (let i = 0; i < stations.length - 1; i++) {
+    const s = stations[i]!,
+      end = stations[i + 1]!;
     for (const side of [-1, 1]) {
       const a = point(s, side, true),
         b = point(end, side, true);
