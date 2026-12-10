@@ -1,3 +1,5 @@
+import { newCooperation, stepCooperation } from './cooperation';
+import { leaderFreeTrack } from './leaderFree';
 import { courseRules, startsFinalLap } from './courseRules';
 import {
   attack,
@@ -117,19 +119,25 @@ function startRider(
  */
 export function createRace(
   track: Track,
-  roster: readonly RiderProfile[] = shippedRoster(track.course),
+  roster?: readonly RiderProfile[],
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
+  options: { cooperation?: boolean; seed?: number } = {},
 ): Race {
+  if (options.cooperation) {
+    track = leaderFreeTrack(track, true);
+  }
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
-  const riders = roster.map((profile, i) =>
-    startRider(profile, i === 0, track.course.start, roster.length),
+  const field = roster ?? shippedRoster(track.course);
+  const riders = field.map((profile, i) =>
+    startRider(profile, i === 0, track.course.start, field.length),
   );
   const player = riders[0];
   return {
     wind,
     wild,
+    ...(options.cooperation && { cooperation: newCooperation(options.seed ?? 0, riders.length) }),
     time: 0,
     riders,
     moto: newMoto(player ? player.s : 0),
@@ -321,7 +329,7 @@ function moveRider(
     race.move.move !== null &&
     members[index] !== true &&
     (members[wheelIndex] === true || r.s >= bunchS);
-  if (!behindMove) {
+  if (!race.cooperation && !behindMove) {
     power *= chaseBoost(
       Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
       GAME.chase,
@@ -769,7 +777,7 @@ function advance(
   const now = race.time + dt;
   const lapLength = track.length;
   // Who may take a cup: the cup rule (GAME.pickups.leaderTakes, see `cupBars`).
-  const barred = cupBars(riders, course);
+  const barred = race.cooperation ? () => null : cupBars(riders, course);
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
@@ -814,9 +822,22 @@ function advance(
     komsTaken,
     primesWon,
     pickups,
-    ...(course.tactics
-      ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
-      : { move: race.move, allocation: race.allocation }),
+    ...(race.cooperation
+      ? {
+          cooperation: stepCooperation(race.cooperation, riders, nextTime, finishLine(course).at),
+          move:
+            Math.floor(nextTime + 1e-6) > race.move.tick
+              ? stepMove(
+                  race.move,
+                  readRace({ ...race, riders, time: nextTime }),
+                  Math.floor(nextTime + 1e-6),
+                )
+              : race.move,
+          allocation: NO_ALLOCATION,
+        }
+      : course.tactics
+        ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
+        : { move: race.move, allocation: race.allocation }),
     events,
   };
 }

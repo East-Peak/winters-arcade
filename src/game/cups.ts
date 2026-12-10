@@ -78,6 +78,7 @@ export function cupLap(
  * finished, a race that is over and a boost alight (mode 4) are other reasons, not this one.
  */
 export function cupsKeptFrom(race: Race, track: Track, i: number): boolean {
+  if (race.cooperation) return false;
   const rider = race.riders[i];
   if (!rider || race.phase !== 'racing' || rider.finishTime !== null) return false;
   if (rider.effort.matches >= TUNING.effort.maxMatches) return false;

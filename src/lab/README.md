@@ -422,3 +422,64 @@ serialized `RaceRecord`s), and an observed Pescadero mode-1 race. It prints timi
 and diagnostics, not a sweep. These three timings are not a matrix-weighted
 estimate. Identical seeds are deterministic within a runtime/platform; this does
 not promise Apple/Linux bit-exact floating-point races (the goldens do not).
+
+## Cooperation play-test
+
+Add `?cooperation=1` (or `&cooperation=1`) to the local game URL. The option survives
+course/lap changes and replay, uses the game's race seed, implies free leader pickups,
+and has its own best-time storage. Removing it restores the shipped path. No strengths,
+abilities, attack scripts, goldens or balance targets are changed.
+
+Both break and bunch use the same seeded work/sit decision every three seconds. A local
+queue rotates after four actual exposed pushing seconds (or twelve seconds unable to
+complete a turn); a sitter follows, and a group with no worker eases. A separate seeded
+trial can restart a stall. Actual exposed pushing, including manual player work, earns
+reciprocity; fair-share work owed while a group rotates counts against persistent sitters.
+The player keeps manual control. Late break defections spend ordinary matches. The
+existing tactic line counts riders who physically pulled in the last twelve seconds;
+three one-time radio placeholders are spaced at least twelve seconds apart.
+
+Run the bounded paired experiment without a browser or build:
+
+```sh
+node scripts/cooperation-study.mjs 30 /tmp/cooperation-study.json
+```
+
+The output file must not already exist. This runs **1,020 races**: 840 arranged scenarios
+(two courses × four break sizes × committed/mixed/refusing × 30 seeds, plus solo organized
+and refusing-bunch controls), and 180 whole attacker races (two courses × shipped/free/
+cooperation × 30 seeds). Every cell uses seeds 1–30. Scenario wind is calm, with no wild
+cards; whole races use the lab's normal wind/wild defaults. Results are exploratory point
+estimates, not a retune or a release gate.
+
+Arranged scenarios use twelve varied stock riders, an opening front-to-front gap of 50 m,
+3 m spacing and 1,000 m remaining. Scripts already behind the starting position are marked
+spent; remaining scripts, strengths, feeds and pickups stay active. `committed` forces the
+front group's willingness to one, `refusing` to zero, and `mixed` uses natural incentives;
+the following groups use natural incentives in all three. The organized control forces
+both sides to one; the refusing-bunch control forces only the following groups to zero.
+Legs still limit work and trial pulls remain possible. These are interventions on local
+group decisions, not permanent identities after a catch or split.
+
+- Survival follows the **first detected move episode**, using the existing move observer:
+  riders can join or be dropped; a member of the still-live move must cross first. A former
+  break member winning after a catch is recorded separately and is not move survival.
+- Catch time is first physical contact (at most one second at the chaser's speed) between
+  an original break member and an original chaser. This includes a bridge, so contact can
+  coexist with move survival. Mean catch time includes only contacted runs.
+- Pull shares sum actual exposed pushing seconds in roster order during the first move's
+  live window. Queued willingness is separate (`maxWorkers`), never an actual-pull count.
+- Stall share includes entire zero-worker episodes lasting at least six seconds, divided
+  by live-move time. The arranged scenario observes the largest group containing original
+  chasers; whole-race observations use the largest group outside the detected move and
+  stop at the first finish. An assigned worker who fails to reach the front is not counted
+  as a zero-worker stall.
+- The three fast physical proofs use equal-strength fixtures, no scripted attacks, no road
+  cups and initially empty matches, isolating cooperation from roster advantages. The
+  sweep does **not** use those fixtures. `src/lab/cooperation.test.ts` also checks default
+  record byte identity before/after an opt-in run. Goldens remain the historical guard.
+
+Provisional comparisons: organized solo contact ≥80%; cooperating-three survival 30–70%
+and ≥30 percentage points above refusal; natural bunch stall share 5–25%; whole attacker
+wins 10–35% on each course. The existing-ally protection uplift of ≥20 points requires a
+separate paired ally ablation and is not estimated by this matrix. No team feature is added.

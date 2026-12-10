@@ -1,3 +1,4 @@
+import { parseCooperation } from './game/cooperation';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import './ui/style.css';
@@ -106,7 +107,8 @@ const stage = must<HTMLElement>('#stage');
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
 const field = fieldPlan(parseField(params));
-const leaderFree = parseLeaderFree(params);
+const cooperation = parseCooperation(params);
+const leaderFree = cooperation || parseLeaderFree(params);
 const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -157,7 +159,9 @@ const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
 const bests = createBests(
-  browserStore(bestsKey(field.length) + (leaderFree ? '.leader-free' : '')),
+  browserStore(
+    bestsKey(field.length) + (cooperation ? '.cooperation' : leaderFree ? '.leader-free' : ''),
+  ),
 );
 const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
@@ -311,9 +315,9 @@ const game = createGame({
     coursePick.set(id);
   },
   bests,
-  newRace: (wind, wild) => {
+  newRace: (wind, wild, seed) => {
     const { track } = world.current;
-    return createRace(track, rosterFor(track.course, field), wind, wild);
+    return createRace(track, rosterFor(track.course, field), wind, wild, { cooperation, seed });
   },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>

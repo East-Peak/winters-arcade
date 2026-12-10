@@ -68,6 +68,10 @@ const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
  * looped over a table of layers: it is the hottest code in the sim, and a call through an array
  * of functions cannot be inlined.
  */
+export function resourceLane(view: BrainView, lane: number): number {
+  return takeCup(view, takeBottle(view, lane));
+}
+
 export function rideLane(view: BrainView): number {
   let lane = view.me.profile.lane;
   lane = followWheel(view, lane);

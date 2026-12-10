@@ -75,7 +75,7 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   /** Best times, one per course and number of laps. */
   bests: Pick<Bests, 'record'>;
   /** A race in `wind` (the one drawn for this visit to the title). */
-  newRace(wind: Wind, wild: Wild): Race;
+  newRace(wind: Wind, wild: Wild, seed: number): Race;
   /**
    * A new race seed, drawn when the title screen opens. The wind of a course comes from it
    * (`windFor`); Restart and Replay keep it, going back to the title draws another.
@@ -177,7 +177,7 @@ export function createGame(deps: GameDeps): Game {
   const windOf = (id: CourseId): Wind => deps.windFor?.(id, seed) ?? CALM;
   /** The wild cards this seed gives a course: drawn with the wind, kept on Restart and Replay. */
   const wildOf = (id: CourseId): Wild => deps.wildFor?.(id, seed) ?? NO_WILD;
-  let race = deps.newRace(windOf(course), wildOf(course));
+  let race = deps.newRace(windOf(course), wildOf(course), seed);
   let shown = race;
   let runs = 0;
   let audioReady = false;
@@ -271,7 +271,7 @@ export function createGame(deps: GameDeps): Game {
       laps = wanted;
       deps.activate(id, wanted);
       // The demo rider behind the title is on the new road.
-      race = deps.newRace(windOf(course), wildOf(course));
+      race = deps.newRace(windOf(course), wildOf(course), seed);
       shown = race;
     }, PREVIEW_REST_MS);
   }
@@ -288,7 +288,7 @@ export function createGame(deps: GameDeps): Game {
     deps.presenter.cancel(reason);
     deps.tracker.track(runs === 0 ? 'start' : 'replay');
     runs += 1;
-    race = deps.newRace(windOf(course), wildOf(course));
+    race = deps.newRace(windOf(course), wildOf(course), seed);
     shown = race;
     // The start gesture is consumed: a Space start must not also fire the first boost.
     deps.input.flush();
@@ -313,7 +313,7 @@ export function createGame(deps: GameDeps): Game {
     release();
     // Back at the title: a new day, a new wind.
     seed = deps.drawSeed?.() ?? seed;
-    race = deps.newRace(windOf(course), wildOf(course));
+    race = deps.newRace(windOf(course), wildOf(course), seed);
     shown = race;
     highlightedCourse = course;
     view.title({ ...handlers, titleEntry: picker ? 'picker' : 'menu' });
@@ -422,7 +422,7 @@ export function createGame(deps: GameDeps): Game {
         if (race.phase !== 'racing') endRace();
       } else if (screen === 'title') {
         race = deps.advance(race, deps.autopilot(race));
-        if (race.phase !== 'racing') race = deps.newRace(windOf(course), wildOf(course));
+        if (race.phase !== 'racing') race = deps.newRace(windOf(course), wildOf(course), seed);
       }
     },
 

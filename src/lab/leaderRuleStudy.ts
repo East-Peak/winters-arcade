@@ -101,8 +101,10 @@ export interface StudyMove {
  * Survival means a member of that still-live move was among the first legal crossings.
  * Cup eligibility is measured post-movement, exactly as cupBars; matches count through settlement.
  */
-export function createLeaderObserver() {
-  let state: MoveState = NO_MOVE;
+export function createLeaderObserver(initial?: Race) {
+  let state: MoveState = initial
+    ? stepMove(NO_MOVE, readRace(initial), Math.floor(initial.time))
+    : NO_MOVE;
   let open: StudyMove | undefined;
   let stopped = false,
     leaderClearSeconds = 0,
@@ -110,6 +112,19 @@ export function createLeaderObserver() {
     largestLeaderGap = 0,
     chaseSeconds = 0;
   const moves: StudyMove[] = [];
+  // An arranged scenario starts with a known move, before the first observation tick.
+  if (initial && state.move) {
+    open = {
+      formedAt: initial.time,
+      initialSize: state.move.riders.length,
+      riders: [...state.move.riders],
+      endedAt: null,
+      end: 'censored',
+      survived: false,
+      maxGap: state.move.gap,
+    };
+    moves.push(open);
+  }
   const burns: Record<string, number> = {};
   return {
     observe(before: Race, after: Race) {

@@ -81,6 +81,7 @@ export interface PlayOptions {
   readonly tactics?: boolean;
   /** The URL play-test: free leader pickups plus existing chase tactics. */
   readonly leaderFree?: boolean;
+  readonly cooperation?: boolean;
   /** The intents the computer riders ride with (the lab's own table, to take one part of a behavior away); the shipped table when absent. */
   readonly intents?: IntentTable;
   readonly incident?: IncidentKind;
@@ -283,7 +284,7 @@ function ride(options: PlayOptions): RaceRecord {
           : courseTrack(options.course),
       options.laps,
     ),
-    options.leaderFree,
+    options.cooperation || options.leaderFree,
   );
   const { seed, persona } = options;
   const varied = variedRoster(seed, track.course);
@@ -293,7 +294,10 @@ function ride(options: PlayOptions): RaceRecord {
   );
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
-  let race = createRace(track, roster, options.wind, wild);
+  let race = createRace(track, roster, options.wind, wild, {
+    cooperation: options.cooperation === true,
+    seed,
+  });
   if (options.start) {
     const { matches } = options.start;
     race = {

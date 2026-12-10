@@ -30,6 +30,15 @@ const holdsFront = (race: Race, i: number): boolean => {
 
 export function tacticsLine(race: Race): TacticsLine | null {
   const live = race.move.move;
+  if (race.cooperation && live) {
+    const state = race.cooperation;
+    const field = state.groups
+      .filter((g) => g.riders.every((i) => !live.riders.includes(race.riders[i]!.profile.id)))
+      .sort((a, b) => b.riders.length - a.riders.length)[0];
+    const working =
+      field?.riders.filter((i) => race.time - (state.lastPull[i] ?? -Infinity) <= 12).length ?? 0;
+    return { kind: working ? 'chase' : 'hesitating', working };
+  }
   if (live === null || !hasTactics(race)) return null;
   const working = race.allocation.roles.filter((r) => r === 'chase' || r === 'bridge').length;
   if (race.riders.some((_, i) => holdsFront(race, i))) return { kind: 'blocking', working };

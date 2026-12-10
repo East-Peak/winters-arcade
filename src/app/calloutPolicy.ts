@@ -33,6 +33,7 @@ export const BANNER_MS = 1100;
 const WARNING_EXPIRY = 2500;
 
 export const POLICY = {
+  cooperation: { size: 'toast', priority: 31, expiryMs: 2000, paced: false },
   // Warnings: what is about to cost the player, or already has.
   lastKilometre: { size: 'big', priority: 95, expiryMs: 4000, paced: false },
   closeCall: { size: 'big', priority: 90, expiryMs: WARNING_EXPIRY, paced: false },

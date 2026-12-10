@@ -1,3 +1,4 @@
+import { cooperatePlan } from './cooperate';
 import type { Track } from '../../track/types';
 import type { Brain, Control, Memory, Race } from '../types';
 import { anticipate } from './anticipate';
@@ -48,6 +49,13 @@ export function think(
 ): Decision {
   const view = viewOf(index, race, track);
   if (!view) return { control: { steer: 0, action: false }, brain: newBrain() };
+  if (race.cooperation) {
+    const plan = cooperatePlan(view);
+    return {
+      control: plan.control,
+      brain: { intent: 'ride', memory: plan.memory ?? view.me.brain.memory },
+    };
+  }
   const { brain } = view.me;
   // The job the race handed out at its last tick, taken once: on the first step after the tick. A rider
   // that leaves it by itself (Legs at the floor) is not sent back before the next tick.
