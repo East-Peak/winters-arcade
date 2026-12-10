@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "dash-for-cash",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/dash-for-cash/aerial-source.json": "b38ec4f94434c50de30bea36714ad4d67beef8cabc9e481e20fcf8a37844decf",
+        "courses-src/dash-for-cash/course.json": "fef2ca60bcc67ce63335fba8a04fdc3b396b9faddc1fbcf6345d49090243b603",
+        "courses-src/dash-for-cash/route.gpx": "7ac1fb3764d6000d743af569cdd794d043fd66b16cbfc3f4561f10e2825242bf",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/dash-for-cash/out/aerial-width.json": "173dd284d4962b3d3a13ebf5f2f94f9efcf722683912cd9e8c11b5cacbaf65fa"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "geometry": {
       "verified": false,
       "inputs": {
@@ -68,6 +89,66 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "0a6f4ded355dfc0b816c585a526e9db2746248faf14eb1bbd9c184321881d6a6",
+      "records": [
+        {
+          "OBJECTID": 21411,
+          "Name": "m_3712117_ne_10_060_20220519",
+          "Year": 2022,
+          "acquisition_date": 1652918400000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-19"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22618_7560",
+          "bbox": [-13570875.824147634, 4535924.175852367, -13570123.64860311, 4536676.351396891],
+          "size": 992,
+          "resolution": 0.7582414763352998,
+          "groundPixelM": 0.6,
+          "sha256": "5cd77a9e774b30ace1378c6511c01485d176e91599219d4bd1be18422433e830",
+          "bytes": 2850182,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/dash-for-cash/tile--22618_7560-5cd77a9e774b.tif"
+        },
+        {
+          "id": "-22619_7560",
+          "bbox": [-13571475.824147634, 4535924.175852367, -13570723.64860311, 4536676.351396891],
+          "size": 992,
+          "resolution": 0.7582414763352998,
+          "groundPixelM": 0.6,
+          "sha256": "aee5f631224bcf5a9eef5d14571f5daf150665204d4cc00556f3e4f2025340f7",
+          "bytes": 2372502,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/dash-for-cash/tile--22619_7560-aee5f631224b.tif"
+        }
+      ]
     }
   }
 }

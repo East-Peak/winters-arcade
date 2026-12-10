@@ -18,6 +18,7 @@ try {
   const { summarizeCourseLook } = await server.ssrLoadModule('/src/render/courseLook.ts');
   const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
   for (const id of readdirSync(`${root}/courses-src`).sort()) {
+    if (process.env.COURSE_SELECTED_ID && process.env.COURSE_SELECTED_ID !== id) continue;
     const dir = `${root}/courses-src/${id}`;
     if (!existsSync(`${dir}/out/game.json`) || !existsSync(`${dir}/out/road.json`)) continue;
     const sheet = existsSync(`${dir}/out/sheet.json`) ? read(`${dir}/out/sheet.json`) : undefined;

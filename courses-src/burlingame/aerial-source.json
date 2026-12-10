@@ -1,0 +1,53 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "961ee03f96b5a7b96d1a3760a7fc9e92242feb113b0c0fafdda045b7336816a9",
+  "records": [
+    {
+      "OBJECTID": 21673,
+      "Name": "m_3712230_nw_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-18"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22699_7533",
+      "bbox": [-13619475.708750123, 4519724.291249876, -13618723.920861393, 4520476.079138607],
+      "size": 993,
+      "resolution": 0.7570875012394298,
+      "groundPixelM": 0.6,
+      "sha256": "ed3a669d847563967a003be3471a372c81385806fe3b92965a451e48303f0387",
+      "bytes": 2775306,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/burlingame/tile--22699_7533-ed3a669d8475.tif"
+    },
+    {
+      "id": "-22700_7533",
+      "bbox": [-13620075.708750123, 4519724.291249876, -13619323.920861393, 4520476.079138607],
+      "size": 993,
+      "resolution": 0.7570875012394298,
+      "groundPixelM": 0.6,
+      "sha256": "814d8d5d544f719aab907b3c5bacb18d79a0a01e09078727d65ee2c59a9598a0",
+      "bytes": 2858063,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/burlingame/tile--22700_7533-814d8d5d544f.tif"
+    }
+  ]
+}

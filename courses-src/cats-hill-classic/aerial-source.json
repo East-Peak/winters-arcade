@@ -1,0 +1,73 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "158243bb7aa47649fec3ddae459679f4022a107749dce46087081285a4498075",
+  "records": [
+    {
+      "OBJECTID": 21540,
+      "Name": "m_3712149_nw_10_060_20220519",
+      "Year": 2022,
+      "acquisition_date": 1652918400000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-19"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22632_7451",
+      "bbox": [-13579275.353795985, 4470524.646204016, -13578524.076450024, 4471275.923549978],
+      "size": 997,
+      "resolution": 0.7535379598412013,
+      "groundPixelM": 0.6,
+      "sha256": "0a96bd2e08148f9e5a5efd02eb85af3c34a2c4d19443c8a52b8e16f50e1ddbb9",
+      "bytes": 3198373,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22632_7451-0a96bd2e0814.tif"
+    },
+    {
+      "id": "-22633_7450",
+      "bbox": [-13579875.353795985, 4469924.646204016, -13579124.076450024, 4470675.923549978],
+      "size": 997,
+      "resolution": 0.7535379598412013,
+      "groundPixelM": 0.6,
+      "sha256": "efbdc97649715a3cfb6b0259c281e699a5bd1154b8f60aa93fb2f171467974ff",
+      "bytes": 3252955,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7450-efbdc9764971.tif"
+    },
+    {
+      "id": "-22633_7451",
+      "bbox": [-13579875.353795985, 4470524.646204016, -13579124.076450024, 4471275.923549978],
+      "size": 997,
+      "resolution": 0.7535379598412013,
+      "groundPixelM": 0.6,
+      "sha256": "a663573c47b9c2c604d3bd200c18072cdd48f17f4c38dab7883becf0f2c6b385",
+      "bytes": 3326973,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7451-a663573c47b9.tif"
+    },
+    {
+      "id": "-22633_7452",
+      "bbox": [-13579875.353795985, 4471124.646204016, -13579124.076450024, 4471875.923549978],
+      "size": 997,
+      "resolution": 0.7535379598412013,
+      "groundPixelM": 0.6,
+      "sha256": "5b2d6888b6605253bf9242ba128251a10f1f5a5d9e31fcff93165763f070bf8a",
+      "bytes": 3258158,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7452-5b2d6888b660.tif"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "29baa74c3868c9d5d7be29a737fa83f0b16df4f7fdb7b04ea3a07e72468d11b2",
+  "records": [
+    {
+      "OBJECTID": 22311,
+      "Name": "m_3812128_se_10_060_20220621",
+      "Year": 2022,
+      "acquisition_date": 1655769600000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 22316,
+      "Name": "m_3812129_sw_10_060_20220621",
+      "Year": 2022,
+      "acquisition_date": 1655769600000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-06-21"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22541_7759",
+      "bbox": [-13524676.711672014, 4655323.288327986, -13523922.63593612, 4656077.364063879],
+      "size": 983,
+      "resolution": 0.7671167201348048,
+      "groundPixelM": 0.6,
+      "sha256": "1f738eea4dc3f3c33e9dd356ae6503e970d1ca496feaa8e9517ba025c5a5b87f",
+      "bytes": 3183151,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22541_7759-1f738eea4dc3.tif"
+    },
+    {
+      "id": "-22541_7760",
+      "bbox": [-13524676.711672014, 4655923.288327986, -13523922.63593612, 4656677.364063879],
+      "size": 983,
+      "resolution": 0.7671167201348048,
+      "groundPixelM": 0.6,
+      "sha256": "ddc8edab41f5ebc83947f614c6688da3be288b9333febd9a2fbfa34ee1f992c2",
+      "bytes": 3170724,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22541_7760-ddc8edab41f5.tif"
+    },
+    {
+      "id": "-22542_7759",
+      "bbox": [-13525276.711672014, 4655323.288327986, -13524522.63593612, 4656077.364063879],
+      "size": 983,
+      "resolution": 0.7671167201348048,
+      "groundPixelM": 0.6,
+      "sha256": "400de7fad651bfca279afe0774cfefdf020ac5a174720f4c522b388ca15baeba",
+      "bytes": 2907729,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22542_7759-400de7fad651.tif"
+    },
+    {
+      "id": "-22542_7760",
+      "bbox": [-13525276.711672014, 4655923.288327986, -13524522.63593612, 4656677.364063879],
+      "size": 983,
+      "resolution": 0.7671167201348048,
+      "groundPixelM": 0.6,
+      "sha256": "b5bee38bd6d959a58fb8b03a86081c1c726a4a7b744693692f66486e4e71254b",
+      "bytes": 3015328,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22542_7760-b5bee38bd6d9.tif"
+    }
+  ]
+}

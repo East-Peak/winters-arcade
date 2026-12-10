@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "sand-city-criterium",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/sand-city-criterium/aerial-source.json": "5c3742f115f3269830b95736a05e49a643bea1819505c7b72d7443b990160b59",
+        "courses-src/sand-city-criterium/course.json": "752702339f5e6ed2e49741b730c1503c636203cdc929d5915faca40f4382cf07",
+        "courses-src/sand-city-criterium/route.gpx": "0dbb5223ba66bd74dc6b3fd9d662b037fb5aa348da0fb0f96151962b0a57a2a1",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/sand-city-criterium/out/aerial-width.json": "08079b6409c4db1d076814a3e22d59aa779622d9b71c1f7042c4998df71355bb"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -88,6 +109,66 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "f77554a7cfa2214fc5fe7e922c8f8be220d051f9a4a9396ad43d1cdf21357cdd",
+      "records": [
+        {
+          "OBJECTID": 20392,
+          "Name": "m_3612126_nw_10_060_20220519",
+          "Year": 2022,
+          "acquisition_date": 1652918400000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-19"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22607_7308",
+          "bbox": [-13564274.748671891, 4384725.25132811, -13563525.01949283, 4385474.980507171],
+          "size": 1003,
+          "resolution": 0.7474867189043777,
+          "groundPixelM": 0.6,
+          "sha256": "0273e65f26bef1d3adab32fbe3c763df39de5e829a29cc5fc6d8251fcb9cca5d",
+          "bytes": 2614462,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sand-city-criterium/tile--22607_7308-0273e65f26be.tif"
+        },
+        {
+          "id": "-22608_7308",
+          "bbox": [-13564874.748671891, 4384725.25132811, -13564125.01949283, 4385474.980507171],
+          "size": 1003,
+          "resolution": 0.7474867189043777,
+          "groundPixelM": 0.6,
+          "sha256": "6abaaf8cd5143c86c8c0630b076931d836d743d79bd659331efb9d4fa880a9a8",
+          "bytes": 2565001,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sand-city-criterium/tile--22608_7308-6abaaf8cd514.tif"
+        }
+      ]
     }
   }
 }

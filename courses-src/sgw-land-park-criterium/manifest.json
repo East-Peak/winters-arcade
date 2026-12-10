@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "sgw-land-park-criterium",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/sgw-land-park-criterium/aerial-source.json": "6af87c76bf174be38fdfa653b921e31d5abda8b5b931df2762be0803e420e630",
+        "courses-src/sgw-land-park-criterium/course.json": "7e41a2419ec6181516ae438dfbc770a83827de55e5d732bb9fd80cc2831e048f",
+        "courses-src/sgw-land-park-criterium/route.gpx": "6a4b2b890fee2c9775dfa2d0f31bbe6735144a604a96260c4b3e5ce1bac7287f",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/sgw-land-park-criterium/out/aerial-width.json": "0e6dabc1d1e3308afd02cf681be958deb9ad84aaea0f877f23044f4825d17bc1"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -100,6 +121,97 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "29baa74c3868c9d5d7be29a737fa83f0b16df4f7fdb7b04ea3a07e72468d11b2",
+      "records": [
+        {
+          "OBJECTID": 22311,
+          "Name": "m_3812128_se_10_060_20220621",
+          "Year": 2022,
+          "acquisition_date": 1655769600000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        },
+        {
+          "OBJECTID": 22316,
+          "Name": "m_3812129_sw_10_060_20220621",
+          "Year": 2022,
+          "acquisition_date": 1655769600000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-06-21"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22541_7759",
+          "bbox": [-13524676.711672014, 4655323.288327986, -13523922.63593612, 4656077.364063879],
+          "size": 983,
+          "resolution": 0.7671167201348048,
+          "groundPixelM": 0.6,
+          "sha256": "1f738eea4dc3f3c33e9dd356ae6503e970d1ca496feaa8e9517ba025c5a5b87f",
+          "bytes": 3183151,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22541_7759-1f738eea4dc3.tif"
+        },
+        {
+          "id": "-22541_7760",
+          "bbox": [-13524676.711672014, 4655923.288327986, -13523922.63593612, 4656677.364063879],
+          "size": 983,
+          "resolution": 0.7671167201348048,
+          "groundPixelM": 0.6,
+          "sha256": "ddc8edab41f5ebc83947f614c6688da3be288b9333febd9a2fbfa34ee1f992c2",
+          "bytes": 3170724,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22541_7760-ddc8edab41f5.tif"
+        },
+        {
+          "id": "-22542_7759",
+          "bbox": [-13525276.711672014, 4655323.288327986, -13524522.63593612, 4656077.364063879],
+          "size": 983,
+          "resolution": 0.7671167201348048,
+          "groundPixelM": 0.6,
+          "sha256": "400de7fad651bfca279afe0774cfefdf020ac5a174720f4c522b388ca15baeba",
+          "bytes": 2907729,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22542_7759-400de7fad651.tif"
+        },
+        {
+          "id": "-22542_7760",
+          "bbox": [-13525276.711672014, 4655923.288327986, -13524522.63593612, 4656677.364063879],
+          "size": 983,
+          "resolution": 0.7671167201348048,
+          "groundPixelM": 0.6,
+          "sha256": "b5bee38bd6d959a58fb8b03a86081c1c726a4a7b744693692f66486e4e71254b",
+          "bytes": 3015328,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/sgw-land-park-criterium/tile--22542_7760-b5bee38bd6d9.tif"
+        }
+      ]
     }
   }
 }

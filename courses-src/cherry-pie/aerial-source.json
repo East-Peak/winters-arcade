@@ -1,0 +1,63 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "2cd30aa0ceed368780dea2ee65b202d14348a98f48b61f18c88e1419cc3eee2f",
+  "records": [
+    {
+      "OBJECTID": 22639,
+      "Name": "m_3812246_se_10_060_20220523",
+      "Year": 2022,
+      "acquisition_date": 1653264000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-23"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22686_7696",
+      "bbox": [-13611676.426529963, 4617523.5734700365, -13610922.860944526, 4618277.139055472],
+      "size": 986,
+      "resolution": 0.7642652996303974,
+      "groundPixelM": 0.6,
+      "sha256": "2f49a9e896954b0856fc0a0071a999361c8dc5c9858feb570048ad5923f2f8d7",
+      "bytes": 2751616,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cherry-pie/tile--22686_7696-2f49a9e89695.tif"
+    },
+    {
+      "id": "-22686_7697",
+      "bbox": [-13611676.426529963, 4618123.5734700365, -13610922.860944526, 4618877.139055472],
+      "size": 986,
+      "resolution": 0.7642652996303974,
+      "groundPixelM": 0.6,
+      "sha256": "3cc6d2834d6de9730a6a92a66aa7440c4fd4eea14c7b50578e0ad39ddce212f3",
+      "bytes": 2759867,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cherry-pie/tile--22686_7697-3cc6d2834d6d.tif"
+    },
+    {
+      "id": "-22687_7697",
+      "bbox": [-13612276.426529963, 4618123.5734700365, -13611522.860944526, 4618877.139055472],
+      "size": 986,
+      "resolution": 0.7642652996303974,
+      "groundPixelM": 0.6,
+      "sha256": "0124bcd412d3f7092f2404afe8ceba85624f3ea34ac661581e6906dec344fbd0",
+      "bytes": 2578032,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cherry-pie/tile--22687_7697-0124bcd412d3.tif"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "546c9aea5cf81cfa69064c28e0ff1a40ac0f6971223952bd5b0d125eb0e956f0",
+  "records": [
+    {
+      "OBJECTID": 21621,
+      "Name": "m_3712206_se_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 21638,
+      "Name": "m_3712214_ne_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-18"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22687_7602",
+      "bbox": [-13612276.00953996, 4561123.99046004, -13611523.515094358, 4561876.4849056415],
+      "size": 990,
+      "resolution": 0.7600953995972394,
+      "groundPixelM": 0.6,
+      "sha256": "ce1e1403cf55a247b59a1bc80ab89fca9436b4acda2231355b80481445b7c5c5",
+      "bytes": 3018985,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/berkeley-streets-criterium/tile--22687_7602-ce1e1403cf55.tif"
+    }
+  ]
+}

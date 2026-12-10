@@ -28,6 +28,7 @@
     "format:check": "prettier --check .",
     "size": "node scripts/check-size.mjs",
     "balance": "node scripts/balance.mjs",
+    "course": "node scripts/course.mjs",
     "course:draft": "node scripts/course-draft.mjs",
     "course:ring": "node scripts/course-ring.mjs",
     "course:trace": "node scripts/course-trace.mjs",

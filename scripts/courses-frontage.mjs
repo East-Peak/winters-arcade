@@ -25,6 +25,7 @@ try {
   const { makePlane, makeRoute } = await server.ssrLoadModule('/src/courseSheet/geo.ts');
   const { routePoints } = await server.ssrLoadModule('/src/courseSheet/extract.ts');
   for (const id of FRONTAGE_COURSES) {
+    if (process.env.COURSE_SELECTED_ID && process.env.COURSE_SELECTED_ID !== id) continue;
     const dir = `courses-src/${id}`,
       read = (f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
     const character = read('out/sheet.json').character;
