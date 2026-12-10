@@ -1,3 +1,8 @@
+import {
+  COOPERATION_EFFORT,
+  tickCooperationEffort,
+  cooperationPower,
+} from '../sim/cooperationEffort';
 import { newCooperation, stepCooperation } from './cooperation';
 import { leaderFreeTrack } from './leaderFree';
 import { courseRules, startsFinalLap } from './courseRules';
@@ -233,6 +238,7 @@ function moveRider(
   const leaderIndex = onDirt ? null : wake.leaderIndex;
   const held = isHeld(r.penalty);
 
+  const effortTuning = race.cooperation ? COOPERATION_EFFORT : TUNING.effort;
   let effort = r.effort;
   let bottlesTaken = r.bottlesTaken;
   let attacksUsed = r.attacksUsed;
@@ -254,14 +260,14 @@ function moveRider(
     // What the bag holds is the race's (one draw for every rider); a course without wild cards has
     // the plain hand-up.
     const before = effort.matches;
-    effort = openMusette(effort, race.wild.musette);
+    effort = race.cooperation ? gainMatch(effort) : openMusette(effort, race.wild.musette);
     bottlesTaken = [...bottlesTaken, feed.occurrence];
     bottle = { boost: effort.matches > before, occurrence: feed.occurrence };
   }
   if (control.action) {
     const available = contextAction({ effort, held });
     if (available === 'attack' && r.isPlayer) {
-      effort = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
+      effort = attack(effort, effortTuning, ignitionScale(marks, r.s));
       action = 'attack';
     } else if (available === 'attack' && windUp === 0) {
       // An AI rider shows their hand first: out of the saddle for a second, then they go.
@@ -278,7 +284,7 @@ function moveRider(
   if (windUp > 0 && action !== 'windUp') {
     windUp = windUp - dt < 1e-9 ? 0 : windUp - dt;
     if (windUp === 0 && !held) {
-      const launched = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
+      const launched = attack(effort, effortTuning, ignitionScale(marks, r.s));
       if (launched !== effort) action = 'attack';
       effort = launched;
     }
@@ -287,7 +293,7 @@ function moveRider(
   const easing = control.ease === true && !held;
   // Pushing on is a choice too, and only for as long as there is something to push with.
   const pushing = control.push === true && !easing && !held && canPush(effort);
-  effort = tickEffort(effort, dt, {
+  const load = {
     grade,
     draftReduction: reduction,
     easing,
@@ -298,10 +304,24 @@ function moveRider(
       GAME.abilities.spread,
       GAME.abilities.shift,
     ),
-  });
+  };
+  const airLoad =
+    ((GAME.dynamics.drag * Math.max(0, r.v + headwind) ** 2 + GAME.dynamics.rolling) * r.v) /
+    GAME.dynamics.power;
+  effort = race.cooperation
+    ? tickCooperationEffort(
+        effort,
+        dt,
+        load,
+        airLoad,
+        cooperationPower(effort, pushing ? GAME.push.bonus : 0),
+      )
+    : tickEffort(effort, dt, load);
   const penalty = tickPenalty(r.penalty, dt);
 
-  let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
+  let power = race.cooperation
+    ? cooperationPower(effort, pushing ? GAME.push.bonus : 0)
+    : powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
   if (!r.isPlayer && effort.attackTimeLeft > 0 && komAhead(marks, r.s)) {
     // On the climb the bunch's attacks can be a notch softer than the player's (aiAttackShare
     // below 1): an answered attack should tow a rival, not hand them the race. The sprint for
@@ -797,7 +817,7 @@ function advance(
     const rider = riders[taker] as Rider;
     const effort = gainMatch(rider.effort);
     const idle = rider.windUp === 0 && effort.attackTimeLeft <= 0;
-    const windsUp = !rider.isPlayer && idle && !isHeld(rider.penalty);
+    const windsUp = !race.cooperation && !rider.isPlayer && idle && !isHeld(rider.penalty);
     riders[taker] = { ...rider, effort, windUp: windsUp ? GAME.windUpSeconds : rider.windUp };
     events.push({ type: 'pickup', index, rider: taker, occurrence: `${pickup.id}#${lap}` });
     if (windsUp) events.push({ type: 'windUp', rider: taker });

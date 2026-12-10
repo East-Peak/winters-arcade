@@ -16,22 +16,27 @@ export interface WorkIncentives {
   remaining: number;
   reciprocity: number;
   ahead: boolean;
+  /** Shared uncertainty, alongside each rider’s own work/sit die. */
+  confidence?: number;
 }
 /** Shared incentives, not rider personalities. No strength or power changes. */
 export function workProbability(x: WorkIncentives): number {
   const urgency = x.ahead ? 0.18 - x.gap * 0.025 - x.trend * 0.18 : x.gap * 0.045 + x.trend * 0.18;
   const company = x.workers === 0 ? -0.15 : 0.16 - (0.12 * x.workers) / x.size;
-  return clamp(
-    0.35 +
-      urgency +
-      company +
-      0.45 * (x.reciprocity - 0.5) +
-      0.3 * (x.legs - 0.5) +
-      Math.min(x.matches, 2) * 0.025 -
-      (x.allyAhead ? 0.65 : 0) -
-      (x.remaining < 350 ? 0.25 : 0),
-    0.02,
-    0.95,
+  return (
+    (x.confidence ?? 1) *
+    clamp(
+      0.6 +
+        urgency +
+        company +
+        0.45 * (x.reciprocity - 0.5) +
+        0.3 * (x.legs - 0.5) +
+        Math.min(x.matches, 2) * 0.025 -
+        (x.allyAhead ? 0.65 : 0) -
+        (x.remaining < 350 ? 0.25 : 0),
+      0.02,
+      0.95,
+    )
   );
 }
 export interface PullGroup {
@@ -74,7 +79,7 @@ export function newCooperation(seed: number, count: number): Cooperation {
   };
 }
 
-/** Per-step exposure; work/sit is committed for at least three seconds, pulls for four.
+/** Per-step exposure; work/sit is committed for at least three seconds, pulls for eight.
  * Groups inherit the queue with greatest overlap so merging/splitting cannot create duplicate pullers.
  * `probability` is the physical lab's intervention; the game always uses the shared incentives.
  */
@@ -166,6 +171,10 @@ export function stepCooperation(
           remaining: finish - r.s,
           reciprocity,
           ahead: g === 0,
+          // A shared 15-second cue permits collective hesitation in a large group;
+          // independent coins alone make at least one volunteer almost certain.
+          confidence:
+            drawAt(prev.key ^ 0x6d6f6f64, Math.floor(tick / 15), Math.min(...ids)) < 0.3 ? 0 : 1,
         });
         work[r.index] = r.effort.legs > 0.15 && drawAt(prev.key, tick, r.index) < p;
         defect[r.index] =
@@ -177,6 +186,18 @@ export function stepCooperation(
           r.effort.matches > 0 &&
           drawAt(prev.key ^ 0x646566, tick, r.index) < 0.12;
       }
+    // Once accepted, finish the actual pull before rolling work/sit again. Re-rolling
+    // mid-approach every three seconds otherwise strands volunteers behind the front.
+    if (
+      old &&
+      ids.includes(old.puller) &&
+      old.pulled < 8 &&
+      tick - old.since < 16 &&
+      riders[old.puller]!.effort.legs > 0.15
+    ) {
+      work[old.puller] = true;
+      defect[old.puller] = false;
+    }
     let queue = (old?.queue ?? []).filter((i) => ids.includes(i) && work[i]);
     for (const i of ids) if (work[i] && !queue.includes(i)) queue.push(i);
     const stalled = queue.length ? 0 : (old?.stalled ?? 0) + dt;
@@ -199,11 +220,15 @@ export function stepCooperation(
     let pulled =
       (old?.pulled ?? 0) +
       (old && old.puller >= 0 ? (pulls[old.puller] ?? 0) - (prev.pulls[old.puller] ?? 0) : 0);
+    const restedFirst = (candidates: number[]) =>
+      [...candidates].sort((a, b) => lastPull[a]! - lastPull[b]! || riders[b]!.s - riders[a]!.s);
     if (queue[0] !== old?.puller) {
+      queue = restedFirst(queue);
       since = tick;
       pulled = 0;
-    } else if ((pulled >= 4 || tick - since >= 12) && queue.length > 1) {
-      queue = [...queue.slice(1), queue[0]!];
+    } else if ((pulled >= 8 || tick - since >= 16) && queue.length > 1) {
+      const next = restedFirst(queue.slice(1))[0]!;
+      queue = [next, ...queue.filter((i) => i !== next)];
       since = tick;
       pulled = 0;
     }

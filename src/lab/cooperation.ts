@@ -1,3 +1,4 @@
+import type { Race } from '../game/types';
 import { createLeaderObserver } from './leaderRuleStudy';
 import { loadTrack, type CourseId } from '../track';
 import { finishLine } from '../track/course';
@@ -22,6 +23,7 @@ export function cooperationScenario(
   size: number,
   arm: CooperationArm,
   controlled = false,
+  onStep?: (race: Race) => void,
 ) {
   const track = leaderFreeTrack(loadTrack(course), true);
   const finish = finishLine(track.course).at;
@@ -73,6 +75,7 @@ export function cooperationScenario(
       ...next,
       cooperation: stepCooperation(before, next.riders, next.time, finish, probability),
     };
+    onStep?.(race);
     const episode = observer.result().moves[0];
     const wasLive = !episode || episode.end === 'censored' || episode.end === 'finish';
     const rear = Math.min(...race.riders.slice(0, size).map((r) => r.s));

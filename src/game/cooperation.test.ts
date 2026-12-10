@@ -37,14 +37,16 @@ describe('shared cooperation', () => {
     const held = stepCooperation(first, riders, 2, 2000, () => 0);
     expect(held.work).toEqual(first.work);
     const turned = stepCooperation(
-      { ...first, groups: first.groups.map((g) => ({ ...g, pulled: 4 })) },
+      { ...first, groups: first.groups.map((g) => ({ ...g, pulled: 8 })) },
       riders,
-      4,
+      8,
       2000,
       () => 1,
     );
     expect(turned.groups[0]!.puller).not.toBe(first.groups[0]!.puller);
-    expect(stepCooperation(first, riders, 3, 2000, () => 0).work.every((w) => !w)).toBe(true);
+    const committed = stepCooperation(first, riders, 3, 2000, () => 0);
+    expect(committed.work[0]).toBe(true);
+    expect(committed.work.slice(1).every((w) => !w)).toBe(true);
   });
   it('holds an approaching worker until it has actually taken its short pull', () => {
     const first = step();
@@ -173,7 +175,7 @@ it('remembers sitting on even when the rider never volunteers for a queue slot',
   expect(skipped.opportunities[0]).toBeGreaterThan(0);
 });
 
-it('keeps scripted attack accounting when a defection draw lands on the same step', () => {
+it('uses shared defection dice instead of landmark attack scripts', () => {
   const base = createRace(track, undefined, CALM, NO_WILD, { cooperation: true, seed: 1 });
   const field = base.riders.map((r) => ({
     ...r,
@@ -184,5 +186,35 @@ it('keeps scripted attack accounting when a defection draw lands on the same ste
   const race = { ...base, riders: field, cooperation: { ...state, defect: field.map(() => true) } };
   const control = aiControl(1, race, track);
   expect(control.action).toBe(true);
-  expect(control.opportunistic).not.toBe(true);
+  expect(control.opportunistic).toBe(true);
+  const quiet = aiControl(
+    1,
+    { ...race, cooperation: { ...state, defect: field.map(() => false) } },
+    track,
+  );
+  expect(quiet.action).toBe(false);
+});
+
+it('shared uncertainty can make a healthy bunch wait despite a live gap', () => {
+  const split = riders.map((r, i) => ({ ...r, s: r.s + (i === 0 ? 100 : 0) }));
+  let stalls = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    let state = newCooperation(seed, split.length);
+    for (let time = 0; time < 60; time++) {
+      state = stepCooperation(state, split, time, 2000);
+      if (state.groups[1]!.stalled >= 6) stalls++;
+    }
+  }
+  expect(stalls).toBeGreaterThan(0);
+  expect(stalls).toBeLessThan(450);
+});
+
+it('a current pull commitment cannot simultaneously defect', () => {
+  const split = riders.map((r, i) => ({ ...r, s: r.s + (i < 3 ? 100 : 0) }));
+  for (let seed = 0; seed < 60; seed++) {
+    const first = stepCooperation(newCooperation(seed, split.length), split, 0, 1000, () => 1);
+    const held = stepCooperation(first, split, 3, 1000, () => 0);
+    expect(held.work[0]).toBe(true);
+    expect(held.defect[0]).toBe(false);
+  }
 });

@@ -19,12 +19,15 @@ describe('physical cooperation scenarios', () => {
     const wins = (arm: number) => runs.filter((r) => r[arm]!.survived).length;
     expect(wins(0) - wins(1)).toBeGreaterThanOrEqual(3);
   });
-  it('a bunch with nobody willing lets the solo go', () => {
-    const runs = Array.from({ length: 8 }, (_, seed) =>
-      cooperationScenario('slice', seed, 1, 'bunch-refuses', true),
-    );
-    expect(runs.filter((r) => r.survived).length).toBeGreaterThanOrEqual(6);
-  });
+  it.each(['slice', 'winters'] as const)(
+    'a bunch with nobody willing on %s lets the solo go',
+    (course) => {
+      const runs = Array.from({ length: 8 }, (_, seed) =>
+        cooperationScenario(course, seed, 1, 'bunch-refuses', true),
+      );
+      expect(runs.filter((r) => r.survived).length).toBeGreaterThanOrEqual(6);
+    },
+  );
 });
 
 it('carries the option and seed through real lab races without altering defaults', () => {
@@ -78,3 +81,44 @@ it('opens the arranged move at its initial snapshot rather than a later unrelate
     formedAt: 0,
   });
 });
+
+it.each(['slice', 'winters'] as const)(
+  'a stock cooperating three on %s can both stay away and be caught',
+  (course) => {
+    const runs = Array.from({ length: 8 }, (_, i) =>
+      cooperationScenario(course, i + 1, 3, 'committed'),
+    );
+    const wins = runs.filter((r) => r.survived).length;
+    expect(wins).toBeGreaterThan(0);
+    expect(wins).toBeLessThan(8);
+  },
+);
+
+it('allows a sustained chase hesitation during live short-course moves', () => {
+  let stalled = 0;
+  let run = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    run = 0;
+    playRace({
+      course: 'slice',
+      seed,
+      persona: 'attacker',
+      cooperation: true,
+      onStep: (before, after) => {
+        const move = after.move.move;
+        if (!move || after.riders.some((r) => r.finishTime !== null)) {
+          run = 0;
+          return;
+        }
+        const field = after
+          .cooperation!.groups.filter((g) =>
+            g.riders.every((i) => !move.riders.includes(after.riders[i]!.profile.id)),
+          )
+          .sort((a, b) => b.riders.length - a.riders.length)[0];
+        run = field?.queue.length === 0 ? run + after.time - before.time : 0;
+        if (run >= 6) stalled += after.time - before.time;
+      },
+    });
+  }
+  expect(stalled).toBeGreaterThan(0);
+}, 20000);
