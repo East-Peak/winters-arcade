@@ -4,6 +4,7 @@
 // All the logic is in src/courseSheet (pure, tested). This file only does file and network IO.
 // Every successful response is cached under courses-src/<id>/cache/sheet/, so --offline rebuilds from the
 // cache alone and gives the same bytes. Only coordinates and dates are ever sent out.
+import { recordGeneratedStage } from './course-manifest.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -278,6 +279,8 @@ try {
     const result = sheetResult(sheet, flag('--strict'));
     for (const line of result.lines) console.log(line);
     process.exitCode = result.exitCode;
+    if (!onlyMissing && sheetResult(sheet, true).exitCode === 0 && localDir)
+      await recordGeneratedStage(id, 'sheet', { '@map': localDir, '@built': builtDir });
   }
 } finally {
   await server.close();

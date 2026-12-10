@@ -9,6 +9,7 @@ import { PropBuilder } from './props/propKit';
 import { PROP_LIBRARY } from './props/index';
 import { plantSmooth, SMOOTH_PROPS } from './props/smoothProps';
 import { frontageBuilding, parkFacility } from './props/residential';
+import { spectator, type SpectatorPose } from './props/spectators';
 import { PERSON_SCALE } from './personBody';
 
 it.each(FRONTAGE_COURSES)(
@@ -37,8 +38,10 @@ it.each(FRONTAGE_COURSES)(
           if (v.facility) parkFacility(b, v.width, v.depth, v.facility === 'parkPond');
           else
             frontageBuilding(b, v.width, v.depth, v.height, v.home, false, v.frontage, p.variant);
-        } else if (p.prop in SMOOTH_PROPS) plantSmooth(b, p, plan.placements);
-        else PROP_LIBRARY.find((v) => v.id === p.prop)!.build(b);
+        } else if (p.prop.startsWith('spectator:'))
+          spectator(b, p.prop.slice(10) as SpectatorPose, p.variant ?? 0, p.lowDetail);
+        else if (p.prop in SMOOTH_PROPS) plantSmooth(b, p, plan.placements);
+        else PROP_LIBRARY.find((v) => v.id === p.prop)!.build(b, p.variant);
       });
       const g = b.build(),
         n = (g.index?.count ?? g.getAttribute('position').count) / 3;
@@ -86,7 +89,7 @@ it.each(FRONTAGE_COURSES)(
       g.dispose();
     }
     // Reserve at least 75k triangles and 255 calls for road, terrain, riders and race fixtures.
-    expect(near).toBeLessThan(125000);
+    expect(near).toBeLessThan(id === 'cats-hill-classic' ? 60000 : 125000);
     expect(far).toBeLessThan(125000);
     expect(batches.size).toBeLessThan(90);
     console.log(id, {

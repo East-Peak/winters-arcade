@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "course": "regalado",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/regalado/course.json": "f0b2d0b048cf4e6b86a285f88513bf902d6376d1e57952608be0469304a78140",
+        "courses-src/regalado/route.gpx": "f04c5657cf8efba2e0be97c4be956906c480c89148e2e2d30266127d69fc6a0c",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/regalado/out/draft.json": "1561c2a367a21019f7c54b7f90a648747bf927783f180feed551074fce4b670f",
+        "courses-src/regalado/out/game.json": "e048563c5bee413335237d8d70788f2a4492054b3ecc391b64e0a9c6cdcc72e2",
+        "courses-src/regalado/out/report.md": "9242eb8e2f0b55e11297e454b7898a4c2c1cf26d1abaf5486ff979c962de8a6b",
+        "courses-src/regalado/out/review.html": "a1c7311614601198137453ef99bf567779dad7be1a50cd05c64c279f76c71658",
+        "courses-src/regalado/out/ring.json": "95c977ec290a19bbc9f035e81bf19048c47e90d560984e9f16f714ca43821504",
+        "courses-src/regalado/out/road.json": "21bf4fc68fe95fb2304ab60d61c35d7fdcefa40ab679340f7288b486a8233176"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/regalado/course.json": "f0b2d0b048cf4e6b86a285f88513bf902d6376d1e57952608be0469304a78140",
+        "courses-src/regalado/out/game.json": "e048563c5bee413335237d8d70788f2a4492054b3ecc391b64e0a9c6cdcc72e2",
+        "courses-src/regalado/out/sheet.json": "e3caf7f0d59ba7cd1e17bb416bf7b4d16e40314ce5db2f318b66fc8e1489758b",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/regalado/out/look.json": "0c379c864ad9d2944c35b30d351c0194c9eef7db1c445fe15ee2549ebec12ec5"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/regalado.osm": "cffa0645cdb7b8f2e6241ad237f98ae316573ca52eab3d856ad0426919c88602",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/regalado.osm": "9c7c9271e745751b6c6eb72939b392b472ca51e237875ee62fc95df203ad87d2",
+        "courses-src/regalado/cache/sheet/mrlc-0170dbeb266f4a2c.json": "360d7629c72151b899cea10de0f2e1109e3166e85449c576f5c9fe298cc3df0b",
+        "courses-src/regalado/cache/sheet/mrlc-0d95c2403fa37079.json": "baf2dadc66333636bc06f34fa46cb79bb389289e2fd1175ebc49c2a018b0744b",
+        "courses-src/regalado/cache/sheet/mrlc-229326bdbfe49c8e.json": "4852fe802d287950dfe9aedb25665e3166c89af48a30acd9c242662aeee79258",
+        "courses-src/regalado/cache/sheet/mrlc-25cb8b9bf3c96b39.json": "518dfa82b061a4cbc9bc7379c7eb0b636a6fb152044caf7c631d45f33bc5aaf8",
+        "courses-src/regalado/cache/sheet/mrlc-2e7b11907d7af2c1.json": "8c2b8dfd067b8e3bc5bc215778e0872b25cfba6aa946ca5276ef5092d29a8612",
+        "courses-src/regalado/cache/sheet/mrlc-2f7e77619c53c1bf.json": "d2106ed88b642a3b4329056a15add01eb64632a567ed85c7ce9aeda292ba14dd",
+        "courses-src/regalado/cache/sheet/mrlc-31a355d5fb5ce028.json": "bbfaab76e67f5a07b69bb47cf20f8fb22bc89c00df858b82898a14f2ccf4a8c1",
+        "courses-src/regalado/cache/sheet/mrlc-366220eff989dea0.json": "b0ef48905b5d2f869a1abc4211ad31afc6598fe88e2315987b35118b9df733b0",
+        "courses-src/regalado/cache/sheet/mrlc-37206700896e2137.json": "36008de8a689f44e138aff8e6db2b0dfc8c3576a5aa2a3d4c35d8b1669fbe580",
+        "courses-src/regalado/cache/sheet/mrlc-46e7c7bebd52c6a1.json": "d4cfa8f4e2b3bfae2a655e73f02d72a6f7739c4cafd13699b4f67bee2f0cf50e",
+        "courses-src/regalado/cache/sheet/mrlc-474d1a8345b31abd.json": "4e53437750c5b67e39cb33a891285935e6f871cead9d53f0a6a60b396c0d16a1",
+        "courses-src/regalado/cache/sheet/mrlc-596e5c9e8913b477.json": "6c2217d611545ce8d14f8ca4a0a4c7596edfdcf2a0f1af2008542ec9777df5f8",
+        "courses-src/regalado/cache/sheet/mrlc-5a47ead74c4dec18.json": "525fb48dd3b144255ab70be8858807019fab1e55afe8dbc7d5fc22afb5e549c5",
+        "courses-src/regalado/cache/sheet/mrlc-7b6b31ffa875af96.json": "ac5a8a860c6a80919cde758dc330fb60c5e78621fe2ac390442103db27f176dd",
+        "courses-src/regalado/cache/sheet/mrlc-944457ef24352258.json": "3e50d6280165ee45c1bd2a7105b67382529fe35b30bd70b5deaca81e520e27c9",
+        "courses-src/regalado/cache/sheet/mrlc-9e8538b8cd94c97c.json": "6754ca4225101bacb7190b36d54715087d064e13746d9ee571710cd2659aaffe",
+        "courses-src/regalado/cache/sheet/mrlc-a0f04df903671707.json": "876802ca6ba3b001a645ee10c380268c48d946a236898cc8ebc160a45f5a564d",
+        "courses-src/regalado/cache/sheet/mrlc-af97f0aaae2aed86.json": "f6f280c36dcfb4306f7b12cfc191f76eff4620d84528ef4c6a31c36d208e4852",
+        "courses-src/regalado/cache/sheet/mrlc-bdaf71ed4135e679.json": "1ef89dbf7a4ea575d9307fd41a636371a81fd02e7a911a4f1c1e24dd99d838e6",
+        "courses-src/regalado/cache/sheet/mrlc-c38bba40a62ac2da.json": "1af69d747ef4f6fe6c5de84d31185e7c30e15c0fa25f8700d4dff23212f7ad53",
+        "courses-src/regalado/cache/sheet/mrlc-c947a08cfa5d037d.json": "df321e8a9e972cf93112762dbe35598166fb90a74e24f13e319ffc5130fa753f",
+        "courses-src/regalado/cache/sheet/mrlc-cf66f6ea866293a8.json": "e11052b8c58581915216d598eddfcd64f42a640c77950909780e473593cbba92",
+        "courses-src/regalado/cache/sheet/mrlc-d4ab323bf1f8d933.json": "fe41e7278f255d66a331562a5b6725d898b8e2c78d76e94e1191f6d8b993e593",
+        "courses-src/regalado/cache/sheet/mrlc-dffebe08aa8f1fe7.json": "9ed827fcf5eeffb210ebf61a9c358a6a6a3150ca2c4942ad81d2aa6f26badea4",
+        "courses-src/regalado/cache/sheet/mrlc-e1115d26458756d3.json": "a44bcf52914725fbad4b7dd19596f0baab47e87ca7dbd9be33d3aeab9ba36ddd",
+        "courses-src/regalado/cache/sheet/mrlc-e1e824a0e76eaee6.json": "5ef77bc023010c12a02819fd50991d97d78c29c9d828475459b3b5d733f4a46b",
+        "courses-src/regalado/cache/sheet/mrlc-e87259fb3d92b22c.json": "1ac3ce87fe73e3b51efe2334746156db1a1fb211e710d29dbf89a137a05f218a",
+        "courses-src/regalado/cache/sheet/mrlc-ec50df0e7795506e.json": "fcdc55a311d3d19714a96dc1169b36e946fa016d3393136ce67517b0c47392d1",
+        "courses-src/regalado/cache/sheet/overpass-cd233eefd998975a.json": "db86d06eef0209bdf3c71d9410b332bc3862a3b2a4603ff3083f1045f366c341",
+        "courses-src/regalado/cache/sheet/overpass-ffc1884190c987b4.json": "818065f0b5c1892a32f219fc08302cae029641dbddc4dd34ce3e8a0b5dd1e9e0",
+        "courses-src/regalado/cache/sheet/weather-00434f606f74f16e.json": "7f35b4656649771c1a8144e72077f8bdecbede9da56fcf004bf749bc2fa3a44d",
+        "courses-src/regalado/cache/sheet/weather-478fce4c2b3c4418.json": "d1a089e35822a4df86aff69710268b6d96dfe5e0c4738ee17358d8199f606737",
+        "courses-src/regalado/cache/sheet/weather-49b25e08172b8b2d.json": "de89506d02c82afd9ad64b17baa325da65b67790b9979dd2bb5b4c18f864df74",
+        "courses-src/regalado/cache/sheet/weather-5d8fdb049116d7f6.json": "06f49e971fee4da48e8ad44b7c751e6053be6589acae25c4206eeb0c3f54329a",
+        "courses-src/regalado/cache/sheet/weather-6aac0a5f9785764e.json": "27bece596a690fb627b78a3e5f14048380e6d3e90f9cb96e76921adc386262ab",
+        "courses-src/regalado/cache/sheet/weather-974d84d57b724d11.json": "1551119c681e649af9ea047d0cb768a2465e9d06736a8bc0727a708ba9290cf9",
+        "courses-src/regalado/cache/sheet/weather-a54950cdc112b24b.json": "4b90a694aa8aafed4e38f96a8b83684335de73245d343e8e6105283239d64cc4",
+        "courses-src/regalado/cache/sheet/weather-c395fd37debc43fe.json": "5f2844321becaf862c2bbafa7edfbdbd11fe814069dc8c17e4a0e9fe33c7739b",
+        "courses-src/regalado/cache/sheet/weather-df41b22096c41fd3.json": "1ad90de957a8340e36adc8b2a923522e4328aa862c29a4e8aa8cad54b737a5e7",
+        "courses-src/regalado/cache/sheet/weather-f88c9f5f843a47dd.json": "622f490390e255a3d7f4de0fc9d07d6d6a9e157ac03a922f69c481bb65f9612b",
+        "courses-src/regalado/course.json": "f0b2d0b048cf4e6b86a285f88513bf902d6376d1e57952608be0469304a78140",
+        "courses-src/regalado/route.gpx": "f04c5657cf8efba2e0be97c4be956906c480c89148e2e2d30266127d69fc6a0c",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/regalado/out/sheet.html": "f018e3b28dfe49f3c685f9741a8d0478504eb1c194ac40f80ac81e4fec01b348",
+        "courses-src/regalado/out/sheet.json": "e3caf7f0d59ba7cd1e17bb416bf7b4d16e40314ce5db2f318b66fc8e1489758b"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

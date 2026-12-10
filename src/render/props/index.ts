@@ -1,3 +1,4 @@
+import { dressingProps } from './courseDressing';
 import { residentialProps } from './residential';
 import { officialProps } from './officials';
 import { animalProps } from './animals';
@@ -23,6 +24,7 @@ export { PropBuilder } from './propKit';
 /** Every prop in the library, for the contact sheet and for placement passes. */
 export const PROP_LIBRARY: readonly PropSpec[] = [
   ...residentialProps,
+  ...dressingProps,
   ...fenceProps,
   ...poleProps,
   ...signProps,

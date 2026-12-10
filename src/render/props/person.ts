@@ -104,6 +104,7 @@ export function bottle(b: PropBuilder, base: Vec3, color: number): void {
 export interface PersonOptions {
   /** Preserve the original cast when contact fitting adjusts a placement. */
   readonly seed?: number;
+  readonly lowDetail?: boolean;
   /** A bottle in the near hand, as an index of BOTTLE_COLORS (the `offering` pose; one is given if absent). */
   readonly bottle?: number;
   /** What the person does as a rider comes up: cheer (arms up and bounce) or reach (the offering arm out). */
@@ -135,11 +136,13 @@ export function person(
   b.tag = 'people';
   b.placeFigure(
     () =>
-      options.reacts === 'cheer'
-        ? cheering(pose, shirt, bottle, top, physique, own)
-        : options.reacts === 'reach'
-          ? reaching(shirt, bottle, top, physique)
-          : personFigure(pose, shirt, bottle, top, false, physique, own).geometry,
+      options.lowDetail
+        ? personFigure(pose, shirt, bottle, top, true, physique, own).geometry
+        : options.reacts === 'cheer'
+          ? cheering(pose, shirt, bottle, top, physique, own)
+          : options.reacts === 'reach'
+            ? reaching(shirt, bottle, top, physique)
+            : personFigure(pose, shirt, bottle, top, false, physique, own).geometry,
     PERSON_SCALE * height,
     () => personFigure(pose, shirt, bottle, top, true, physique, own).geometry,
   );

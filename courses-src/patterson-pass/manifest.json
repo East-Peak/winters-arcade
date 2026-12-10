@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "course": "patterson-pass",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/patterson-pass/course.json": "0c90e1e0a2ffec0e555b63023502e7518926a30cbbc0bd370ce3fc81000268fd",
+        "courses-src/patterson-pass/route.gpx": "03ac4bfecc81769ef730f9734e5f340fa5423c7fa52c27aae0f2d64e1ebd8b5d",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/patterson-pass/out/draft.json": "e5b6f981a0ce60e1d2473bf4ae3b717478beef697474e0c43003300db12d0a22",
+        "courses-src/patterson-pass/out/game.json": "03fd08e5c3f882a93d8243148f1b3db16c80f1bff167357662a92b4dc8bb1d45",
+        "courses-src/patterson-pass/out/report.md": "1070a635021221aa6ab5f43f2f9bbb7579474b7943389b3e2e7b72467d8c35c8",
+        "courses-src/patterson-pass/out/review.html": "e3844609e33f582f87a6e518d92dbe94edd77bc4fc11c0cb4052c63822910bc9",
+        "courses-src/patterson-pass/out/ring.json": "e525a70ebb88c983341581fcd5bd53f361de0e0afc2eee137df2662f2383d5fd",
+        "courses-src/patterson-pass/out/road.json": "005ad96c866b3563696b5e963d763f2dc825550cf437d2aa369ee63d92144132"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/patterson-pass/course.json": "0c90e1e0a2ffec0e555b63023502e7518926a30cbbc0bd370ce3fc81000268fd",
+        "courses-src/patterson-pass/out/game.json": "03fd08e5c3f882a93d8243148f1b3db16c80f1bff167357662a92b4dc8bb1d45",
+        "courses-src/patterson-pass/out/sheet.json": "248d5b7b27bdcb6578fe1b453a755eaee74882ef60d853c1c5b7c5bbeace5a08",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/patterson-pass/out/look.json": "fc1e07647247c4cfae871642a1db86cfbb7fba33a917a6d1a06df1e4287f089c"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/patterson-pass.osm": "29d778536bbcf4fd9dc9e844b268077b59e1a8450ff8e4bdc6e0a9fb7f56990e",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/patterson-pass.osm": "89b90686c7b5de6148df25feeabc10f5d5cee76a4d7861e51f187a313db84ca2",
+        "courses-src/patterson-pass/cache/sheet/mrlc-0723636fe90405e5.json": "4b7de9c1dc295133b2edd9ec379d603ce4c64f0a6d11b2093778c54ca6224cf8",
+        "courses-src/patterson-pass/cache/sheet/mrlc-0f1575ee190cc9da.json": "c6df0e1f6f39fd32eecc5f3bc4fc9b48b53b281ed2ef898fd4d1d5807bff77b4",
+        "courses-src/patterson-pass/cache/sheet/mrlc-1225dfc9789232de.json": "4ee389d4e72e75205ba05b5f8ba8c7e05ec90c9b7c0f0edef7115c1e514d0ec9",
+        "courses-src/patterson-pass/cache/sheet/mrlc-12e80e419d92c59c.json": "19c6f399aa11e4e462530744e449d4bb2fb444290c1566aa08c809b250f5717a",
+        "courses-src/patterson-pass/cache/sheet/mrlc-1a5997b9d5290700.json": "5ef023f1421a38c220342aeccdaffcefd0f054b37c2dc283b495c831ff4873f7",
+        "courses-src/patterson-pass/cache/sheet/mrlc-205b00d0a0711a66.json": "ce28e8137b27c2f725b76bf7d73bae2f3e8d58f4f3b01ef9757e64694f2f1d60",
+        "courses-src/patterson-pass/cache/sheet/mrlc-297be7cf1ebb88f7.json": "c61561603ef9bcf32c9839ce7efced437b467755e624bfe7e5da035eb0bc3d55",
+        "courses-src/patterson-pass/cache/sheet/mrlc-2a1778264b017d6d.json": "08f5e0bda45108cb16faaa267476fb029910787e51274c15f9a0a6892d76f9aa",
+        "courses-src/patterson-pass/cache/sheet/mrlc-36cea55634da0fc8.json": "a32c9fb1032532d68c5d65a6a679ca46052fd3dd5144ea74d330b7bfd700ab8d",
+        "courses-src/patterson-pass/cache/sheet/mrlc-3864fbaa8dec91e1.json": "52b66357406d557779aef7acfaef610195e757133cfd1e6cd8f64e99787442d4",
+        "courses-src/patterson-pass/cache/sheet/mrlc-41ad1d33253b281b.json": "873db1f1391f5ba55af52bdc32b5ad415ae19a51edbd351498b5018a1700a591",
+        "courses-src/patterson-pass/cache/sheet/mrlc-457afc7bd83ae52e.json": "d36bd2e042deb91cbcc2d9e648cb0dd79b5797dce26c7c8f06ff77f7b8c7fdce",
+        "courses-src/patterson-pass/cache/sheet/mrlc-4593197dd4e0f24a.json": "8e455790b8b1a79284b98c4cb94d80191601d990b18f619e0ecaae1c4db6ab28",
+        "courses-src/patterson-pass/cache/sheet/mrlc-49e4d512804a5c49.json": "451c7b3ecaeee91506ce2d03b641db4c3b50a897fd9898a5cc7047e8eda3a317",
+        "courses-src/patterson-pass/cache/sheet/mrlc-4af2487a7c653432.json": "cb4846e4d7c7a1b30cfb2be32d9c9a9cdc130a4bbf382129bb4136109ef7f1de",
+        "courses-src/patterson-pass/cache/sheet/mrlc-534c4d1356790dfe.json": "ea28affd1455a1b5e95ee747e41cc33d2085b58e089885a8a9009e2ad1765543",
+        "courses-src/patterson-pass/cache/sheet/mrlc-5bd17fbb20b03239.json": "07bc33340d5f1281af69382ddafe0e0b3405d4e94bd6ae4fbf83a2e486b7e1ca",
+        "courses-src/patterson-pass/cache/sheet/mrlc-66543a1ce57b119d.json": "e741a65ccfc7d3fff03e7f57bf54024440610d448e710e2102dd777166de1218",
+        "courses-src/patterson-pass/cache/sheet/mrlc-6c6cc52d9c6a9410.json": "3b105ea1cd63022ee26e1e556ecdfa2fe6921e2bb1a6f4818599c9a4abc90a6f",
+        "courses-src/patterson-pass/cache/sheet/mrlc-747090836577fe23.json": "e2cedf5e60bbed3a2d1c84dd3441d170b0b867385d44d6117f80d9edb1cf75d5",
+        "courses-src/patterson-pass/cache/sheet/mrlc-7beacf78b4863eb3.json": "e2d36820f7e2ccd61c714fdd6a1be7e47ddb3dbedbacc2e2b4185132bea16827",
+        "courses-src/patterson-pass/cache/sheet/mrlc-7f38f4b246bf040e.json": "24a86ab390f743235a895a17fae26e99bed8592293d34d51beca8702b92bb27c",
+        "courses-src/patterson-pass/cache/sheet/mrlc-90e66225e4109cd8.json": "12ce56b6561001fdc4b0b8721cb92c5d52bf0dad6b89edb1d1751facda4f1667",
+        "courses-src/patterson-pass/cache/sheet/mrlc-92a90c1ba9c27a0a.json": "3f5940b725b2f5286e9779df33ee41e5f2b2f957e46ce25a17f3252487bd35bf",
+        "courses-src/patterson-pass/cache/sheet/mrlc-978a5b5230ff56cf.json": "e7c053181ec1274145e49896deff36886582ef4eab84c4da755977a8e8d774f5",
+        "courses-src/patterson-pass/cache/sheet/mrlc-9c495d3d6ec1fbdd.json": "76757d6e557e021b651be9e7cd94b248610853de975127f4190368894f8945ab",
+        "courses-src/patterson-pass/cache/sheet/mrlc-a180e0fffe9bd1b5.json": "5688fdbb1a310fc6744debe94e4a973dbe205af02d99e2661ec2a742fa5bea53",
+        "courses-src/patterson-pass/cache/sheet/mrlc-a28ec7be029f9414.json": "f70f26cd36eabda8d3e42cf3e32b09f085df3c6cbbe8644b36eaa436cbcf4767",
+        "courses-src/patterson-pass/cache/sheet/mrlc-a631a983bbf6182d.json": "5af70c6d5425069a2229f12785db6ec9a4893deb6d2db31990effd978be29d0b",
+        "courses-src/patterson-pass/cache/sheet/mrlc-a9ea63df5339caee.json": "d848f4a476bc826a2a55ae1d44c21f98aba611daa48896baa7c90b75527e01fd",
+        "courses-src/patterson-pass/cache/sheet/mrlc-ad84c786d2524f05.json": "3684bc9648b4c1ab2b6ee650010175359ac19c6044de979e2eba0be13f60ab4a",
+        "courses-src/patterson-pass/cache/sheet/mrlc-aec8b3aa7d02237c.json": "007c74ae72c92b803e61a28b0878fae39f0d936fa707e7c217f48afe545e712a",
+        "courses-src/patterson-pass/cache/sheet/mrlc-b690afc6874e016f.json": "677f4c0adc21adfbee0f4b49e6eb4156a9932f1d16d654ef8a09e6258cceb31d",
+        "courses-src/patterson-pass/cache/sheet/mrlc-b7e0b643f4ac8544.json": "f3e5f0800b75af3c9b960b67669cd9a9f3867ccd2964c29e722dbee63074c6eb",
+        "courses-src/patterson-pass/cache/sheet/mrlc-bbd8d4b3a49e283c.json": "01cbe8a96a0d2e72a431f75b1eab4c19cb97446d526a117de35474e33bed216a",
+        "courses-src/patterson-pass/cache/sheet/mrlc-c487c9743596e08f.json": "3a7cb314df5343598ec5f23234118f9ba0a5c214cc8cbf3c30d1daa3d18833b8",
+        "courses-src/patterson-pass/cache/sheet/mrlc-d0c565fdc3e12c3f.json": "2ff19fe0e4f792701201d1334ecc9ab7156779e2e5033dc051b743e8590b1fc7",
+        "courses-src/patterson-pass/cache/sheet/mrlc-df03c3340ab6b4f2.json": "9b36d6934bd56bd45a6b89c1541e519564dcbd54cdcca2a6c807d6104f62e407",
+        "courses-src/patterson-pass/cache/sheet/mrlc-f491ee9e365298f6.json": "f396d8ad00a85bcea5026ab7c1e6abbc462cf43a8c2754d1a80a6881a03adb66",
+        "courses-src/patterson-pass/cache/sheet/mrlc-fa5907400672e3fd.json": "cd5debada9039965a285e703be83f2ce1419cc0c286e782047fb76e80542f1ee",
+        "courses-src/patterson-pass/cache/sheet/weather-0e713a0088f2a7ec.json": "0485877e772cee017bd2306c1e4703f0bdb94486d78d8c9de601bdc6d07455d9",
+        "courses-src/patterson-pass/cache/sheet/weather-16358d70269709d1.json": "d2837c62fa7b66e91795a112932ef77434222ed1cda486f99a641330ea270c99",
+        "courses-src/patterson-pass/cache/sheet/weather-1bc5bd997c83914f.json": "68a58f6717d11384bad655f085cc56b76350740e7dd8cb50f5a5a27996c11998",
+        "courses-src/patterson-pass/cache/sheet/weather-4043ee67725cc4e4.json": "6c473ae0a0b5df93048a0d87c10a7349a103a42382e4174a717a14735ebb3b0f",
+        "courses-src/patterson-pass/cache/sheet/weather-67ce4ea17bf9277d.json": "ad880c137e21fa78de358b0121f66dec2b7ceccca5b0fa7a4fc9d41d6d9874ac",
+        "courses-src/patterson-pass/cache/sheet/weather-7631d442b6c1ec27.json": "83f4e1627d4039d4312fadc31b2136f9b9c4b06fb1d377b6aadf901a91f7f9c4",
+        "courses-src/patterson-pass/cache/sheet/weather-9e5e123753abbdca.json": "18ba152ef4f876ccf83aa44be41933e8300215dd349deb6de8df20fd4c8a7f2b",
+        "courses-src/patterson-pass/cache/sheet/weather-b3801bdd3672bced.json": "3405b61088c21c93509ec4ac1ce3af786d6558157ffd793ec629e4ec0e142ec6",
+        "courses-src/patterson-pass/cache/sheet/weather-db1d5aa2748d7b6d.json": "2a98867e4ca946e619ebe06e4da9cdb3a1b7dae15776922684e015d63c147e4a",
+        "courses-src/patterson-pass/cache/sheet/weather-f6406fcdbf25f099.json": "6ab49e20e15d6ed3ec92fc7a51e500abd12950b97dbc7435ab82653f9279a21c",
+        "courses-src/patterson-pass/course.json": "0c90e1e0a2ffec0e555b63023502e7518926a30cbbc0bd370ce3fc81000268fd",
+        "courses-src/patterson-pass/route.gpx": "03ac4bfecc81769ef730f9734e5f340fa5423c7fa52c27aae0f2d64e1ebd8b5d",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/patterson-pass/out/sheet.html": "4c469a5350176fa790eecdb5872235ff7a388ed30e2d295ed69ddcda7b04ae42",
+        "courses-src/patterson-pass/out/sheet.json": "248d5b7b27bdcb6578fe1b453a755eaee74882ef60d853c1c5b7c5bbeace5a08"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

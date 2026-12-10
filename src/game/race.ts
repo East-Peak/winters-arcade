@@ -415,7 +415,11 @@ function moveRider(
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
-  let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -shoulder, shoulder);
+  const boundary =
+    courseRules(track.course).kind === 'criterium'
+      ? Math.max(0, track.roadWidth / 2 - GAME.bump.width / 2)
+      : shoulder;
+  let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -boundary, boundary);
   // Hay bales are solid: hit the row and you thump to a crawl and bounce back.
   const bales = GAME.bales;
   let row: Occurrence<'bales'> | undefined;
@@ -674,6 +678,16 @@ function advance(
     race.formation?.slots.map((s) => s.index),
   );
   impeded ||= riders[0]!.s < freePlayer.s - 1e-8;
+  // Contact resolution can restore a prior lane (including a displaced probe/loaded rider).
+  // Closed street circuits end at the curb; only open road races have rideable shoulders.
+  if (courseRules(course).kind === 'criterium') {
+    const edge = Math.max(0, track.roadWidth / 2 - GAME.bump.width / 2);
+    for (let i = 0; i < riders.length; i++) {
+      const r = riders[i]!;
+      if (Math.abs(r.d) > edge || r.offRoad)
+        riders[i] = { ...r, d: clamp(r.d, -edge, edge), offRoad: false };
+    }
+  }
 
   let { komsTaken, primesWon } = race;
   let phase: Race['phase'] = race.phase;

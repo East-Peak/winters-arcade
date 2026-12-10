@@ -567,7 +567,7 @@ function toonGradient(): DataTexture {
  * Life is Lambert, smooth. Above style 0 the figure is lit in two tones (a toon step): forms read
  * as bold blocks, the lit side the kit color and the shadow side the same hue about 35% darker.
  */
-const materials = new Map<string, MeshLambertMaterial | MeshToonMaterial>();
+let materials = new Map<string, MeshLambertMaterial | MeshToonMaterial>();
 
 /** One material per kind (Lambert or toon, one or two sided), shared by every mesh that asks. */
 export const material = (style = 0, double = false): MeshLambertMaterial | MeshToonMaterial => {
@@ -584,7 +584,24 @@ export const material = (style = 0, double = false): MeshLambertMaterial | MeshT
   return m;
 };
 
-const geometries = new Map<string, BufferGeometry>();
+let geometries = new Map<string, BufferGeometry>();
+
+/** Synchronous private cache scope for short-lived previews and replaceable player models.
+ * Ordinary race riders keep sharing their original caches. Never await inside `build`.
+ */
+export function isolatedRiderResources<T>(build: () => T): T {
+  const previous = { materials, geometries, gradient, blurGeometries, blurShared };
+  materials = new Map();
+  geometries = new Map();
+  gradient = null;
+  blurGeometries = new Map();
+  blurShared = null;
+  try {
+    return build();
+  } finally {
+    ({ materials, geometries, gradient, blurGeometries, blurShared } = previous);
+  }
+}
 
 /** Geometry built once per `key` and shared by every rider that asks (parts that do not wear a kit). */
 export function shared(key: string, make: () => Lump): BufferGeometry {
@@ -658,7 +675,7 @@ function discRings(x: number, bands: readonly (readonly [number, number])[], pol
 }
 
 let blurShared: MeshBasicMaterial | null = null;
-const blurGeometries = new Map<number, CircleGeometry>();
+let blurGeometries = new Map<number, CircleGeometry>();
 
 /** The faint dark disc that stands in for spokes at a distance: one material, one disc per size. */
 function blurMaterial(): MeshBasicMaterial {

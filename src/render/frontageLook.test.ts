@@ -1,3 +1,4 @@
+import { dressingFor } from './courseDressing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { makePlane, makeRoute } from '../courseSheet/geo';
@@ -69,7 +70,13 @@ it.each(ids)(
     const data = read(id, 'frontage');
     const plan = planFrontage(track, data, 'city-streets', game.corners);
     expect(plan).toEqual(planFrontage(track, data, 'city-streets', game.corners));
-    expect(plan.placements.some((p) => p.prop === 'residentialHouse')).toBe(true);
+    expect(
+      plan.placements.some((p) =>
+        id === 'cats-hill-classic'
+          ? dressingFor(id)!.stretches.some((s) => s.houses.some((h) => h === p.prop))
+          : p.prop === 'residentialHouse',
+      ),
+    ).toBe(true);
     expect(plan.placements.some((p) => p.prop === 'parkLawn')).toBe(true);
     for (const [i, p] of plan.occupied.entries()) {
       if (p.prop !== 'archPost') expect(roadClear(track, p), `${id} ${p.prop}`).toBe(true);
@@ -87,8 +94,8 @@ it.each(ids)(
         triangles += b.triangleCount;
       }
     }
-    expect(triangles).toBeLessThan(85000);
     console.log(id, counts, { triangles });
+    expect(triangles).toBeLessThan(85000);
   },
 );
 it('loads the four-course evidence through the application boundary', async () => {
@@ -108,9 +115,7 @@ it.each(ids)(
     const plan = planFrontage(track, read(id, 'frontage'), 'city-streets', game.corners);
     expect(plan.placements.filter((p) => p.prop === 'curbCar')).toHaveLength(0);
     if (id === 'cats-hill-classic')
-      expect(plan.placements.filter((p) => p.prop === 'residentialYard').length).toBeGreaterThan(
-        75,
-      );
+      expect(plan.placements.filter((p) => p.prop === 'dressingPicket').length).toBeGreaterThan(75);
   },
 );
 it('includes crossing walls whose vertices all lie outside the 40 m corridor', () => {
@@ -195,8 +200,12 @@ it('carries measured lawn and unknown fallback into terrain and the complete wor
     expect(field.groundAt?.(p.x, p.z)).toBe('springGrass');
     const world = planWorld(track, field, 4.5);
     expect(
-      world.roadside.placements.filter((p) => p.prop === 'residentialHouse').length,
-    ).toBeGreaterThan(20);
+      world.roadside.placements.filter((p) =>
+        id === 'cats-hill-classic'
+          ? dressingFor(id)!.stretches.some((s) => s.houses.some((h) => h === p.prop))
+          : p.prop === 'residentialHouse',
+      ).length,
+    ).toBeGreaterThan(id === 'cats-hill-classic' ? 100 : 20);
     console.log('world', id, world.roadside.placements.length, world.treeLists.flat().length);
   }
 });
@@ -248,10 +257,10 @@ it('does not infer lawn outside the measured 40 m corridor', async () => {
   expect(field.groundAt!(field.bounds.minX, field.bounds.minZ)).toBeUndefined();
 });
 
-it('varies procedural homes deterministically inside the assumed 6–9 m setbacks', () => {
+it('varies undressed procedural homes deterministically inside the assumed 6–9 m setbacks', () => {
   const id = ids[0]!,
     game = read(id, 'game');
-  const track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
+  const track = buildCompiledCourse('undressed-reference-fixture', game, read(id, 'road')).build(1);
   const plan = planFrontage(track, read(id, 'frontage'), 'city-streets', game.corners);
   const homes = plan.buildings.filter((p) => p.building?.home);
   expect(homes.length).toBeGreaterThan(50);

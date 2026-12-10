@@ -11,7 +11,7 @@ export interface PropSpec {
   budget: number;
   /** Real-world extents in meters: x across, y up, z along the facing. */
   size: Vec3;
-  build: (b: PropBuilder) => void;
+  build: (b: PropBuilder, variant?: number) => void;
 }
 
 export function buildProp(spec: PropSpec): { geometry: BufferGeometry; triangles: number } {

@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "helen-pool-fourth-of-july-criterium",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/helen-pool-fourth-of-july-criterium.osm": "9bfdde9b73df05146a814c929d532e0391fe15500ea00295d8f7149224e958b4",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/helen-pool-fourth-of-july-criterium.osm": "97355a6bb96ac7be637f8acd101327fe92699a811c7bcb43c61aa6633f907be8",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/sheet.json": "e833d689c7e2d3c688452e9473916313446a410514e14bcfc9731144720b4e54",
+        "courses-src/helen-pool-fourth-of-july-criterium/route.gpx": "0a3a7f5a5344f14e54159606adb7eaeb603dd320f4bea9229708babfcef921e8",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/helen-pool-fourth-of-july-criterium/out/frontage.json": "4e6f404b317371567073a90e2bc7a140e59ade695b7c3283dba84612194687a6"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/helen-pool-fourth-of-july-criterium/course.json": "78f66fe23d467c463025b095a78ff841396f9ece2c25e3a24de69f62203c6a6a",
+        "courses-src/helen-pool-fourth-of-july-criterium/route.gpx": "0a3a7f5a5344f14e54159606adb7eaeb603dd320f4bea9229708babfcef921e8",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/helen-pool-fourth-of-july-criterium/out/draft.json": "5acf2ece0779efb6134bb073160b9d013bd9b13f44b77b55cf3c87c60255c76b",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/game.json": "dd456575df27b92f3b21ea84b2e0fd39a00c0cd68ee511794d117e743a384c1a",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/report.md": "e9f88fda325eea780393dc30c75a5ba6f75316427142a624e882162054338c98",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/review.html": "239144c57a5647e99d4f28d27be6a0a8fcdccad403f0731eec8fa214b9a1d500",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/ring.json": "34e5cb39cd49323a03741ee21a21801876a9a6cabd8acd14836fc4de6385aba0",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/road.json": "6c5764cc6b5a85de24dc71dd5f4769cf67890b9d1b933ebb39af4753731f8ad2"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/helen-pool-fourth-of-july-criterium/course.json": "78f66fe23d467c463025b095a78ff841396f9ece2c25e3a24de69f62203c6a6a",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/game.json": "dd456575df27b92f3b21ea84b2e0fd39a00c0cd68ee511794d117e743a384c1a",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/sheet.json": "e833d689c7e2d3c688452e9473916313446a410514e14bcfc9731144720b4e54",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/helen-pool-fourth-of-july-criterium/out/look.json": "1b6dcad6641f3a6403610eb5b3138595e54108b4712857284fb89435674fbe80"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/helen-pool-fourth-of-july-criterium.osm": "9bfdde9b73df05146a814c929d532e0391fe15500ea00295d8f7149224e958b4",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/helen-pool-fourth-of-july-criterium.osm": "97355a6bb96ac7be637f8acd101327fe92699a811c7bcb43c61aa6633f907be8",
+        "courses-src/helen-pool-fourth-of-july-criterium/course.json": "78f66fe23d467c463025b095a78ff841396f9ece2c25e3a24de69f62203c6a6a",
+        "courses-src/helen-pool-fourth-of-july-criterium/route.gpx": "0a3a7f5a5344f14e54159606adb7eaeb603dd320f4bea9229708babfcef921e8",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/helen-pool-fourth-of-july-criterium/out/sheet.html": "e2f2e537b1d6869b821c77664e4d8d3307c2255d9eb45f8ad46fa1f8145fc562",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/sheet.json": "e833d689c7e2d3c688452e9473916313446a410514e14bcfc9731144720b4e54"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

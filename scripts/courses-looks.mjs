@@ -1,4 +1,5 @@
 // Rebuild compact browser summaries after compiling courses or refreshing their sheets.
+import { recordGeneratedStage } from './course-manifest.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { createServer } from 'vite';
@@ -29,6 +30,7 @@ try {
     );
     const text = await format(JSON.stringify(look), { parser: 'json' });
     writeFileSync(`${dir}/out/look.json`, text);
+    await recordGeneratedStage(id, 'look');
     console.log(`${id}: ${Buffer.byteLength(text)} bytes`);
   }
 } finally {

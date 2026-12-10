@@ -2,6 +2,7 @@
 // Reads courses-src/<id>/course.json and its route, writes courses-src/<id>/out/. All the work is
 // in src/courseDraft (pure, tested); this file only reads, hashes and writes files. The same
 // inputs give the same bytes. The route file is data: it is parsed, never run.
+import { recordGeneratedStage } from './course-manifest.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -59,6 +60,7 @@ try {
     writeFileSync(resolve(out, name), text);
     console.log(`wrote ${relative(root, resolve(out, name))} (${Buffer.byteLength(text)} bytes)`);
   }
+  await recordGeneratedStage(id, 'geometry');
 } finally {
   await server.close();
 }

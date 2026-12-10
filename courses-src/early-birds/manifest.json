@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "early-birds",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/early-birds.osm": "ed116c20af8b339d9173d9ddab7926302faf8557f613ebcc42585073be2e3f1b",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/early-birds.osm": "aa7a8b4025b4d1b8087ec415f96e68336da65ce5fffd22ebbbd3d21962d374bd",
+        "courses-src/early-birds/out/sheet.json": "0e4ee73e77b0301760db7c2bcc0e923898ca9d5d9e679a5ecb48d667dbae0c65",
+        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/early-birds/out/frontage.json": "2ad6235615d72a5bec7ca1d73a486da41868a9df0ef91751e31393ea960abeb6"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
+        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/early-birds/out/draft.json": "16d167982fbd964dbc6898dfa5f3bd4e2cd2dd88cdfb37b12271a6b3ae841365",
+        "courses-src/early-birds/out/game.json": "2ed0a1cc0bfa7dfe9b2fa6dade67836ec08afe728c79935864789a387d25f0de",
+        "courses-src/early-birds/out/report.md": "56caa7b483e9acea34118a4b59c84759de0666d037e581d4dfa82296449ca3d0",
+        "courses-src/early-birds/out/review.html": "657f5703e07b6db6c7e8d4136b4ff47945130fa3354fdcc2801782ce1eb72a38",
+        "courses-src/early-birds/out/ring.json": "8f0ed5087ccd932eb5025386fc88bb38468fd068ab9f353edee17ddf15897e49",
+        "courses-src/early-birds/out/road.json": "64dacf07cb38b3c5a44e8e81eefa04d6ea0882c3a220f7e1bb8cc1458c04a953"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
+        "courses-src/early-birds/out/game.json": "2ed0a1cc0bfa7dfe9b2fa6dade67836ec08afe728c79935864789a387d25f0de",
+        "courses-src/early-birds/out/sheet.json": "0e4ee73e77b0301760db7c2bcc0e923898ca9d5d9e679a5ecb48d667dbae0c65",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/early-birds/out/look.json": "05cd0d524f358a7a596e0ec303f6c0e9b0af3523bc630ada571bebfb7c89b17c"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/early-birds.osm": "ed116c20af8b339d9173d9ddab7926302faf8557f613ebcc42585073be2e3f1b",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/early-birds.osm": "aa7a8b4025b4d1b8087ec415f96e68336da65ce5fffd22ebbbd3d21962d374bd",
+        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
+        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/early-birds/out/sheet.html": "d555c9172f83911a1deb0309e12cc27606bfde7e425056fa307ba1f50a1b426d",
+        "courses-src/early-birds/out/sheet.json": "0e4ee73e77b0301760db7c2bcc0e923898ca9d5d9e679a5ecb48d667dbae0c65"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { PlayerRider } from './playerRider';
+import { currentRacer } from './playerAppearance';
 import { registeredLook } from './defaultLook';
 import { styleAmount, type RacerStyle } from './riderRound';
 import type { RiderAppearance } from './riderAppearance';
@@ -264,6 +266,7 @@ export class GameScene {
   /** The longest bake unit seen, kept once the bakery is gone. */
   private bakeLongest = 0;
   private bakeLongestWas = '';
+  private playerRider?: PlayerRider;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
@@ -303,15 +306,19 @@ export class GameScene {
 
     const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
     const style = options.look?.style ?? 'toy';
+    this.playerRider = new PlayerRider(model, style);
     const addRider = (i: number): void => {
-      const rider = createRider(
-        options.kits?.[i] ?? i,
-        i === 0,
-        model,
-        style,
-        options.riderAppearances?.[i],
-      );
-      mergeStatic(rider.root);
+      const rider =
+        i === 0
+          ? this.playerRider!.update(currentRacer(), this.track.course.id)
+          : createRider(
+              options.kits?.[i] ?? i,
+              i === 0,
+              model,
+              style,
+              options.riderAppearances?.[i],
+            );
+      if (i !== 0) mergeStatic(rider.root);
       if (this.shownCinematic) setCinematic(rider, true);
       this.riders.push(rider);
       this.scene.add(rider.root);
@@ -923,6 +930,14 @@ export class GameScene {
   render(view: FrameView): void {
     if (this.lost) return;
     const { track } = this;
+    if (!this.podium && this.riders[0] && this.playerRider) {
+      const player = this.playerRider.update(currentRacer(), track.course.id);
+      if (player !== this.riders[0]) {
+        this.riders[0] = player;
+        this.scene.add(player.root);
+        setCinematic(player, this.shownCinematic);
+      }
+    }
     const cinematic = this.cinematic || !!this.options.look?.cam;
     if (cinematic !== this.shownCinematic) {
       this.shownCinematic = cinematic;
@@ -1210,6 +1225,7 @@ export class GameScene {
   }
 
   dispose(): void {
+    this.playerRider?.dispose();
     this.refPaint.dispose();
     this.renderer.dispose();
   }

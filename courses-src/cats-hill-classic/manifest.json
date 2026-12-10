@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "course": "cats-hill-classic",
+  "stages": {
+    "dressing": {
+      "verified": true,
+      "inputs": {
+        "@code/src/courseDraft": "8999f1aa3018ec909c55d92f0e0d46c1d26f6cfc9ea5f7565f61f545a2da6aed",
+        "@code/src/render": "4a033808fca7b59c816f573b00a778f6e80501bf39c3e38ed3993438df8ed0db",
+        "@lap/cats-hill-lap-reference-2026-12-10.md": "1a5a99cb102d06882cb93125eaca43503d10e85f32ee74fe20192f35f2f447c2",
+        "courses-src/cats-hill-classic/out/frontage.json": "006e2ae2e9009e2e9e523dcfa70e0c27fb7df268dc0651ed70647c592858c721",
+        "courses-src/cats-hill-classic/out/game.json": "568db8fbf8f6993625a7064b210fed18f388b67c207904d22ae7d2ab946d4b31",
+        "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-dressing.mjs": "b06d1d08bc24d8e5325699bbc51bbc04376cc9a4b16a7f69aa8e545db3f6a5dd",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/dressing.json": "049abac10a332166604a58e8a389105a11f2fcfdfed8b493ffa189ebd90f0016"
+      },
+      "versions": {
+        "compiler": "dressing/1",
+        "kit": "course-dressing/1",
+        "schema": "dressing/1"
+      },
+      "dependsOn": ["frontage", "geometry", "look"]
+    },
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/cats-hill-classic.osm": "d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/cats-hill-classic.osm": "b409a57c225f87c34106852dc81c0a99135aa99d9b6b298c721ba270b779c2d8",
+        "courses-src/cats-hill-classic/out/sheet.json": "8641ebe779853e0e8f7c4832d80921d6a1fc535274bccde8aac6f190070224c4",
+        "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/frontage.json": "006e2ae2e9009e2e9e523dcfa70e0c27fb7df268dc0651ed70647c592858c721"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/cats-hill-classic/course.json": "9a8ad7d2edf897476e0399d9db3a647a57956b9e2b92357fd907c7d53e5a5961",
+        "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/draft.json": "98d518b0feaa9845a0240957b2035a3f574eee9c0c9abb9a2ef60722afb5b92a",
+        "courses-src/cats-hill-classic/out/game.json": "da9b7c717bf6485dede017226ae577a811e559ea95effbc0d44faef6f2dbf7a9",
+        "courses-src/cats-hill-classic/out/report.md": "f9ddf6d2eaf5c6c8fb363f9acb1884bd4c3e1b30a6879d746ba75d9a85c28db7",
+        "courses-src/cats-hill-classic/out/review.html": "a1d9ea8a5a848bdf8d7fd535961e0d50674e99b9409b97174cd3561631a8af12",
+        "courses-src/cats-hill-classic/out/ring.json": "a928dca06ac46d2a5d0b30d3ea483f6d954d75a8448cf8e61ab953a9ca2ab8f4",
+        "courses-src/cats-hill-classic/out/road.json": "07573344a83a2014a2d4c38823697e03a30dde8bf440ad587e1068f0363a1366"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/cats-hill-classic/course.json": "9a8ad7d2edf897476e0399d9db3a647a57956b9e2b92357fd907c7d53e5a5961",
+        "courses-src/cats-hill-classic/out/game.json": "da9b7c717bf6485dede017226ae577a811e559ea95effbc0d44faef6f2dbf7a9",
+        "courses-src/cats-hill-classic/out/sheet.json": "8641ebe779853e0e8f7c4832d80921d6a1fc535274bccde8aac6f190070224c4",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/look.json": "1118ce7bdddfc63ef3402835778089c116200ec5b14d2afe7f06e44e8a392fc7"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/cats-hill-classic.osm": "d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/cats-hill-classic.osm": "b409a57c225f87c34106852dc81c0a99135aa99d9b6b298c721ba270b779c2d8",
+        "courses-src/cats-hill-classic/course.json": "9a8ad7d2edf897476e0399d9db3a647a57956b9e2b92357fd907c7d53e5a5961",
+        "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/sheet.html": "5f33aea2e124e871ec5cc1e54db8f12574f7e6f135457dcf0e5d64c8835fa209",
+        "courses-src/cats-hill-classic/out/sheet.json": "8641ebe779853e0e8f7c4832d80921d6a1fc535274bccde8aac6f190070224c4"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

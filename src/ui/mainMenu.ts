@@ -1,3 +1,4 @@
+import { openRacerScreen } from './racerScreen';
 import { uiSound, type UiSound } from '../seasonPicker/navigation';
 import { createMenu, menuItems, reduceMenu, type MenuAction } from '../seasonPicker/menu';
 import { sponsorRail } from './clubSponsors';
@@ -56,13 +57,14 @@ export function mountMainMenu(
   back.addEventListener('click', () => act({ type: 'back' }));
   card.querySelector('.race-navigation')!.prepend(back);
   function paint(): void {
-    const showing = state.view === 'menu';
+    const showing = state.view !== 'picker';
     screen.classList.toggle('menu-visible', showing);
     menu.hidden = !showing;
     for (const part of pickerParts) part.hidden = showing;
     items.forEach((item, i) => item.setAttribute('aria-current', String(i === state.selected)));
     status.textContent = state.status;
-    onView?.(state.view);
+    // RACER is an overlay on the menu; keep its title music/view underneath.
+    onView?.(state.view === 'picker' ? 'picker' : 'menu');
   }
   function act(action: MenuAction, keyboard = false): void {
     const before = state.view;
@@ -70,18 +72,19 @@ export function mountMainMenu(
     state = reduceMenu(state, action);
     const sound =
       action.type === 'select'
-        ? uiSound('confirm', state.view === 'picker')
+        ? uiSound('confirm', state.view !== 'menu')
         : action.type === 'move'
           ? uiSound('move', selected !== state.selected)
           : action.type === 'back' && before === 'picker'
             ? uiSound('back', true)
             : null;
     if (sound) onSound?.(sound);
-    if (action.type === 'back') onBack?.();
+    if (action.type === 'back' && before === 'picker') onBack?.();
     paint();
     if (state.view !== before) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      if (state.view === 'picker') onOpen(keyboard);
+      if (state.view === 'racer') openRacerScreen(screen, () => act({ type: 'back' }));
+      else if (state.view === 'picker') onOpen(keyboard);
       else items[state.selected]?.focus({ preventScroll: true });
     }
   }
