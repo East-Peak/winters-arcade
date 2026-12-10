@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { buildCompiledCourse } from '../track/courses/compiled';
@@ -24,7 +25,8 @@ it('covers the lap without gaps; is opt-in and preserves uncertain upper stretch
   expect(dressingFor('watsonville')).toBeUndefined();
   expect(data.stretches[0]!.fromM).toBe(0);
   expect(data.stretches.at(-1)!.toM).toBe(1469);
-  data.stretches.slice(1).forEach((s, i) => expect(s.fromM).toBe(data.stretches[i]!.toM));
+  const left = data.stretches.filter((s) => s.side === -1);
+  left.slice(1).forEach((s, i) => expect(s.fromM).toBe(left[i]!.toM));
   expect(dressingAt(data, 100)!.surface).toBe('concrete');
   expect(dressingAt(data, 560)!.surface).toBe('asphalt');
   expect(dressingAt(data, 700)!.confidence).toBe('low');
@@ -101,4 +103,14 @@ it('grounds yard flags on terrain and keeps curb flags on the raised apron in th
       5,
     );
   }
+});
+
+it('preserves the Cats Hill placement baseline through source-coordinate migration', async () => {
+  const { plan } = await setup();
+  const bytes = JSON.stringify(plan().placements, (_key, value) =>
+    typeof value === 'number' ? Math.round(value * 1e8) / 1e8 : value,
+  );
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(
+    '6718193bcad9cb7e819706f62a402e8ff97ac987968791d54362a4ff8614c1ab',
+  );
 });

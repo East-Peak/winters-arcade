@@ -40,7 +40,12 @@ export function planFrontage(
     Math.max(...track.samples.map((p) => shoulderAt(shoulder, p.s).out)) -
     track.roadWidth / 2 +
     0.15;
-  const at = (s: number, side: number) => frontageAt(data, realAt(track, s), side);
+  const at = (s: number, side: number) => {
+    const intervals = dressingAt(dressing, s, side)?.frontage;
+    return intervals === undefined
+      ? frontageAt(data, realAt(track, s), side)
+      : (intervals.find((r) => s >= r.fromM && s < r.toM)?.class ?? 'unknown');
+  };
   const place = (
     prop: string,
     s: number,
@@ -93,7 +98,11 @@ export function planFrontage(
   for (const b of data.buildings) {
     const s = gameAt(track.course, b.atM),
       side = Math.sign(b.lateral) || 1;
-    if (at(s, side) === 'unknown') continue;
+    if (
+      at(s, side) === 'unknown' ||
+      (dressingAt(dressing, s, side)?.frontageOverride && at(s, side) !== b.class)
+    )
+      continue;
     const home = b.class === 'residential';
     const p = place(
       b.facility ?? (home ? 'residentialHouse' : 'mappedBuilding'),
@@ -122,7 +131,7 @@ export function planFrontage(
   for (let s = 11; s < track.length; s += 22) {
     for (const side of [-1, 1]) {
       const cls = at(s, side);
-      const dress = dressingAt(dressing, s);
+      const dress = dressingAt(dressing, s, side);
       const run = data.runs.find(
         (r) =>
           r.side === (side < 0 ? 'left' : 'right') &&
@@ -130,7 +139,11 @@ export function planFrontage(
           realAt(track, s) < r.toM,
       );
       if (cls === 'residential') {
-        if (dress && Math.floor(s / 22) % Math.max(1, Math.round(dress.utilityEveryM / 22)) === 0)
+        if (
+          dress &&
+          dress.utilityEveryM > 0 &&
+          Math.floor(s / 22) % Math.max(1, Math.round(dress.utilityEveryM / 22)) === 0
+        )
           add(dressingBox(track, 'dressingUtility', s + 9, side, 6.8));
         if (run?.footprintsUnmapped) {
           const variant = Math.floor(hash2(Math.round(s), side, 91) * 24);
@@ -146,26 +159,27 @@ export function planFrontage(
             width / 2 + 0.02,
             depth / 2 + 0.02,
           );
-          if (dress) {
+          if (dress?.houses.length) {
             const prop = dress.houses[variant % dress.houses.length]!;
             add(dressingBox(track, prop, s, side, track.roadWidth / 2 + setback + 4.02), true);
-          } else add({ ...p, variant, building: { width, depth, height, home: true } }, true);
+          } else if (!dress)
+            add({ ...p, variant, building: { width, depth, height, home: true } }, true);
         }
         // Each yard, tree and parked car uses the same whole-footprint ledger as buildings.
         if (dress) {
           add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
-          add(
-            dressingBox(
-              track,
-              dress.wallSide === side ? 'dressingWall' : dress.fence,
-              s,
-              side,
-              8.8,
-            ),
-          );
-          if (Math.floor(s / 22) % Math.max(1, Math.round(dress.treeEveryM / 22)) === 0)
+          const fence = dress.wallSide === side ? 'dressingWall' : dress.fence;
+          if (fence) add(dressingBox(track, fence, s, side, 8.8));
+          if (
+            dress.tree &&
+            dress.treeEveryM > 0 &&
+            Math.floor(s / 22) % Math.max(1, Math.round(dress.treeEveryM / 22)) === 0
+          )
             add(dressingBox(track, dress.tree, s - 9, side, 8));
-          if (Math.floor(s / 22) % Math.max(1, Math.round(dress.flagsEveryM / 22)) === 0)
+          if (
+            dress.flagsEveryM > 0 &&
+            Math.floor(s / 22) % Math.max(1, Math.round(dress.flagsEveryM / 22)) === 0
+          )
             add(dressingBox(track, 'dressingFlag', s + 6, side, 8.8));
         } else if (add(place('residentialYard', s, side, 8.8, 8, 0.5)))
           add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
@@ -196,6 +210,7 @@ export function planFrontage(
     const legacy = planUrban(track, recipe, corners, actorScale);
     for (const p of legacy.placements) {
       if (dressing && p.prop === 'crowdBarrier') continue;
+      if (dressingAt(dressing, p.s, Math.sign(p.lateral))?.frontage?.length === 0) continue;
       const cls = at(p.s, p.lateral),
         want =
           cls === 'unknown'

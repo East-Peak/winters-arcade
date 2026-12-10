@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "course": "san-francisco-grand-prix",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/san-francisco-grand-prix/course.json": "8a800c6f124db6d439a0f7f93a59d75354a4a9625e4ae0b66c9d5d57b6db0fd5",
+        "courses-src/san-francisco-grand-prix/route.gpx": "e712b10a6f00d56cfba393576a03c5ed596b084f402d22216b25c4a70fea37ab",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/san-francisco-grand-prix/out/draft.json": "a3589671ab5aa21917e7ecf4e4b01e62287928ca98d45b5ad4186277399097f3",
+        "courses-src/san-francisco-grand-prix/out/game.json": "237c44cad0bf0f9504341ec4410d9fd873b1e25de37b2000b0e239e1288843be",
+        "courses-src/san-francisco-grand-prix/out/report.md": "82df01669f0f5cb74b2bd594ea913a4f1c16431047a60778518ac956b0744638",
+        "courses-src/san-francisco-grand-prix/out/review.html": "f53108a943f423c88d9dd0793b4462053c0fd42b18fef99f28b7fef98db0f389",
+        "courses-src/san-francisco-grand-prix/out/ring.json": "2a1a0b12b76b1656b6fe9ced616560a440f428b3a3a1f91cf14a57cd9d483f24",
+        "courses-src/san-francisco-grand-prix/out/road.json": "78b0b6169241754a364063d05cf1c9e763bc70ea2666c47953444c7f8bdb31f6"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/san-francisco-grand-prix/course.json": "8a800c6f124db6d439a0f7f93a59d75354a4a9625e4ae0b66c9d5d57b6db0fd5",
+        "courses-src/san-francisco-grand-prix/out/game.json": "237c44cad0bf0f9504341ec4410d9fd873b1e25de37b2000b0e239e1288843be",
+        "courses-src/san-francisco-grand-prix/out/sheet.json": "a235046b55a689cec3d43d2010b4d6c1c1510969221166bf2d5ecc4a7c222705",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/san-francisco-grand-prix/out/look.json": "783fd3b26df81b90f30383520ef6530b1a08561de365c78db07dccf73f12fd1d"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/san-francisco-grand-prix.osm": "ba764428e6dcda87e23b102b0940bc545dc3d93858e16e0d3f75bb9b762c622f",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/san-francisco-grand-prix.osm": "7d62cd8277508f3fcb8ee431fd7b03443f70356b2f094969421367e58547fcee",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-06aa6eb78ec87a61.json": "4915a1832642380f641a59f8340ea2ba31ffa1c4f8a5d245862e1b63b5abf15a",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-10966ba039cd0e95.json": "d74cb002383117a82acb83facdaf92d00b9fc919612808d707a1bc52dcd12973",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-238764ef1768f649.json": "1867f63cb045bb6b84ffbad9c3b892aa7ce4d68d2c1f6a6265f44b5c7c46f2b6",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-34744d5c308629e7.json": "906627bf27eb22587f6af9fdf919800524eb030f872e98a050b1c8bebaff9d10",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-3ad1b20f27d5501a.json": "683803a40c06705e17cd91339cc887fa6388e177e86858c234b6769aa03d3eaa",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-4b0518b1a5753839.json": "219f378f61a282af343897f258bc3ada76fb692ece3db8ae614ea564f1a4b650",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-62f90e45f8b684d4.json": "267a667063ccda848ec80036a0255a113693743d5ed6f4457a5924335e8b4220",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-763466953ea758fe.json": "03ef64e8c9baa9755738320a6c5420ee9756c859023f3489d6459be97f8d3d34",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-8611e9f078fd7c08.json": "4d894f9ec1f5ef70f8e69db2630fc8e7dd6d6e2481cc864b25423e95ca564ca8",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-8dd02757ff7c7ee6.json": "1cb3b836c790b9e7a40df450d5ad2bd190b772f2bd5aa1e20749a574ea7e8462",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-9d230f4ed352ecb3.json": "f4f3db5b3df6c58c41b1a95c407e2869c75618b41b510e9e6395ee22a1f196bb",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-a8365bba8bdef657.json": "5bc55a028da1a42efa60baf0e7eea4883e9577410275e4ee95a61381226e950d",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-b1387a4b51a63f64.json": "5b751d42aedc1400dfa73d728c82d6fd0c65af6aa627aee24b05f7bc428c29f3",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-be5a432dbbc7308b.json": "99291a82af5a9147cb80623e02e328fe74546f326ead0e05d6b856f163e083fe",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-cc8a3fa7a7920f4e.json": "66c7d48b34151c1faa05e66b102dfb17295dcf119f2aa7cabdf1af750061adc0",
+        "courses-src/san-francisco-grand-prix/cache/sheet/mrlc-d61d460ec7c1b0c3.json": "c1bf449fa111a2f8c1489c0f6ae6346ee4438580973dfa38fd8305341abb93f6",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-3c79221be180418b.json": "520cca431d31efb9dbd1c209d433d93126ecc3bfe9118ebd5e0afaac8bf1a082",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-3e7ad8c0d817869e.json": "cf17a67d80b2d056681f9b8a5b22631b3a7d786b0e1776edd28a8b44ec837cfc",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-517939c3ba48fd0f.json": "7bf00a94d62a4b63d7cabbb6fea667181997d90a9dc8fa41e775d0aae410badf",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-8618a844e443c374.json": "4e787c6f7dcaa27c096f472bafb2a3e02ab4f537fc0fd64ac2005b223f2cc182",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-9c11796799b39adb.json": "9d00882957f67398553e555af5988275955d3b625df9c7834fbb1fbfe55a1a66",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-adfead87aa798bef.json": "f5ea728577cfa927feb5d31c334705217e4b2b4d2f3f1592783a75a0c8a2ceac",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-b0504e5aeec215b7.json": "26b9b6dab5d89a798274832f51471c14cfc09ac58b0cd9e0a5300846ffc50bf7",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-b7e494fdd48deb81.json": "bd0f4614656c93327a6fa83b432c43471b464ac22d63829167a29ba4795648bf",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-ca95f1e114b770c2.json": "5e4cde656a53f7dfb78eab1786fded7a3818a64d714bb7bd46f7fd09174324fc",
+        "courses-src/san-francisco-grand-prix/cache/sheet/weather-f6b0dc6f97da12a8.json": "af489bd27ea777265e6daf7232e22f1b063efb7c125e242d66a7e16bf787a476",
+        "courses-src/san-francisco-grand-prix/course.json": "8a800c6f124db6d439a0f7f93a59d75354a4a9625e4ae0b66c9d5d57b6db0fd5",
+        "courses-src/san-francisco-grand-prix/route.gpx": "e712b10a6f00d56cfba393576a03c5ed596b084f402d22216b25c4a70fea37ab",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/san-francisco-grand-prix/out/sheet.html": "af13ebc1c0cf4af12c0535b702b45210ecdd8bcca9e286ecc32953b5883fc789",
+        "courses-src/san-francisco-grand-prix/out/sheet.json": "a235046b55a689cec3d43d2010b4d6c1c1510969221166bf2d5ecc4a7c222705"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

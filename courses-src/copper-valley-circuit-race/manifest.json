@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "copper-valley-circuit-race",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/copper-valley-circuit-race/course.json": "6898788c1edb019fddb8d9a4dec71bb31e0ec2e6e55683b6d4622a11fd23b5d2",
+        "courses-src/copper-valley-circuit-race/route.gpx": "7f0d0356011c838e796d9e273968fd3ca8a5ffe84fdb3d2361f251936cf36ecb",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/copper-valley-circuit-race/out/draft.json": "61dff8996e4eb3cd1d033cac0926da00b9ea2606f2c200e88ba42018f4ed4cba",
+        "courses-src/copper-valley-circuit-race/out/game.json": "a8c2b1d2a02488ee45d3e705cd92fe2aca81fb22b44f4678d36490587234cf02",
+        "courses-src/copper-valley-circuit-race/out/report.md": "cc5be4794552057366a5efd6a44a4d5ce8e2758ff88e5e619758d9007d9bac1a",
+        "courses-src/copper-valley-circuit-race/out/review.html": "f905182c039965a1d80628f1e1390ce55b1e588a00b9a082ec3b80379386fe51",
+        "courses-src/copper-valley-circuit-race/out/ring.json": "ad5a52355782990ce24fe342279572937f90e9746c0a9042fdcb50fab6ad4f5a",
+        "courses-src/copper-valley-circuit-race/out/road.json": "e52ca30cdf9856cf8a3e2f7d92fc37ebff8e60a6c16fb4e3b704f1bb2ea37f4d"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/copper-valley-circuit-race/course.json": "6898788c1edb019fddb8d9a4dec71bb31e0ec2e6e55683b6d4622a11fd23b5d2",
+        "courses-src/copper-valley-circuit-race/out/game.json": "a8c2b1d2a02488ee45d3e705cd92fe2aca81fb22b44f4678d36490587234cf02",
+        "courses-src/copper-valley-circuit-race/out/sheet.json": "99c4327278dd72dc27b8ee49756906ffaf643e2fbd82a98a5ef3480e93b01013",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/copper-valley-circuit-race/out/look.json": "75dc1f736a7b265c09ea53116f180a4a74a96e2b9b57eacac94aadf6566a351a"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/copper-valley-circuit-race.osm": "d58babff4972521c614f7cc4db1c42ff74f8f8fa041c7c6af9b27e350b9a775f",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/copper-valley-circuit-race.osm": "d3aa722e71dfde2c13ddb73aa5eb2ff811776bff5295550cfc00c81ed74dddfd",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-11c0448e83851cc6.json": "6cb86bad143d245faa8891a3b291bd51c18b42a93f6f2985b9fe82940baab810",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-14a7bddeb67eb460.json": "133a65e7fdeb15efb28b4f99ff0aab8b32cc999b535e86fbb3b7d58ccb5f2b05",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-43a26c0f394da7fa.json": "26b1a5d6eb7729829bc9ce2657e026ee3e57746fd9f93c3e6b15848ca252239b",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-654b682e54a1fda4.json": "9c9e18d9f1ecac30a636fe45e6e3af54d4d05f98b386f1a532746b7d7e8562fa",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-9f657a1534fa36e1.json": "ccefc93457fd6b98111bf6428a774316365229eadf678ea03220510433c04487",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-c294be97615a1b48.json": "34bef6eab4a96b9dde4699439210a16fe0cc8b12961ca361a50641434ed8ca85",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-cdbdee3a4ca2c676.json": "14c354fb7312d75675f2b51e8b6cc1a14c50c6e6e5163319d3093f7c031e18ff",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-d333f2f0edb3c341.json": "77f59b0b6fe1080d0d38faeaf355e7d56c313f72a800d271f2d7a56a1886f690",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-e90bff3f0fd4e972.json": "377fc1403c3e8e844584ef56cba782d36ef9902dd1cad757b8ca82a7f1c7ef16",
+        "courses-src/copper-valley-circuit-race/cache/sheet/mrlc-fbb0f9960ebb2cd7.json": "8871e392564288735facb614c96cd571c23c106c0d4df70225c65cd7f794e2a2",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-1a1168f298e5e919.json": "e6e945fcc6ea2d8852045f67f05852957565bea0f69876da4e685c70a1fd7c27",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-1bbb3dcf5617e9fa.json": "7e72a2856a80584118db8068c2af0f1156d55d8b3e1549d4599822c5552cae64",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-6b0b690605775a1e.json": "d1029d78f1a1940cb459cb48e25eb1fe5c8c0073b9ceb10437f71bbe2f4f0209",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-721cd995cb8ffa94.json": "54be34bbb06969a30c2919527fe44f67c24edbd92fc491a6b9fc202ad2f9e82c",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-7d10aa91da058b2c.json": "d87116eec2105bcd6b964748dea82f7c7c39f58b752e4a7846e60708a025ef3e",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-a185a5969933ef8a.json": "fc92917964b5f8caf3a2c1e6087f8b7ee907dc5fbcbc36cff1ca06a6ba1311ec",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-a9e6bd8eb50b5814.json": "3e6eec3e8039208ade2fe91ff62ce6a827720392fdb9cfa54f4f2ac7c2a273c7",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-ab1fafb41ad3db9d.json": "6feb97dcdb5f06a9fde962aeb54b8b507134f606cfbc8ba3cfaabbb6d81a662c",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-b6b49c3f420c62c1.json": "d57fd7fd916844806e71168c26a1f1d2f75000317e07a4917f51fcf81a25cd07",
+        "courses-src/copper-valley-circuit-race/cache/sheet/weather-ce360720df0f1745.json": "9d167cabdc4fa053f787fc5b6b08a684ab85efa7b7ee2e5f12ae7c0b8923b667",
+        "courses-src/copper-valley-circuit-race/course.json": "6898788c1edb019fddb8d9a4dec71bb31e0ec2e6e55683b6d4622a11fd23b5d2",
+        "courses-src/copper-valley-circuit-race/route.gpx": "7f0d0356011c838e796d9e273968fd3ca8a5ffe84fdb3d2361f251936cf36ecb",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/copper-valley-circuit-race/out/sheet.html": "0fbffcdb8801a89ba7fbb24e46e659c5758d69bd27246576210c732570bd8a76",
+        "courses-src/copper-valley-circuit-race/out/sheet.json": "99c4327278dd72dc27b8ee49756906ffaf643e2fbd82a98a5ef3480e93b01013"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

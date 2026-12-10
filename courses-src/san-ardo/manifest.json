@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "course": "san-ardo",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/san-ardo/course.json": "e33831da7ff94af93c6bc4a22136806fb979dbe44a6a4db75d78d1726644e550",
+        "courses-src/san-ardo/route.gpx": "9b26d7c92ee77138178f7372f4149f1925a7fa7f6862890d392f502f3d38d45e",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/san-ardo/out/draft.json": "bf9d3c2f57e6deec4b2d16b27655aefcf1f861c0894af63c5bfd6353d3314fc9",
+        "courses-src/san-ardo/out/game.json": "5e5b2da730944fd123cb4e3dcd9b49ec9dab4bf6a6cf40bd21b9a1929f156ce7",
+        "courses-src/san-ardo/out/report.md": "346f72c85292a21c8a96b2b7a71b53fb0098ae0594ffed3569f2f7617057a640",
+        "courses-src/san-ardo/out/review.html": "171fcc22b5f66b71e63327f1332cb25b437bf7e55998babbd95fd8844bf6e7bc",
+        "courses-src/san-ardo/out/ring.json": "342d4dad9d235a3e36abd6c84c08eb5ef7a64f6fac20805f0ee6a21448404516",
+        "courses-src/san-ardo/out/road.json": "e22f0317396d8857254159f2318ae2d3c4145121af78a5de97c2137aba73ca11"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/san-ardo/course.json": "e33831da7ff94af93c6bc4a22136806fb979dbe44a6a4db75d78d1726644e550",
+        "courses-src/san-ardo/out/game.json": "5e5b2da730944fd123cb4e3dcd9b49ec9dab4bf6a6cf40bd21b9a1929f156ce7",
+        "courses-src/san-ardo/out/sheet.json": "aed5a2f461ea185e90546aea35bfa3d7cdae1e2a54dcde782d5d9644cc7ae09e",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/san-ardo/out/look.json": "ad765a0324f3de4056dcfff442bbcc406110fd305dfcda212219b83d56085fe7"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/san-ardo.osm": "3d2a6642d3474e80d7c36a8e30dc1702a99136f2e3d6e2ce4635db05b91d8a0c",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/san-ardo.osm": "12718fd7d32de6e125fb286f8e8e1499c6d52273f7824d01e6935f41e777c487",
+        "courses-src/san-ardo/cache/sheet/mrlc-051b5da29159bae6.json": "575a50f53c98bc8e65792d5a47e139ad4ce4f24dd0ee9ad61d4478a2e1b83e24",
+        "courses-src/san-ardo/cache/sheet/mrlc-0b5c8e57786e049c.json": "660fea40730b17534109c57d631d27b9a0f0703ff954ce8e28c3283833cc8dbf",
+        "courses-src/san-ardo/cache/sheet/mrlc-0f02a25c2c8e83c7.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-1be5be685f56433c.json": "36008de8a689f44e138aff8e6db2b0dfc8c3576a5aa2a3d4c35d8b1669fbe580",
+        "courses-src/san-ardo/cache/sheet/mrlc-213d281c84ac4764.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-27643ddf0f845a51.json": "1b45a232501cd581064681f162dd7263a9ebf908c4f80927199f5ec179fda3cd",
+        "courses-src/san-ardo/cache/sheet/mrlc-29456356015852eb.json": "23fd2cc9c7c2a2c50fb4653b7b2b97aee9c2521f67666d6f023a2cf001005864",
+        "courses-src/san-ardo/cache/sheet/mrlc-2b24e913b1bb8ed0.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-2eb0dfea21d92133.json": "4c7c1003fca5f00c425b5f090043373ba646d9e8aba4f045909a740a23b74706",
+        "courses-src/san-ardo/cache/sheet/mrlc-39776a2edc1f8a42.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-4499244aef8191b0.json": "d136fad8991c34bd28060a7b7a659fa57e289cb8281b8f7d0585de4beb5d1ce6",
+        "courses-src/san-ardo/cache/sheet/mrlc-4fc2b5104a82170a.json": "923e58c77363c0aee711a7131494587164f0c3e2dc0ae334ed9ab20ba25a6a61",
+        "courses-src/san-ardo/cache/sheet/mrlc-522f2d04ea9f5ed8.json": "b9bf926aa00315665911df1bd8944ea0ed624238259771f48d51402356d31ad1",
+        "courses-src/san-ardo/cache/sheet/mrlc-597cb7362bebc3b7.json": "7ed88c8f24951e6dc97c22bd90adcaaba0bbf616fc8e1a4aa5dbaa344cf3ccb5",
+        "courses-src/san-ardo/cache/sheet/mrlc-61ed2b7d85a25f72.json": "52d0262cdce5d1f37f8c916caa6d6b7bdc68c15ed9841121a2a4010ffa33cd60",
+        "courses-src/san-ardo/cache/sheet/mrlc-65a670408b81fee8.json": "23ec2fa4362d4285e8bfe2a85c797cc4e7d0be7353c6d5107c9f7d150ca493c2",
+        "courses-src/san-ardo/cache/sheet/mrlc-6956084eca03f266.json": "755a5b7f4d1dc43a7aeed80aceb88b1b31d20fed5d1590922699b431d4381540",
+        "courses-src/san-ardo/cache/sheet/mrlc-73bbfe08d104cc0c.json": "639f3adead5f098939083708bdb9a64e0ec1dffabc3f34beeb3544a973511ab9",
+        "courses-src/san-ardo/cache/sheet/mrlc-7e30c23d3ec25d5e.json": "21734dace17b14ad7e3010a017753ee52334cc8b58472494b53c47e34159342e",
+        "courses-src/san-ardo/cache/sheet/mrlc-7e6ed2755121c90f.json": "481392c492d4c58c1a514d3fb773b44978c26dad45a4bc219f5f477a4928564d",
+        "courses-src/san-ardo/cache/sheet/mrlc-833a1d42f86b4ed1.json": "d221472bde90d44df8488ecdbbfac06cdc2e6aa94d87ac98d7966f4b8595b6b9",
+        "courses-src/san-ardo/cache/sheet/mrlc-83e726da88dcfbcd.json": "86fe4af9e4db70f36f2e44239f3e3bca9b85d59eb54450a6a968fa9987472f14",
+        "courses-src/san-ardo/cache/sheet/mrlc-8d882590781537ae.json": "765aa1f87ab6edc1c8d8317d29c88ddfe6c9ba49de5a99198f43169566b4d6c7",
+        "courses-src/san-ardo/cache/sheet/mrlc-95a9cd9e5892b414.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-9b6ccabb6e0b642d.json": "b9af0297470320f7e4e0efcf830d906ecd2d5bc8c49b9f9f232e64d5dde16b08",
+        "courses-src/san-ardo/cache/sheet/mrlc-9bce9b3da0f4f0a8.json": "5e5b274d4a660f7a71c8fe60fec22654f485c88b27b628a70631e20a1b8debb1",
+        "courses-src/san-ardo/cache/sheet/mrlc-a9f85472c4c1ffc3.json": "c7c1d9d5749d25d65374bf66f94b84bbda83f8753a368a2493460321b9014185",
+        "courses-src/san-ardo/cache/sheet/mrlc-b959a4bfe9a90d8b.json": "5be2864b369b8fa57d3e29070f66db333863a32243313abde6b6ac33f433b0e1",
+        "courses-src/san-ardo/cache/sheet/mrlc-c235ce64da807e1a.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-c37a85f98a0b2fe0.json": "6ebc0e580b1af781098e09df276483e201689763730b96e969195c71d62c5134",
+        "courses-src/san-ardo/cache/sheet/mrlc-d17a76cd1bb165a0.json": "62ed126b7c2a02ff0ff7dd9a60387e64f77c2e339725de5b6de29bfdbf37cec5",
+        "courses-src/san-ardo/cache/sheet/mrlc-de01caa1bba5bede.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-de1d6d6b37b28536.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/san-ardo/cache/sheet/mrlc-e38c429f7f2f1247.json": "2f89d6838029596a209a33c883b076325c26fa1cfbfd57bb044ea86824b96529",
+        "courses-src/san-ardo/cache/sheet/mrlc-ea91f09e0847e1cf.json": "8561699e3eb770146129effc75bdac2714a3315d3810ac35a57cc086b50f5b35",
+        "courses-src/san-ardo/cache/sheet/mrlc-ed00578cd2316a47.json": "6d76a6d87658d623624563d14aacd8e98b59366d4d68f084304be14715ea02d4",
+        "courses-src/san-ardo/cache/sheet/mrlc-f04751d68132c127.json": "94ec9a4a9c20e35ed04e3251a416f4099cf2ad4735f2d0747fb9f9a5f7bbff3f",
+        "courses-src/san-ardo/cache/sheet/mrlc-fccf530904128325.json": "d5185ee4d951ce04dfcc39b7c24b3aaefe78a1de7ddbff0d43e16e203ab23835",
+        "courses-src/san-ardo/cache/sheet/weather-18d1fddc3a9cc29a.json": "8cf08cd3bb6cfa5e59ccdb05b5f9c211d1bb575dc8a0cb1e50ac436bdd8fb139",
+        "courses-src/san-ardo/cache/sheet/weather-277966f06c5c235f.json": "ee4f734af86b0b6bd135adf1c1f3378482860b3d6f3e668c50394dc8646b7d94",
+        "courses-src/san-ardo/cache/sheet/weather-40b02c946ade71b5.json": "196761fbada629fcc90a8605f4d649015154adf1e86a5a44d7b6593e461aa109",
+        "courses-src/san-ardo/cache/sheet/weather-564d6abcb7d3ca5c.json": "87a0d5e7d1e1ace12e4428d5abd3851491f8dcf6eb15435f4986bf183086dbdf",
+        "courses-src/san-ardo/cache/sheet/weather-85c76300b87a998a.json": "597477224e6f0ed2937ff5cf8c4c8adcb26e1202a658c6883e09363206f93341",
+        "courses-src/san-ardo/cache/sheet/weather-909d8c3bd6f15ae5.json": "98835b7f04cc9443d4a7ef9fbb5d52e31cb00b7393758d6c397768d589db567a",
+        "courses-src/san-ardo/cache/sheet/weather-9ce54a98e1715136.json": "c787b7b1b7a92638455f32737777ac87932612223b97578aabf065f704c1f1f8",
+        "courses-src/san-ardo/cache/sheet/weather-e037e18607dbecfa.json": "31b8524d7327f377d4946dc5fac39b71f8bfb6bbbf669e216dd6f68686f286e4",
+        "courses-src/san-ardo/cache/sheet/weather-e10b627f170f2825.json": "e26c65dcc3675ffc633c58bc68820871086e4489aa453486d64084a304d64fc8",
+        "courses-src/san-ardo/cache/sheet/weather-f955f46948fe1956.json": "baa2ee2e8b44f1e94e51ad378c5cd8bd0e8c7a50df700f3eac7083ed1b3722bd",
+        "courses-src/san-ardo/course.json": "e33831da7ff94af93c6bc4a22136806fb979dbe44a6a4db75d78d1726644e550",
+        "courses-src/san-ardo/route.gpx": "9b26d7c92ee77138178f7372f4149f1925a7fa7f6862890d392f502f3d38d45e",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/san-ardo/out/sheet.html": "097bfbbd0c17e1a9ea44998eac290d7620f2f64748f8bc7b9752544a8c378b2d",
+        "courses-src/san-ardo/out/sheet.json": "aed5a2f461ea185e90546aea35bfa3d7cdae1e2a54dcde782d5d9644cc7ae09e"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

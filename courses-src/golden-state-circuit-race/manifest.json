@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "course": "golden-state-circuit-race",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/golden-state-circuit-race/course.json": "63dc976b7fab52d867449799bee28f892f2d4a21c7f461df09f07800a4c57aa1",
+        "courses-src/golden-state-circuit-race/route.gpx": "081b70d0fddb91ac3ca8b351ecc177400f0bb662c6fe75ba3e223c21b6f01603",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/golden-state-circuit-race/out/draft.json": "0510e98ddb04d65ad4e65f31b2ddc3b58d5bb76ac13aa2fb7ca4c727f1fc2f5b",
+        "courses-src/golden-state-circuit-race/out/game.json": "bef17ff945db0a2d96ba8c8eee122e3d2773be6f20b7a64e5bd1fc4b4e4adee9",
+        "courses-src/golden-state-circuit-race/out/report.md": "922553bdd52bb098218bb5ffb186c8169c6e3cdd7ad1ddc02b42c271a3865f7b",
+        "courses-src/golden-state-circuit-race/out/review.html": "91c23c02c526b2d1d3d42b58bc9f9bbb9b6d5fc8accf58bca1d3871d4cd1a3d5",
+        "courses-src/golden-state-circuit-race/out/ring.json": "5d3d1d8cdbf88f6e671af1c4e477413dced957bfd7ca2c7e416886af9ec9f816",
+        "courses-src/golden-state-circuit-race/out/road.json": "e8650d45e2306d4d95e81f38d7792e1a657ef2816ed2b4b889a95c8ec1d1cad4"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/golden-state-circuit-race/course.json": "63dc976b7fab52d867449799bee28f892f2d4a21c7f461df09f07800a4c57aa1",
+        "courses-src/golden-state-circuit-race/out/game.json": "bef17ff945db0a2d96ba8c8eee122e3d2773be6f20b7a64e5bd1fc4b4e4adee9",
+        "courses-src/golden-state-circuit-race/out/sheet.json": "50ccdf8c3c970b89467e49412a5f1daa157a796a84943cd922c85ab6d41af706",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/golden-state-circuit-race/out/look.json": "782dc84abdcd207b47a8482a6fadee8d73361a338d736f72a5e64e13aef36151"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/golden-state-circuit-race.osm": "982abf8b9b49c60de336e2f9a4a438822ce30d16a2049ade24770f0cc93f0402",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/golden-state-circuit-race.osm": "791fac2531c3ed233c1d14fc313568f8901e6dcc20cdf1bd993bda40281fd190",
+        "courses-src/golden-state-circuit-race/cache/sheet/mrlc-50f4ed3081127b48.json": "85519423fc4d5bf633df244772dcf292238199075c659dfbe226228e3ce3ccb3",
+        "courses-src/golden-state-circuit-race/cache/sheet/mrlc-5c86fbbc1dcd6f1c.json": "02b2c9466084e8830b05988bf36c0a5f3c336f9a7c592e2b22d19050b96def41",
+        "courses-src/golden-state-circuit-race/cache/sheet/mrlc-6f0255688a6877ab.json": "3bd58d06f9b95f7c69eac570cf3a4a80f022f031f78691781515620b0893cc95",
+        "courses-src/golden-state-circuit-race/cache/sheet/mrlc-dab7564766891d11.json": "96848c76e37c37c0115ac7705f428225ebe936fe2bcc59ce074de577ea411223",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-2daece7334668917.json": "2d202f2a3f8c01ad1acc8218e1a307565115e53f420d32ddaa83dfd1da9e4003",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-32b4881abab51b59.json": "09b53904fc7c5d7d06e9c18362980b83c14bad3e7d03388c01436ccd12a2e180",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-523ed459a91b1b62.json": "85324f1834d8959ff3b2d0bc0213b8fd2a595b7363ffa232aa363f98f4d891db",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-6f783e9df511d514.json": "5b602edc3a3f4ba417ab770d58437c8bcdddeaa0ea676a94a4c57e844c88817f",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-75248452f5c40b5d.json": "db0094ead387ae25c7edc2bbc32eae16a94e2baf05233c96a1aaad3182390a4e",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-7701f53e4e7414f0.json": "3350880fe7eac7f70efb17493a24a3e57c2d43a034befdb7dca97fca3f463b17",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-7813add5f3cc7e0d.json": "ba12aac7e220ff04a934913aa769131b7d0c53c11a449b61da801a1f27ba62e2",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-8cc8a306edea1a85.json": "00bb479ded3ccffaddc7b288df27b5dc819b01ed92077fb8c9d0adfa39f22573",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-cc89f2d981961ebc.json": "5f070558d47d208c80e40780897ff5361555ce3e7be5872477e8b416d00e9700",
+        "courses-src/golden-state-circuit-race/cache/sheet/weather-ec65c524774a48d0.json": "6ffb6f9b91b5b3400ebdf7b0eb148a83f89705e7a8103936df4d61993fdde38c",
+        "courses-src/golden-state-circuit-race/course.json": "63dc976b7fab52d867449799bee28f892f2d4a21c7f461df09f07800a4c57aa1",
+        "courses-src/golden-state-circuit-race/route.gpx": "081b70d0fddb91ac3ca8b351ecc177400f0bb662c6fe75ba3e223c21b6f01603",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/golden-state-circuit-race/out/sheet.html": "4763f4a6a8d0c8bb39baa41ce4c177fcae7bfbe43a55562f47f8f24beacf17e0",
+        "courses-src/golden-state-circuit-race/out/sheet.json": "50ccdf8c3c970b89467e49412a5f1daa157a796a84943cd922c85ab6d41af706"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

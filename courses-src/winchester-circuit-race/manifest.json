@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "course": "winchester-circuit-race",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/winchester-circuit-race/course.json": "467421c397648aaa8bec3057479ce8925ee37845932bf62dc9eab416ba689269",
+        "courses-src/winchester-circuit-race/route.gpx": "5b44552f9d4b8fbab4cd3ec78f744e23571e15e3f5eae06658dcc88214120857",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/winchester-circuit-race/out/draft.json": "b7041f6c08e475f67b1294191559560f808f4f583b80dec4ccc7f6362b8a1149",
+        "courses-src/winchester-circuit-race/out/game.json": "20ecc4f3931eaf1ff5a2974b8ba309f72e174236d987aecec4e13af36d8d32aa",
+        "courses-src/winchester-circuit-race/out/report.md": "b00ef0647c37ef80e8cdb6f74843d94831f925c0fba245ea08fef4ef60bdf430",
+        "courses-src/winchester-circuit-race/out/review.html": "0cedd7c00def36cf93969c61b000e98d7140c1a22e8ab40fc494fde67f40e282",
+        "courses-src/winchester-circuit-race/out/ring.json": "1e76caecdbec197a7050ccda50787d5fed63b91b5f21c31b963db49c6700abc3",
+        "courses-src/winchester-circuit-race/out/road.json": "9f777bc25efd7eb2aeb8cf91fd817c2a147011699011971288f21b25c0c98f05"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/winchester-circuit-race/course.json": "467421c397648aaa8bec3057479ce8925ee37845932bf62dc9eab416ba689269",
+        "courses-src/winchester-circuit-race/out/game.json": "20ecc4f3931eaf1ff5a2974b8ba309f72e174236d987aecec4e13af36d8d32aa",
+        "courses-src/winchester-circuit-race/out/sheet.json": "468ea249a6af896f4beff51218485fc0b6a4e5e22f7b96959b473389f59bf73e",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/winchester-circuit-race/out/look.json": "911e4a58a4ec38bf9ee2d2e8e161e5500a22e835d18d3f871ed5d5b884e1c8e0"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/winchester-circuit-race.osm": "41328521872610de72a6a4d7a5cd62858231e7b4adf5980ddaadf27c2e505cc2",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/winchester-circuit-race.osm": "d2f11eedd7b28de801f6ebb2adcb2872cfbbff079d9c3b74edd45753e406a58b",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-231b328af5080525.json": "6d7c44a119fa909b608e8f065a1e6400b48ea68da3e2ed4e660b5ed46a468168",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-23c5dfbe9065f570.json": "ab3469df3648881558e81fd23b6a942f6f67ba9b73690c801a647b621df1c3de",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-6bdd7a88dd673bf8.json": "86228495c718e6f7e022bd5edc6746a3e10b7725f61571eec8b18a2f0015a3cb",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-7dc787ac27ce0d75.json": "aa51cfe10dcb78a0a341132e0edecc90841502ddf999cb2661124e2a4d94723d",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-b489d1263a340a88.json": "a0478df385c25cd375ca538ea325b97c450bc13192f6b2f13815517abe741deb",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-b856b98837f10957.json": "beceb5203731eac0408dfed5c2cb64ac6bdc597b675593f47aa2dcc1e1acef0a",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-d6ad8f36a7aacc8c.json": "fe674988d9178c7de4dbadaad4a2a834dd5b9b1a4db0b3fea783c126bcd6ab96",
+        "courses-src/winchester-circuit-race/cache/sheet/mrlc-edb1e5d095cf80cf.json": "4d4b994659c88dbe41be94c0253f394d24594f4e17ae3da65b7bcf71cdc3a7f6",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-1a9e43b8cfeecc8a.json": "2a93c36128a8b8b6c8098e91c2b9f5677d415849121010b508d4552683167cda",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-232467397ef72081.json": "07e81996ef54f22f2a10803b491f8383f17a576a78c42222ef0132d203e41b89",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-30ad6545771d22ee.json": "a7ea1947c4cc4da65f8e33f8d3d2a7804479ba74abf237a1289967e8fe57f383",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-3f4b939f3237589d.json": "79ae77645f8c0417b8e1b3c8d3e6222deab960ca0fafefdecfccea81a72ea08b",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-87dce574d1695552.json": "a667caf9cbaf9e74722891f7007b3584de04c76c91e90f7aca52da30322c1806",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-b973045bfd00f06d.json": "cfe3eda4b4795049575769a7b35c30651f937499734f993abcb44448cebbf7a1",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-be39abd72f68c169.json": "8a492bf95badf2567b1920b5e3a1afd275994c35eaa59d15e60f91a99504d0a4",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-dbd39ca64da0a56e.json": "1ee14163c68fd1d6daa8892f9ed6d520af36bc5bcbbb004a0af8cadc4b0c4008",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-e4d31edcaccd0d9f.json": "d7ca72cb389c85cb952b1c2af3c6b80d92d5a0aef490f38112c4bda2bdf584ee",
+        "courses-src/winchester-circuit-race/cache/sheet/weather-e8be7bcee4a5515b.json": "5bd836ace5670fc00fd6776ebcb44f496d5b3ea4dfca614db13fee6bc6f12144",
+        "courses-src/winchester-circuit-race/course.json": "467421c397648aaa8bec3057479ce8925ee37845932bf62dc9eab416ba689269",
+        "courses-src/winchester-circuit-race/route.gpx": "5b44552f9d4b8fbab4cd3ec78f744e23571e15e3f5eae06658dcc88214120857",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/winchester-circuit-race/out/sheet.html": "79609759a09d8760e752b2e24a673f745b6fb47ebd67f215ac219befe978beea",
+        "courses-src/winchester-circuit-race/out/sheet.json": "468ea249a6af896f4beff51218485fc0b6a4e5e22f7b96959b473389f59bf73e"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

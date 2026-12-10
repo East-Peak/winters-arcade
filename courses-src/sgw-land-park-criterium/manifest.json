@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "course": "sgw-land-park-criterium",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/sgw-land-park-criterium.osm": "ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/sgw-land-park-criterium.osm": "fd9ef57eaa4d8dd3613670de6f9b84cf8e8253315208b24dac537f57acc2eb6b",
+        "courses-src/sgw-land-park-criterium/out/sheet.json": "7e808e2ed297858c16af8f2e6a04f025e0d314b7d12b03f56ca1f29b85949ff9",
+        "courses-src/sgw-land-park-criterium/route.gpx": "6a4b2b890fee2c9775dfa2d0f31bbe6735144a604a96260c4b3e5ce1bac7287f",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/sgw-land-park-criterium/out/frontage.json": "17b9f33f33d3690fc21c5ee3902634974d260a2dd1cc96e56a1bb3287beeae5e"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/sgw-land-park-criterium/course.json": "7e41a2419ec6181516ae438dfbc770a83827de55e5d732bb9fd80cc2831e048f",
+        "courses-src/sgw-land-park-criterium/route.gpx": "6a4b2b890fee2c9775dfa2d0f31bbe6735144a604a96260c4b3e5ce1bac7287f",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/sgw-land-park-criterium/out/draft.json": "23459dbaa2891d5fbb919f8a69fd016a4af7ab007acb92b0feddc0bcffd7135a",
+        "courses-src/sgw-land-park-criterium/out/game.json": "73f0b05f31b0e72abb87ce8db24c69b0b5e28d729f181b1ab4d952318cb74760",
+        "courses-src/sgw-land-park-criterium/out/report.md": "a14a7d06604c57fd4f0c0f493ac2d1d478ee9a6088287d57250d599767d3e6fc",
+        "courses-src/sgw-land-park-criterium/out/review.html": "8205298f91bba2c591f0203b2d75b8f52a4071e81c5a404e8e680ebe54f03946",
+        "courses-src/sgw-land-park-criterium/out/ring.json": "1e658005853564f759898ee135768505bb289a1a065a24c1e6c880dd2f27ce56",
+        "courses-src/sgw-land-park-criterium/out/road.json": "d6ee051a228f2d7af15a1a3ff09972f597cff108733dff0f5e377ee58e589320"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/sgw-land-park-criterium/course.json": "7e41a2419ec6181516ae438dfbc770a83827de55e5d732bb9fd80cc2831e048f",
+        "courses-src/sgw-land-park-criterium/out/game.json": "73f0b05f31b0e72abb87ce8db24c69b0b5e28d729f181b1ab4d952318cb74760",
+        "courses-src/sgw-land-park-criterium/out/sheet.json": "7e808e2ed297858c16af8f2e6a04f025e0d314b7d12b03f56ca1f29b85949ff9",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/sgw-land-park-criterium/out/look.json": "4138735d5e03b78b52df84b66aac298f8d63892abc430045751d8c83eb2872cd"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/sgw-land-park-criterium.osm": "ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/sgw-land-park-criterium.osm": "fd9ef57eaa4d8dd3613670de6f9b84cf8e8253315208b24dac537f57acc2eb6b",
+        "courses-src/sgw-land-park-criterium/cache/sheet/mrlc-d058572fbfc87ffb.json": "82a17f61504f688878a7157e60bc9ca4f36713892b5bd3efe4d51ba006e824b0",
+        "courses-src/sgw-land-park-criterium/cache/sheet/mrlc-f7d90f7a2ffad109.json": "8d43cded6d7b46d1358332e8ed114904faee09e2a583d33430194a5e1842fc80",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-04ae97361661689b.json": "2ae0d5ea8950da8fd000b76ce1f33067125e625d0d3243d0f0ce2ff2ed5c6a90",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-0f6f76cbd549615b.json": "2cd81d486a896abfeb9c25849e9fddaec31458f75802e090dd73a4ee4c596eb8",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-42c1c4a1ce5bca29.json": "d26b0afd02b047fe9322052615c9cf289e4024abd6b52da3769614ffcb96e2bb",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-5cd441cf630ce3e0.json": "56b8a3dff54971034fea82c254e223f343439812502ee65b8f638ec6dd8750e8",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-601def95b2f7a940.json": "c7def9c7d68463ad9f28ee98f0b0a44b97d493ed12dfd97f038e9ab901299596",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-67efa45a2a69ac6e.json": "c15335dc7b45a0841a9d9365258e15f36d2537c99a907ee725d106145dcbb472",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-68db1ed7a11c6b96.json": "73a814f6ce250ebe905420114143b94f328953364b827e58462e334e690873b8",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-85e8b1e36bb4292e.json": "ad75d2845c529db85f5ea03fd85d290aadbf6d009706279c5b7fbc6b5a5d34ff",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-8f6558bde8bc4691.json": "24a2aa53d66aff3447f42afb8fb17c4bff9215cb1e157a978d458d3b45cc8450",
+        "courses-src/sgw-land-park-criterium/cache/sheet/weather-ac0ea5b0719bb2b2.json": "b750861c35914e63da5057886abf3f8e18c7d2e2a33e433ff13365660a81d9a8",
+        "courses-src/sgw-land-park-criterium/course.json": "7e41a2419ec6181516ae438dfbc770a83827de55e5d732bb9fd80cc2831e048f",
+        "courses-src/sgw-land-park-criterium/route.gpx": "6a4b2b890fee2c9775dfa2d0f31bbe6735144a604a96260c4b3e5ce1bac7287f",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/sgw-land-park-criterium/out/sheet.html": "956338a8ee3ee311bb9543586b46cf184ccafde7aa6b7b3a44ccb039dfd7dfb3",
+        "courses-src/sgw-land-park-criterium/out/sheet.json": "7e808e2ed297858c16af8f2e6a04f025e0d314b7d12b03f56ca1f29b85949ff9"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

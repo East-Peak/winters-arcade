@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "course": "bariani",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/bariani/course.json": "6882bac6990303256662cd160e8662c49c318b442869f60a4f0f458758f381b6",
+        "courses-src/bariani/route.gpx": "a30bb6893fee381a95a77867f02fde392498d5ea3a178c076786696a5dd77443",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/bariani/out/draft.json": "3b0927d50c7e8c0222caf02d33fb46a3959b44cd350420924ad28f1c5bb61c94",
+        "courses-src/bariani/out/game.json": "87384e96edee99b2b658c36e086f01707e4bb372426d960b5bacea2aaf5e25fd",
+        "courses-src/bariani/out/report.md": "bae3105d0acdf87c7d3d1d7aeedae8d36810607d8dfd03fcf26d26ce1528a264",
+        "courses-src/bariani/out/review.html": "f918064bf444391adec3a920f25eedd15d52c75245a8030287b086707b9cb5a9",
+        "courses-src/bariani/out/ring.json": "4b2e51151a409e5333b723c008a665997f20cc717f0553b0cb3c3cb10e6c2816",
+        "courses-src/bariani/out/road.json": "ca2de2f0dda88c63c3846ee6a00ac1723b0b654c34c2478cd57c6a5ca816f2d8"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/bariani/course.json": "6882bac6990303256662cd160e8662c49c318b442869f60a4f0f458758f381b6",
+        "courses-src/bariani/out/game.json": "87384e96edee99b2b658c36e086f01707e4bb372426d960b5bacea2aaf5e25fd",
+        "courses-src/bariani/out/sheet.json": "fdbba7f40c58e732fb8999a27cfdc4f98a44002b940da6906c10205007d5c3f6",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/bariani/out/look.json": "ac2db4c3dde91ce0e15f931b47936e584bb3373dff15b8cf6aa01ac3a89632a5"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/bariani.osm": "6de7bc73c9b1e6c8ee3763a430217c1335fdf996b85774c516105974c58d9ae9",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/bariani.osm": "beefaac69fad253dbf865f72cbcdfe3c26653ac141425a021c705be25779428d",
+        "courses-src/bariani/cache/sheet/mrlc-0b45e61eacec9bac.json": "05980cb48019ee9338f0b84a7ad3469b57e77eec296b786fa68dd2968d4b28dd",
+        "courses-src/bariani/cache/sheet/mrlc-14098db59afddd4d.json": "d096838acb549ac19e26321bb69d82f01a59f561cefe884c8fd0c288ce11dde9",
+        "courses-src/bariani/cache/sheet/mrlc-2847e2bbb106875e.json": "d8f74b4b02696d2b69d79084ef88e1c0631a81b95694db6dce5b6e0e2702bfba",
+        "courses-src/bariani/cache/sheet/mrlc-29a7f13a880c21bb.json": "d85933d12c72dee4a70647b8c129f48e2aa0d913e9e1fbaf208e41e33b6f6008",
+        "courses-src/bariani/cache/sheet/mrlc-2e570293c26ce284.json": "8c7d2ce075161a7d5ce44213c5365f76919b613e663e267f0857300b6994fc3d",
+        "courses-src/bariani/cache/sheet/mrlc-2ee40527aa0dfde6.json": "e4c24ae3928717af0dcb299c5faa8bd166e777ea36b073cb254f6b0891a1d861",
+        "courses-src/bariani/cache/sheet/mrlc-2f97c93b28d20f35.json": "e4c376e2c417c204831e1c39728d763eaaa13f52417ef563d4d37b478642696c",
+        "courses-src/bariani/cache/sheet/mrlc-2fdee11e69deb370.json": "6ebc0e580b1af781098e09df276483e201689763730b96e969195c71d62c5134",
+        "courses-src/bariani/cache/sheet/mrlc-42e7f0b214cc2c2e.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-44c8a7b49c6b099f.json": "b0d3878e8089c41a183b5a5d7bb3a38a5dbbf9ee097b59e73b181d430e8e40e7",
+        "courses-src/bariani/cache/sheet/mrlc-50a7f048b64aa09d.json": "5bb86bb472e636e0691faf419ed566d218a11d8ccaa8769a13c13ec803b88363",
+        "courses-src/bariani/cache/sheet/mrlc-54b8ee8883084947.json": "7815673cafa94bca24fee98664bc12595295838a23398887733b7a058e656fb0",
+        "courses-src/bariani/cache/sheet/mrlc-5e555aff7b8ff847.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-619f35181ae7bc27.json": "fdeb3bc4b8f92bebbce1ac06112ce965896e8bddc44d6dd1737258e5c695010e",
+        "courses-src/bariani/cache/sheet/mrlc-6207b1e1af5a4143.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-75b1f6910924de33.json": "913e7fc80223892f3d59c55896f71145f523e2773aab362cadc8c2df56577947",
+        "courses-src/bariani/cache/sheet/mrlc-7d2e9802f8d95017.json": "8f8516112631ebddb41ef9e536849b348a8624a8a529bfca218223c1aed7c485",
+        "courses-src/bariani/cache/sheet/mrlc-838769738fc3802b.json": "0ae5ad8e69307c64a064eecf895972fac7ad222bea6c6df3c11ffcd911a9b502",
+        "courses-src/bariani/cache/sheet/mrlc-8dccceda7540dc57.json": "4f21eca880a1ca770286ee505fe7182592498046d460f9b64bafce3edd7dfc63",
+        "courses-src/bariani/cache/sheet/mrlc-8f9859c0efe2516c.json": "049850f09769fc30b19ade2a39007cad5fbb8764b77a7c13693361d108668a7f",
+        "courses-src/bariani/cache/sheet/mrlc-96b3d7bfe0e26ed9.json": "4cbbb2719ce4df93057cd19c84bc44e5839c1cf84502f37a3fe5bfcd16c3324b",
+        "courses-src/bariani/cache/sheet/mrlc-9e451b5c8fbbda48.json": "fdc17ae6c1c574b27800c01c4261b22b2e021b6656c58812ce23fe32b9d4c7f0",
+        "courses-src/bariani/cache/sheet/mrlc-a5eed4164d5958b8.json": "888909ae6387d693593a22f84e146ceb33128f5bf805d39202e4a19b54d9e502",
+        "courses-src/bariani/cache/sheet/mrlc-b883f1d934468b89.json": "b558fa3bf59591d901b7f29575630ab5d4e7be153dd30f12dbf0cf7c8a6231ed",
+        "courses-src/bariani/cache/sheet/mrlc-c052954d458f6b20.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-cca64cafb6321d4d.json": "37e978888dda0a155989164fe856784d0069d2005e6d866a62412c79c3de29d8",
+        "courses-src/bariani/cache/sheet/mrlc-cdfda75dec205e39.json": "dc2434bb07cb896a9430b90ab047a41b79cf7ffa324dfb890958ed12a263767d",
+        "courses-src/bariani/cache/sheet/mrlc-cf0e982bafda2bb2.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-d01c2db6a5ebe56c.json": "bd515c660f65ad908604689b6be9efc94ba1da3127843929c8024fe5b818a733",
+        "courses-src/bariani/cache/sheet/mrlc-d1a0736c60c1068d.json": "5b35425570ff0489380efcfdd689d6ad75fc77a1efd9f696b088bbd15beee191",
+        "courses-src/bariani/cache/sheet/mrlc-d3c4f8f86d4b82cb.json": "2a1039cdc41f4b2349e54bc156c54e89f0a39c6ea6f1255da7f5442f9a5f789d",
+        "courses-src/bariani/cache/sheet/mrlc-d9d8a991c11f5fea.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-e01a0175ae5c5f89.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/mrlc-e74d0580ef78afda.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/bariani/cache/sheet/weather-11ea45f7b56c7f39.json": "9b17854d832c7d158ede042fb8f6f052b0ac0a93c632005bde4bb61caf96a87f",
+        "courses-src/bariani/cache/sheet/weather-3cd7a1cf1b4fcac0.json": "496141ddd9b5d4df0a091093f7d263845fca1f963a1e8543bb009bd94173fef9",
+        "courses-src/bariani/cache/sheet/weather-5dd02a757eedd7e8.json": "78e0a9d887710832315bec4435dbf689e6c49f27d02b15769e9b1a81bf7edcba",
+        "courses-src/bariani/cache/sheet/weather-673f0be16dcb42d4.json": "5f1f10f6644f186d794b347da9988198e2b63bb3acc62f7950e015ab5ec439c1",
+        "courses-src/bariani/cache/sheet/weather-806612c9ce9cf9cd.json": "899a700a46de56f74b3ffcaba2c14122c099442ad908a230a22726798f9f6998",
+        "courses-src/bariani/cache/sheet/weather-815e314679aaedaa.json": "cd709208f961ec3e6cd1f904c817d549267f6df7e4a5c26a33529dc3b7d373cc",
+        "courses-src/bariani/cache/sheet/weather-a2a42e3e6e34f338.json": "309ff3c5b6ccceb402b06f06e73fe0c2105a2bd336a613c8cec7279435738b2c",
+        "courses-src/bariani/cache/sheet/weather-a63132254954d04c.json": "1ce473bf9ee31a6339a851ce6aec0acfab20cf8ad762d3a80b1f443e4d56ef85",
+        "courses-src/bariani/cache/sheet/weather-c8faad8229ac5501.json": "bda7e65a378d19dbda4ab5cced37f19fda7b23a48d0b9e1a53f7a572428c9115",
+        "courses-src/bariani/cache/sheet/weather-cd17d15d747565ce.json": "1af6c43dabcde3743e4afd4c4b2d7ccc15fde452ac05ac98036575809feb19e8",
+        "courses-src/bariani/course.json": "6882bac6990303256662cd160e8662c49c318b442869f60a4f0f458758f381b6",
+        "courses-src/bariani/route.gpx": "a30bb6893fee381a95a77867f02fde392498d5ea3a178c076786696a5dd77443",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/bariani/out/sheet.html": "78ed1dcc1a98ebce1428efa14dc949c8dd37396f5874e9c29aa8197e6b536acf",
+        "courses-src/bariani/out/sheet.json": "fdbba7f40c58e732fb8999a27cfdc4f98a44002b940da6906c10205007d5c3f6"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

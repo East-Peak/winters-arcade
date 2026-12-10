@@ -41,3 +41,35 @@ it('faces utility covers and joints upward toward the camera', () => {
   for (let i = 0; i < normals.count; i++) expect(normals.getY(i)).toBeGreaterThan(0.9);
   g.dispose();
 });
+
+it('honors independent left/right surface corrections in the road mesh and markings', async () => {
+  const dressing = await import('./courseDressing');
+  const { vi } = await import('vitest');
+  const original = dressing.dressingFor('cats-hill-classic')!;
+  const spy = vi.spyOn(dressing, 'dressingFor').mockReturnValue({
+    ...original,
+    stretches: original.stretches.map((s) => ({
+      ...s,
+      surface: s.side === 1 ? 'asphalt' : 'concrete',
+    })),
+  });
+  try {
+    expect(surfaceColor('cats-hill-classic', 100, 1)).toBe(0x45484a);
+    const read = (name: string) =>
+      JSON.parse(readFileSync(`courses-src/cats-hill-classic/out/${name}.json`, 'utf8'));
+    const track = buildCompiledCourse('cats-hill-classic', read('game'), read('road')).build(1);
+    const road = buildRoad(track, []);
+    const colors = (
+      road.children.find((p) => p.name === 'asphalt-0') as Mesh
+    ).geometry.getAttribute('color');
+    expect(colors.getX(6)).toBeCloseTo(new Color(0x45484a).r, 5);
+    road.traverse((o) => {
+      if (o instanceof Mesh) o.geometry.dispose();
+    });
+    const b = new MeshBuilder();
+    dressRoad(b, track, 90, 92);
+    expect(b.triangleCount).toBe(2); // half-road transverse joint, no right-side utility cover
+  } finally {
+    spy.mockRestore();
+  }
+});

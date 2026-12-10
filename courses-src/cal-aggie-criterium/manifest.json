@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "course": "cal-aggie-criterium",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/cal-aggie-criterium.osm": "ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/cal-aggie-criterium.osm": "fd9ef57eaa4d8dd3613670de6f9b84cf8e8253315208b24dac537f57acc2eb6b",
+        "courses-src/cal-aggie-criterium/out/sheet.json": "c92b540155ee5a96c3f7ba8752e8aec05f7af912894f2b3973cf3aaefb28ffbb",
+        "courses-src/cal-aggie-criterium/route.gpx": "3bbd6f5f69eef7aebfbbd6797dce02ee495101c608b1e2b02b63712c5202f6ea",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/cal-aggie-criterium/out/frontage.json": "2a942f1ad17e1cbd89177e028f6b13d5523ab8b38e93aeaaac93ec9182626fb2"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/cal-aggie-criterium/course.json": "7d424376234c29a29369c6f6dcced9cb7d685e0a907c1434d0c6fc6c3bc4d431",
+        "courses-src/cal-aggie-criterium/route.gpx": "3bbd6f5f69eef7aebfbbd6797dce02ee495101c608b1e2b02b63712c5202f6ea",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/cal-aggie-criterium/out/draft.json": "f77d3850a7927ae923c9c6413434867f123447cd4c36ab7fdf7ca066b45bef4f",
+        "courses-src/cal-aggie-criterium/out/game.json": "562888301da816bd65d1c0988760e0e323075e41f93bc673440d60ae7302e764",
+        "courses-src/cal-aggie-criterium/out/report.md": "de52a02d89351871d34b1d50e3a9b6354702f88841d726349272811453da20a8",
+        "courses-src/cal-aggie-criterium/out/review.html": "d704b89b1666f14c033c6e01caaf2aef8e3bb6ac9da14b308d35ad1ce71c8586",
+        "courses-src/cal-aggie-criterium/out/ring.json": "1e658005853564f759898ee135768505bb289a1a065a24c1e6c880dd2f27ce56",
+        "courses-src/cal-aggie-criterium/out/road.json": "d6ee051a228f2d7af15a1a3ff09972f597cff108733dff0f5e377ee58e589320"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/cal-aggie-criterium/course.json": "7d424376234c29a29369c6f6dcced9cb7d685e0a907c1434d0c6fc6c3bc4d431",
+        "courses-src/cal-aggie-criterium/out/game.json": "562888301da816bd65d1c0988760e0e323075e41f93bc673440d60ae7302e764",
+        "courses-src/cal-aggie-criterium/out/sheet.json": "c92b540155ee5a96c3f7ba8752e8aec05f7af912894f2b3973cf3aaefb28ffbb",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/cal-aggie-criterium/out/look.json": "ac313791ff1137b13640bb8ab423e6d94f240eb0a273d264f05b1c28ef2b3a85"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/cal-aggie-criterium.osm": "ce6dcbe7bd56b0b70d6386ffcc3eda724f4d488b9e802569f6c8c015c01dfc92",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/cal-aggie-criterium.osm": "fd9ef57eaa4d8dd3613670de6f9b84cf8e8253315208b24dac537f57acc2eb6b",
+        "courses-src/cal-aggie-criterium/cache/sheet/mrlc-d058572fbfc87ffb.json": "82a17f61504f688878a7157e60bc9ca4f36713892b5bd3efe4d51ba006e824b0",
+        "courses-src/cal-aggie-criterium/cache/sheet/mrlc-f7d90f7a2ffad109.json": "8d43cded6d7b46d1358332e8ed114904faee09e2a583d33430194a5e1842fc80",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-0a93bebecbe21934.json": "25007be47e701428dcd1ca3df295483e9a0075420bc6f6a8ce9ad895b9f2169c",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-1b37b5300cd197a2.json": "9c24ebad83b215ed6df9cf326530ba7b0cb8c69ec70e516fa6f63038ed742011",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-2e38d9f26dab80e7.json": "03bd347cfeb5bd1f1c305432f55236d092579cb605c858a9eff4d19d5ff01412",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-4315b4b954fd7c0d.json": "d7dcb28aa1deb0e252e593e9b05da2834ffd76fd7fdb2043e5d90834156cb03b",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-455441e33fa8646e.json": "d9ce54ee747c480bee2a6905574ce35769eda1d26d9868f4e7f8a77d24e717e8",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-5a23f674f1bab5e1.json": "4128229f24a98c768765119406fe4d8a965618682bfb6618ba9c82c5ed55676d",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-755d368696888388.json": "5f8d838395cdea69153fe8ec9fd593c76623ffb8ecf0fa04dcc4c3ce8114cde1",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-abe4cd719895163d.json": "8fb8b787cdc82f86f37591aca34a421abb6405eb3057e4d4515a3e70a2704648",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-daaac035e15971e3.json": "84f8712f28d2eeaf80e8a09f3e062181cd759f2bf18404e239870bd37f9c8398",
+        "courses-src/cal-aggie-criterium/cache/sheet/weather-f0d17985bd748efc.json": "7a15d225fab42bcc797505af4d32ec008d0157b149ac732abd307cef618807b4",
+        "courses-src/cal-aggie-criterium/course.json": "7d424376234c29a29369c6f6dcced9cb7d685e0a907c1434d0c6fc6c3bc4d431",
+        "courses-src/cal-aggie-criterium/route.gpx": "3bbd6f5f69eef7aebfbbd6797dce02ee495101c608b1e2b02b63712c5202f6ea",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/cal-aggie-criterium/out/sheet.html": "eed7a0c16182159bc7372b7cfc7ac3a6358963691de68dfe8a69bd124c9604b4",
+        "courses-src/cal-aggie-criterium/out/sheet.json": "c92b540155ee5a96c3f7ba8752e8aec05f7af912894f2b3973cf3aaefb28ffbb"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

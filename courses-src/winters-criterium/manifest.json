@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "winters-criterium",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/winters-criterium.osm": "1967b666d27bfacfabaf95db0d23bcdee78b1c4c613c86204ff979bc22312fad",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/winters-criterium.osm": "4ff03a7e78d3f1b04c8af215d09afde9300d31838ff8c281cf2c5a93695ceaa1",
+        "courses-src/winters-criterium/out/sheet.json": "5d05b66866721f0c981acc84d5ca1e6bceeebf74844a2df07fb3fdbd1798c185",
+        "courses-src/winters-criterium/route.gpx": "85c34211d594231b1627d8b11e1672e713b54e5a3fbe22382ab1e0f9f2465c8f",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/winters-criterium/out/frontage.json": "2e1e16a15896624188229899b83b4b2dfe307d46f5671827cda5d63bebf6b8d3"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/winters-criterium/course.json": "f1a3e18a7a2947d5ba7c270409596e116f7a1ffd6d059fef26ba31d634c7df10",
+        "courses-src/winters-criterium/route.gpx": "85c34211d594231b1627d8b11e1672e713b54e5a3fbe22382ab1e0f9f2465c8f",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/winters-criterium/out/draft.json": "c2a9da97cbc6e905ddcd6bfcf94796b0b4ef37394d10eb1170ca0be5a4c586a7",
+        "courses-src/winters-criterium/out/game.json": "24fbd678fb995d3fb46c2c192d35e37847d488912f2ec19fca8e95bf4e4c3e0e",
+        "courses-src/winters-criterium/out/report.md": "14007ebb5570bfd8a902cf16e69fed4327c82f550844cefa02d839e866f45556",
+        "courses-src/winters-criterium/out/review.html": "ec74effda57e939fb8e8a395a2bd472bafbc63fe0a467dd607024614b09944e5",
+        "courses-src/winters-criterium/out/ring.json": "591442659e603e1cda064ef9c9ef24efbbefca9c5d42b41952c73245601c2d57",
+        "courses-src/winters-criterium/out/road.json": "df1e16a299d35f6adffd31b73281f99a8616da1c0c6b02d66c4de341ed144dc8"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/winters-criterium/course.json": "f1a3e18a7a2947d5ba7c270409596e116f7a1ffd6d059fef26ba31d634c7df10",
+        "courses-src/winters-criterium/out/game.json": "24fbd678fb995d3fb46c2c192d35e37847d488912f2ec19fca8e95bf4e4c3e0e",
+        "courses-src/winters-criterium/out/sheet.json": "5d05b66866721f0c981acc84d5ca1e6bceeebf74844a2df07fb3fdbd1798c185",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/winters-criterium/out/look.json": "a1904776515bcefd7b5c9f4e4cd67cf6fdced5381932b36ec7eade343af44e67"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/winters-criterium.osm": "1967b666d27bfacfabaf95db0d23bcdee78b1c4c613c86204ff979bc22312fad",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/winters-criterium.osm": "4ff03a7e78d3f1b04c8af215d09afde9300d31838ff8c281cf2c5a93695ceaa1",
+        "courses-src/winters-criterium/course.json": "f1a3e18a7a2947d5ba7c270409596e116f7a1ffd6d059fef26ba31d634c7df10",
+        "courses-src/winters-criterium/route.gpx": "85c34211d594231b1627d8b11e1672e713b54e5a3fbe22382ab1e0f9f2465c8f",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/winters-criterium/out/sheet.html": "c289b7da24670557e17acd85e9e0e2ec6b2122db84673bc7d7dee63329f239a1",
+        "courses-src/winters-criterium/out/sheet.json": "5d05b66866721f0c981acc84d5ca1e6bceeebf74844a2df07fb3fdbd1798c185"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

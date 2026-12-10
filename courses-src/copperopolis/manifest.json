@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "course": "copperopolis",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/copperopolis/course.json": "5463aa4b6e96a06046c66fdf63873be6e553443bb76001c00fbde3c181ecdb90",
+        "courses-src/copperopolis/route.gpx": "c8c511914deac353ec6c67d23b8925e800ff8de68c0aa3a6245f76da71709cf2",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/copperopolis/out/draft.json": "7184e8d4aae857092077f51cb1c817b062e0100709ed4344ad7bc0d12aa31976",
+        "courses-src/copperopolis/out/game.json": "d25051c4ec44cd72941f42c97d385613435235ada94d562d633568de815ae3a6",
+        "courses-src/copperopolis/out/report.md": "f41e243c58661c37b6d2ce9f1e0c59aba7028e99552661a888dcea8fddfbcb03",
+        "courses-src/copperopolis/out/review.html": "b654653b94536067973264e73282d72aef510c2b6a70d621c295688792521649",
+        "courses-src/copperopolis/out/ring.json": "2f775f6d03a776f979390a866fd9ecfeb6553219071e30c7d69ed1c27917ec1c",
+        "courses-src/copperopolis/out/road.json": "ea6ffe3fa1502bff6e4562157d05cc23c73476b3393c8d5371df3942a997b7a2"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/copperopolis/course.json": "5463aa4b6e96a06046c66fdf63873be6e553443bb76001c00fbde3c181ecdb90",
+        "courses-src/copperopolis/out/game.json": "d25051c4ec44cd72941f42c97d385613435235ada94d562d633568de815ae3a6",
+        "courses-src/copperopolis/out/sheet.json": "d54015ad93efbc48ba192d770bf7b30b2453cdd27bcbbfb246c24fb68bc61609",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/copperopolis/out/look.json": "e503d7db72d5e9acad9c3b6140a047872dc2752eaa620eb0d2da390729200b77"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/copperopolis.osm": "e69362ab188c690a60874fc3d0b101dc8ac13be71f576ff6f8d393cb9e07eaa0",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/copperopolis.osm": "6b9cf0b2e58f617e02a5c9abb087b7de45fcbeb9c97bbd4bfe09888654ae7926",
+        "courses-src/copperopolis/cache/sheet/mrlc-01fe97b6a3365f1f.json": "d326a8f3b9e1d264d2b36e4bbeda23e7e8c359ae6d4b7e3a7215dca950918d01",
+        "courses-src/copperopolis/cache/sheet/mrlc-075ce6eefc78c040.json": "31b0c45c5b982bd0ec403d7f69b365aaba1aa4cd14f086107a6aa1ad38a54f0d",
+        "courses-src/copperopolis/cache/sheet/mrlc-0d92d8991695ba5f.json": "099753a8eab5bb8fc19677d4a5586f755b7a1881662b2dc46a4b0bead8647705",
+        "courses-src/copperopolis/cache/sheet/mrlc-1bfea22327d70345.json": "605015e0c452f8e7315897a4c490dcd4d419a4009db7c47621b197f17448c526",
+        "courses-src/copperopolis/cache/sheet/mrlc-1db741f5215d500a.json": "806a7d8b16f51e0477619caea0a8fffbe7175fc97151808917c0b707845126d3",
+        "courses-src/copperopolis/cache/sheet/mrlc-21908e2be3f01273.json": "7e2c4d94d4d8df36572368b32201e77ffdd33405f513c3e85b31d54507c75fec",
+        "courses-src/copperopolis/cache/sheet/mrlc-2597f3ddb979c691.json": "bd2d6f8785ae8824765e052d4f5c018c18e7f830d2c0f3dc1d73140f63e79156",
+        "courses-src/copperopolis/cache/sheet/mrlc-279067e27d4dd43f.json": "54ec2a6076c3703960228ab6684963dd6ff3413aec1a1ee26120a5898abbf6f3",
+        "courses-src/copperopolis/cache/sheet/mrlc-2b95cba36cc38aed.json": "87a64d52d45c3a29e378411abdc48b4672adad06b1f55806256a18d36807c42c",
+        "courses-src/copperopolis/cache/sheet/mrlc-2ce4dfaf0a3cec66.json": "993a9c214920223bd79f95ef8c10d55069df3aaf2ac3c8e8d4d6f7768e2f7be0",
+        "courses-src/copperopolis/cache/sheet/mrlc-36c0774aa34d03e8.json": "b538e7c5f2c704f2b873c67f50fcef9f9f0650262fc3786fc1b343133fd80a06",
+        "courses-src/copperopolis/cache/sheet/mrlc-50438c6b504459c4.json": "5a6c6101ef7a83033e756bfbc444f08e59eb32c3752585c8ee21f7b4b0f933d0",
+        "courses-src/copperopolis/cache/sheet/mrlc-5454c0bf105f6597.json": "db5ea68d665f5b65e1e34653f8a9e22a8c8d20097c1588bf3fa29ae47bbf0480",
+        "courses-src/copperopolis/cache/sheet/mrlc-58805926a512ed65.json": "1480f95233830f8cf7a66a5711cfa60928f9bfc00f5e733e7b4f7d6d78cd03dc",
+        "courses-src/copperopolis/cache/sheet/mrlc-5e5d91f967a53917.json": "60a6ab4001cb9c67faf02af9260083dd96db2366716c2ccac94550feedd6bd05",
+        "courses-src/copperopolis/cache/sheet/mrlc-6235a65cb36c0afb.json": "3d33e38a6f2171da322c8b8050c4d16f7a0a17ec317208cee3922e00c60e4b09",
+        "courses-src/copperopolis/cache/sheet/mrlc-7d8ebc29df1dadb5.json": "af998e23ec989e697e778e158d249d2d04364e3fd4448139732311c556d3990f",
+        "courses-src/copperopolis/cache/sheet/mrlc-870076c5b8a91f9c.json": "f2d9cc53b890df9179ad25658f9dc97f9d53337cd56231526549f11690de1738",
+        "courses-src/copperopolis/cache/sheet/mrlc-894af2dd3327e329.json": "ddb3fcee9f199c3358b645996dec2d487e7cd67ce30b7d103a9f32fbe69af48b",
+        "courses-src/copperopolis/cache/sheet/mrlc-89cfbc64a13b4ba5.json": "302fd08583df3d928b1ca64a7576ba5e523131aadd24c04eebaf20a6b083f240",
+        "courses-src/copperopolis/cache/sheet/mrlc-8a98c95d4e6de5ca.json": "04cf757c7e44ffa4f3966ce914a8f42f52cd04a55880065c31bce19b64732e35",
+        "courses-src/copperopolis/cache/sheet/mrlc-945c8b8ab46ae594.json": "491ede0feaab96406866ab146e3a4075850b9be5fc49d8f037f9fd006abb7e94",
+        "courses-src/copperopolis/cache/sheet/mrlc-94c5d72e8bd8fe36.json": "68820581ba664eecd2b89acc9c0ae50e2210820f4c2f1ca263454cd44a7955e8",
+        "courses-src/copperopolis/cache/sheet/mrlc-9941bedb27340d49.json": "8c389e3a013efc56f625d38ac12ef80d192e080d1aaf18c418c695aec51b7048",
+        "courses-src/copperopolis/cache/sheet/mrlc-a1cc7551c9af0fd8.json": "1189c6659d621d96d627d8cb2416ef473f3bc821e0cc276d2d7ed2690e4f0d85",
+        "courses-src/copperopolis/cache/sheet/mrlc-aa42b19a9ae9b3b3.json": "f4584538f9ce901abe6973a73f9fe9c3c48fe3f84948f05054ce3dbb36d7ff84",
+        "courses-src/copperopolis/cache/sheet/mrlc-acf41a97615faacc.json": "171173116bc51f7ba0fdcb041ce29d3f6feaac9921e825b0a1cc5b76ef8c3a39",
+        "courses-src/copperopolis/cache/sheet/mrlc-be8302d1f359a689.json": "9aacf5ef31c9430191e137dda28cd8cb4f72c87b455918ce18212a439e288b1b",
+        "courses-src/copperopolis/cache/sheet/mrlc-c51501d06b0ac98c.json": "d5e649df177485a0aed3c619644e3b37ca15ab426506a6c690ec663fe59d99c2",
+        "courses-src/copperopolis/cache/sheet/mrlc-c6fc4dde38fa3cd7.json": "7fd898933e5c204e565947dc0566c37423b3bb61c2285bf1c1ec4a612758a105",
+        "courses-src/copperopolis/cache/sheet/mrlc-d1590f54df3c8575.json": "cef49a275d98be97846201bd4f6ed295662030a845e2f182c6040ffde5e6e64c",
+        "courses-src/copperopolis/cache/sheet/mrlc-d2ae7d850abd5713.json": "6c796715dad514ee268e4009f9b5a0291ec2af45416ae0f726e1f1e8c0c18940",
+        "courses-src/copperopolis/cache/sheet/mrlc-d5e7be90d0aabf32.json": "9f41e42b186abf6953011c235cabeefd10109cc79bacb7b4f8203a56bbeace54",
+        "courses-src/copperopolis/cache/sheet/mrlc-e1204f6433f3b325.json": "7321d105bc515e22fec6e2f5be831094f92249df7083d126f392e42c68ae0b09",
+        "courses-src/copperopolis/cache/sheet/mrlc-f6e754b165699565.json": "4218088541614b7f590940cdac9d274a28d563230f745294a4f6c9bb5773adb7",
+        "courses-src/copperopolis/cache/sheet/mrlc-f9a3c8e21c0e59fb.json": "17c57fb2464fb998db7c3f18a2602d4369d5a0fcaf5f2a1b729175e3cfee040d",
+        "courses-src/copperopolis/cache/sheet/weather-072bb88f38e727fc.json": "62459ff0bf89ec5d0d7807acec571ffa58a668b6515f7e15f02a5a56017a343a",
+        "courses-src/copperopolis/cache/sheet/weather-229f51d71c068112.json": "9b46b194c814acaa66ab782e2a67243c8447dc1f04b7fc36fa7c62f2c4a6e1ed",
+        "courses-src/copperopolis/cache/sheet/weather-3971d253ef527cfd.json": "5cfcc8f6e514f09db10150aaf038126b4681be1f0eb5a46ee5f430944e895c0e",
+        "courses-src/copperopolis/cache/sheet/weather-41cc0d4262d5096c.json": "f10d1abf4b799a9c37b229240a6b7fa95a1403f6f0252340e635d415e2b1d83e",
+        "courses-src/copperopolis/cache/sheet/weather-41d20a1572eab0ef.json": "408752581f3439f954b46dec1b9055059634380eff3dec9b46d52de211dbceed",
+        "courses-src/copperopolis/cache/sheet/weather-58f06393fb30aa8f.json": "55b57eebb5b7a55a61b94e564163532732e220da68e2cac4a6907d74edd98cab",
+        "courses-src/copperopolis/cache/sheet/weather-6534b4fbbae6a16b.json": "85587b34b0705d1f244152694c0a160423acd6792d993012fd5ce3563f3e7cc6",
+        "courses-src/copperopolis/cache/sheet/weather-72bcdedbc0385cb1.json": "0c7f11a30936af740e5b4d351a6907b7108d27b2ed50fffb3b47152a9d3a9b7a",
+        "courses-src/copperopolis/cache/sheet/weather-7578050492f4d591.json": "00ddc074728d4cba6bbc629c461dd8db1b66419ec3ba2ad13cb022d1db60df9d",
+        "courses-src/copperopolis/cache/sheet/weather-d14ede48bd6d00a1.json": "17dc2944051d82b88d2137e8d5a45758a3cbf9e960ba1a41b429dd8cb6a897b4",
+        "courses-src/copperopolis/course.json": "5463aa4b6e96a06046c66fdf63873be6e553443bb76001c00fbde3c181ecdb90",
+        "courses-src/copperopolis/route.gpx": "c8c511914deac353ec6c67d23b8925e800ff8de68c0aa3a6245f76da71709cf2",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/copperopolis/out/sheet.html": "ed51aab8e07e38ac0269ff5382ce0d3edca48c92fed1f4542794da879660b428",
+        "courses-src/copperopolis/out/sheet.json": "d54015ad93efbc48ba192d770bf7b30b2453cdd27bcbbfb246c24fb68bc61609"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

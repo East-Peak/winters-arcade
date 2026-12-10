@@ -1,10 +1,15 @@
 // Compact render evidence; raw OSM remains outside the repo. No build or browser.
+import { recordGeneratedStage } from './course-manifest.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'vite';
 import { format } from 'prettier';
-const directory = process.argv[2];
-if (!directory) throw new Error('Usage: node scripts/courses-frontage.mjs <local-built directory>');
+const directory = process.argv[2],
+  mapDirectory = process.argv[3];
+if (!directory || !mapDirectory)
+  throw new Error(
+    'Usage: node scripts/courses-frontage.mjs <local-built directory> <local-maps directory>',
+  );
 const server = await createServer({
   configFile: false,
   logLevel: 'error',
@@ -30,7 +35,6 @@ try {
     );
     const features = parseLocalBuilt(xml, plane).features;
     // The built extract omits water. Read mapped water geometry from the existing map extract.
-    const mapDirectory = process.argv[3];
     const waterXml = mapDirectory ? readFileSync(`${mapDirectory}/${id}.osm`, 'utf8') : '';
     if (waterXml) {
       const ids = new Set(features.map((f) => f.id));
@@ -48,6 +52,7 @@ try {
       `${dir}/out/frontage.json`,
       await format(JSON.stringify(data), { parser: 'json' }),
     );
+    await recordGeneratedStage(id, 'frontage', { '@built': directory, '@map': mapDirectory });
     console.log(id, data.runs.length, 'runs', data.buildings.length, 'mapped buildings');
   }
 } finally {

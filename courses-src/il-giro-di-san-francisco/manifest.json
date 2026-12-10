@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "course": "il-giro-di-san-francisco",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
+        "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/il-giro-di-san-francisco/out/draft.json": "10c1470a865d0c1fc1efd18a1950e5b75fb8215199195fd3de6c874ffa8913c3",
+        "courses-src/il-giro-di-san-francisco/out/game.json": "518806294cc9697e242e31d096bfd4084d2b0193c743d47df80b296233f7a607",
+        "courses-src/il-giro-di-san-francisco/out/report.md": "b9cb7122f8a57186f3db1667538a7319b8229fe22ce394002788e9540420385a",
+        "courses-src/il-giro-di-san-francisco/out/review.html": "41b6a0ce7941e2bd3290d224dd0f32f18304c8e46825426791e2e3989d0b461e",
+        "courses-src/il-giro-di-san-francisco/out/ring.json": "03662c5a80cc2495ab69e308bf0c063a55e8525a93f4a81b84dd721d584a7f08",
+        "courses-src/il-giro-di-san-francisco/out/road.json": "5b3e2bd8675261878ef12c9afa9a47d2ddd9cf64e0634ac7c6f9048d49e266be"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
+        "courses-src/il-giro-di-san-francisco/out/game.json": "518806294cc9697e242e31d096bfd4084d2b0193c743d47df80b296233f7a607",
+        "courses-src/il-giro-di-san-francisco/out/sheet.json": "3dae5499ec048196f6b096b352126cb987ae571b0936787f603319d93686be27",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/il-giro-di-san-francisco/out/look.json": "c2873de1d722eeeb1bd45922875b4f9be35dbb026600783cd0f1d43ddd383aaa"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/il-giro-di-san-francisco.osm": "12f928f4cbcc2d9108407bbff3868471de4c1f2ce77bed5cbb6941387eca8569",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/il-giro-di-san-francisco.osm": "903f20d29ea04b04cdbd0cbd213f29236ca3884dc20978dab484f3e11334ac7a",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/mrlc-9625f79c5eddc707.json": "11044c03e7b4b2458a55038b4f8eb952c3beaaea14bb19b75236496140b32653",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/mrlc-9fe1837b65afe9ab.json": "324f07e3075a73cedc2c1239e704eadeb8332db2497ecfa34d81929b2c22ac1f",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-013fc8e34c7e7942.json": "61650849c8d783839ada7d9bc06e92b07cc4536078bef287aff8681333b95644",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-0c5ee80b927dfc95.json": "37038795295c84a1ccfd876eb863a5745af8c63435c0d3ce9f0cf53ee8f26e0c",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-1baab0a80433c146.json": "a96dc70ab4d626acb9ccccadbca3a0e2e0ce84baff79dc221e5c051c2f8e82e3",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-1d0c1e595f428f45.json": "ce07fc86f8491497e746a48776a0be9ebc1a35702d50f0d8419894210efce288",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-70465f1c2a2fd9ce.json": "f4867c94e13f770d22b8613888b175cc85bb2f4ef843ddc3f97803c14dddb22b",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-713dce5dbaa90da3.json": "e0e2c8f0cfcf819b8d373f0ad538fb24eade0ba5bb751134107b7736eff8ae8a",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-8bce2df066970e66.json": "7862ecdff0006e4ca8b12f32d4867cb8510fe37abd4bcff22a0f99a2ff184cc7",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-c536b2a6e2fa18e7.json": "9a00cf04b8db8462f25ff9252869006c1f68dbe4d1dad49028cba87532020b32",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-c7d28d0fc5358bb0.json": "5d41512fe1e16fd08201f3b1915172c9a156ab57aea4c00462c498168a657c29",
+        "courses-src/il-giro-di-san-francisco/cache/sheet/weather-d75e739f9e7b2c65.json": "d5f34d1c05af1e718cd40589303b9c9ca532f9c36a109662554193bd6aec3fde",
+        "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
+        "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/il-giro-di-san-francisco/out/sheet.html": "babf74f525410eedfcc4b7b1354c3a60d86808d4fcb1179682de7ed14cccf49f",
+        "courses-src/il-giro-di-san-francisco/out/sheet.json": "3dae5499ec048196f6b096b352126cb987ae571b0936787f603319d93686be27"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

@@ -29,17 +29,5 @@ export function dressingBox(
   };
 }
 export function dressFixtures(track: Track, data: CourseDressing, add: (p: StreetBox) => boolean) {
-  for (const tent of data.officialTents)
-    add(dressingBox(track, 'dressingOfficialTent', tent.atM, tent.side, tent.lateral));
-  for (const run of data.banners)
-    for (let s = run.fromM; s < run.toM; s += run.everyM)
-      for (const side of run.sides) add(dressingBox(track, 'dressingBanner', s, side, 4.25));
-  for (const run of data.crowds)
-    for (let s = run.fromM; s < run.toM; s += run.everyM)
-      for (const side of run.sides) add(dressingBox(track, 'spectator:clapping', s, side, 5.8));
-  // Existing roadside cast plus a plain orange flag: no reference likeness or uniform.
-  for (const s of data.marshals) {
-    add(dressingBox(track, 'spectator:standing', s + 7, 1, 5.8));
-    add(dressingBox(track, 'dressingFlag', s + 9, 1, 5.8));
-  }
+  for (const p of data.fixtures) add(dressingBox(track, p.prop, p.atM, p.side, p.lateral));
 }

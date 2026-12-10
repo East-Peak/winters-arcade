@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "course": "snelling",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/snelling/course.json": "49469c9a9df04b5fb4ec3031401a0e64296a1ae60e34743d08e0d1004376794d",
+        "courses-src/snelling/route.gpx": "df537c48a63b4df168d17aca4af62a668daa5d8b22c2ffdb99c926905900a7e8",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/snelling/out/draft.json": "8267a499e08255bef00f4b4b4180bd27e719d95766fb2631454b39282400c501",
+        "courses-src/snelling/out/game.json": "8393b57f6cbbd3a37ea8e8ae55e1dc16288e70c5455c59fec166db8bd8b2e7ec",
+        "courses-src/snelling/out/report.md": "54a8960715b7e0a53c9246e07af11d186ef1e7e430b040746c5e5959b6b992e1",
+        "courses-src/snelling/out/review.html": "00d8dbacc92bce61985fdcef1a9efac59abb8ea9d1c41734f70f048c224f1721",
+        "courses-src/snelling/out/ring.json": "9efc7d08fd6a3dbdabf0bf36fc0429022d69eb919de240f867416c3b5d0a14a5",
+        "courses-src/snelling/out/road.json": "f4c239a6463a524dc2abed3f920701c5ac7d7688a83e8cf53a471167e3bc1b6f"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/snelling/course.json": "49469c9a9df04b5fb4ec3031401a0e64296a1ae60e34743d08e0d1004376794d",
+        "courses-src/snelling/out/game.json": "8393b57f6cbbd3a37ea8e8ae55e1dc16288e70c5455c59fec166db8bd8b2e7ec",
+        "courses-src/snelling/out/sheet.json": "33c5ce3599a39d023f64e7a1d5ba23aa4273c8231f5a5553a05ccbd829ed8ae0",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/snelling/out/look.json": "3d70fa84ec43311995e94f0bb9d8f802955adabdbe3109bcef44a72ebe5b2423"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/snelling.osm": "5f4b4876b6fef5ec93e32c5b0048046d97a17219702455f66f6c0eff17d5ad0f",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/snelling.osm": "cac0114f72e5036d3a204aeff9047fc679cb4056b0fce7799daf746347bee15b",
+        "courses-src/snelling/cache/sheet/commons-06b2bb753ba6d5cb.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-26e82467c380962e.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-3e3e5c8a7820ad4c.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-43f9abd52f285cfe.json": "f9528a42a80f60f8b07a5b6c408e40a7050b7601ec9fdffba00eafb8f85eb89c",
+        "courses-src/snelling/cache/sheet/commons-5fc8ca881fe5ab0d.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-656b9fc843b303ee.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-6bdadc058ee15958.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-7048b5b578fdc46e.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-97ed481fc0eaaa58.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-b9bf18f67e3767db.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-be56153ea014ed3a.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-bfa5ea7810a52c50.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/commons-c4e42531c68a490b.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/mrlc-1805a7d649c41167.json": "8b2ffb71aa6ad2dfa4e50a8ae19efc0f47f6903c7a8be0f9d1558e7aa7d1998a",
+        "courses-src/snelling/cache/sheet/mrlc-1eb28fe201c297da.json": "4ab378197fa4d9a0df2c851868af312555ea6e87c90fea20423e15f85e0170e1",
+        "courses-src/snelling/cache/sheet/mrlc-24ccb2ddb01eac82.json": "a414e3b406935e1168a1e32a79d5c5523107beb49a47b949f80f4dbd2187e872",
+        "courses-src/snelling/cache/sheet/mrlc-2546e5daae1c45d5.json": "f13eb08ff5ed0091b80ebd08ee474649c5ff853d4460c33388e3f968d8f5d060",
+        "courses-src/snelling/cache/sheet/mrlc-503b40e08f4d95cf.json": "f5e33a28422679adbfe4762562d55e16eaf9fce579b628b64fd0253e99e6f07a",
+        "courses-src/snelling/cache/sheet/mrlc-64c060bcc8cbcf6f.json": "e4dc55e48584b6ce78d09fb9e70ae2fbc5404ff207b3cc75f9a893b97a480875",
+        "courses-src/snelling/cache/sheet/mrlc-658083dc8099bdd8.json": "26b9476e4855959bc11eee4dc5681d581f671a649b78118d234c2b5113cd40ba",
+        "courses-src/snelling/cache/sheet/mrlc-65ed804146df9aa4.json": "e0075c2dbae97b2d7fdc8a9b46f33f2e5634e14544743950d3d08ed69f8fc58f",
+        "courses-src/snelling/cache/sheet/mrlc-6f9edcabf84a0c6d.json": "6597e4c04d0f73b5040a63b256b938484154f697b8882de4c219be6ba67a3d7c",
+        "courses-src/snelling/cache/sheet/mrlc-92707714dfe00d92.json": "2e839e98f5f31d85bb54441850359a87b25b7f21b3ab0d118dafb94adc7e71b8",
+        "courses-src/snelling/cache/sheet/mrlc-b232730ecccc0c6f.json": "0cf0d2fab260372d449b84ca28b210635a774b945e0330b1f08cb7d7e0a2af16",
+        "courses-src/snelling/cache/sheet/mrlc-b352d2296f3e29c6.json": "87c95abc25fa759432b3170abf618b8d1237bcbd1810ee914534a91a0fc5772b",
+        "courses-src/snelling/cache/sheet/mrlc-bdc7bcf539aa41cc.json": "bb26ded3bf2473621cfba0de0a82b5ad4fe078b873925a67e1d67d46df31fadb",
+        "courses-src/snelling/cache/sheet/mrlc-c9862e2f5dc7047d.json": "ddc1e36ad165af6c705ef7eeb4db1b369449561d1da2bd178ecbfceddcc468dd",
+        "courses-src/snelling/cache/sheet/mrlc-cfcbd6806853a212.json": "f0283fdb9ea09d48b1fa784f1e1286a69cd84eb20be4dc6dcfe13929894181e5",
+        "courses-src/snelling/cache/sheet/mrlc-d4c6294a09b16469.json": "63a5f5f3ad035e556f61b1dd3c275866016eec2c9ce2cbb79f41e3573e68fde4",
+        "courses-src/snelling/cache/sheet/mrlc-d7600b615a4b5ad0.json": "f54e5bc7ab7b090a39601d903d81829384eb3ef5ce56d670010ad7784ef77be7",
+        "courses-src/snelling/cache/sheet/mrlc-e01241d1cbf86bb3.json": "03a5bafd7f29c6738b6d6d3e66bf31bdc46b2ccc49eac1569ce43a5684031b2d",
+        "courses-src/snelling/cache/sheet/mrlc-e54eb693e1b092f8.json": "f9c585d27c22f9445ab61e2a75153d64c6a2312979e4fd80bb886a6b23041e02",
+        "courses-src/snelling/cache/sheet/mrlc-ff31e762e73d0308.json": "de329edf1732905dda7aaabe34fdb7aa410c363e1d4bb9d9d10ef3fffb7e6edb",
+        "courses-src/snelling/cache/sheet/overpass-4b964d5531e9313a.json": "b4b604514bb0f88519a2974068235769ec3dc8eefbf5cd34dc2f4cf6800251a8",
+        "courses-src/snelling/cache/sheet/overpass-74ab5d22629ac12e.json": "4f9d143f35faf26a3a832f15b1d8a6d7d50705f7b2fbebf2743e8b2a44d489da",
+        "courses-src/snelling/cache/sheet/overpass-8ea0cb373c86d99c.json": "f637fff877ee888e04eac4e46a0a5ea28c83e274cf9aaf4db4f6fe34994cd3b0",
+        "courses-src/snelling/cache/sheet/overpass-8ec1d117773b5004.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/overpass-9b0a03869a726ff8.json": "42bd9ad272be1a66a7257711b0049fb0b64d7c4e5c50b45a23763d422754e170",
+        "courses-src/snelling/cache/sheet/overpass-ab41ea4684ed4e2f.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "courses-src/snelling/cache/sheet/weather-140a705d5a2481dc.json": "4af58fcbfd9a433f8d8bd7ca871a165e6e13bed44f77dff2988e1a805f9f0e6a",
+        "courses-src/snelling/cache/sheet/weather-5f4db9a3d1d1a70f.json": "0b77109999076ca3814fc1422ff4d1dd88e3b22a18e764fdf91af3f00d1d95a0",
+        "courses-src/snelling/cache/sheet/weather-7ce5f300da9d8337.json": "c73767381591124ebfd48cf428409040d2359d0fec5f47c2831aab35619128e9",
+        "courses-src/snelling/cache/sheet/weather-8369335e1592556b.json": "fa7860c5d28ff4d536749abffed5f0f48387e5fc3ff296ed6f67522a7b717c22",
+        "courses-src/snelling/cache/sheet/weather-8cfb6136554627b7.json": "d4245feaae3955bf1f4192a8c9b33b8aa561d1eceb4e523215d79fde444c0d9d",
+        "courses-src/snelling/cache/sheet/weather-c3c62501fd9ccd98.json": "4cc7278c89f5770c9929ae25422b9e6bd2b252dc3f1b1dabc23f0583711bd1b9",
+        "courses-src/snelling/cache/sheet/weather-c88f3e679e571cf1.json": "71538237db335d57264aedd06fea49c8d67a83305797c86e2820c4ce081426cb",
+        "courses-src/snelling/cache/sheet/weather-d43bb1148a22ae0d.json": "aa6b1c22394282a55cf9056c69d38fc93622073b5ece5628a7fe1e4ec11e6d9e",
+        "courses-src/snelling/cache/sheet/weather-eed05635a7d9ed68.json": "52e24f38e14a5b21245127eef5489985f55285b97843c34ac42d7dabb3aefd69",
+        "courses-src/snelling/cache/sheet/weather-f2700eb1f8365253.json": "b83511080d10b75bc1dba7ca2d3ef06ada0fb9c46604dd5c70cad96820020914",
+        "courses-src/snelling/cache/sheet/wikidata-198366149763ba5a.json": "a014839ffb049e0ad359980d1f153a8eaa0092f225d1160d5f8ca841299dad53",
+        "courses-src/snelling/course.json": "49469c9a9df04b5fb4ec3031401a0e64296a1ae60e34743d08e0d1004376794d",
+        "courses-src/snelling/route.gpx": "df537c48a63b4df168d17aca4af62a668daa5d8b22c2ffdb99c926905900a7e8",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/snelling/out/sheet.html": "f176c0816746c94f1cff58a20f51e06f5ad57958afc81d7940a542df15474471",
+        "courses-src/snelling/out/sheet.json": "33c5ce3599a39d023f64e7a1d5ba23aa4273c8231f5a5553a05ccbd829ed8ae0"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

@@ -383,6 +383,8 @@ it('does not attribute local map responses to an older seeded extract', async ()
   // @ts-expect-error The CLI is a JavaScript entry point.
   await import('../../scripts/course-sheet.mjs');
   expect(io.input).toMatchObject({ extractSources: [] });
+  // Incomplete non-strict output is not an attestation of a complete regenerated sheet.
+  expect([...io.writes.keys()].some((p) => p.endsWith('manifest.json'))).toBe(false);
   // The provenance still describes the untouched network cache.
   expect([...io.writes].find(([p]) => p.endsWith('extract-sources.json'))?.[1]).toBe(
     JSON.stringify(sources),

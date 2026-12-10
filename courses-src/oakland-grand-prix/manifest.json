@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "oakland-grand-prix",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/oakland-grand-prix.osm": "c82cbc125c49a880370e0529c222d566e3b0c52d8cfa7292825806c77c476de7",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/oakland-grand-prix.osm": "ddfb8dc2f4f05a9ca57d1a18882b57511a64cb22c5f6994a5ee68332e0781b88",
+        "courses-src/oakland-grand-prix/out/sheet.json": "9cdff0bf711d8c0b96cdc700c36db12abee83d1f9c835de554a4358ccbe7c192",
+        "courses-src/oakland-grand-prix/route.gpx": "9757187cab54fa284ea99c70d3f4f9ce7e30a5b8c6d42925a298e871bed4b29d",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/oakland-grand-prix/out/frontage.json": "d0e74e598bdf01eb1a2da298d7adf44a8ca8b02ed500224ab53cca34588a099e"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/oakland-grand-prix/course.json": "0bcb06f123aa05d01e7aa955d419a5f1a615921b533554c5ed24474fdadb8857",
+        "courses-src/oakland-grand-prix/route.gpx": "9757187cab54fa284ea99c70d3f4f9ce7e30a5b8c6d42925a298e871bed4b29d",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/oakland-grand-prix/out/draft.json": "fea29a33d78882d534fac9f4f8c5c4913f38d275ac60b045e1cd5bfb1f0b3a45",
+        "courses-src/oakland-grand-prix/out/game.json": "e7661f03f65aac3e71442a990d8c1c6e199e73a7d42664bb1038b04b5c76ace6",
+        "courses-src/oakland-grand-prix/out/report.md": "6acc80ccf68e81d9f8b555d263e4cec5bde984eafa66cc7dd5e08cd858e97417",
+        "courses-src/oakland-grand-prix/out/review.html": "899bfecf3fe065dab3d13dca290a1d7ff44819640e44c39b6dbbb1029f3e3b81",
+        "courses-src/oakland-grand-prix/out/ring.json": "dab49f779f43218b5b900e9beca92b07394a56d913b6cb331cc1bc2cc3f92e8f",
+        "courses-src/oakland-grand-prix/out/road.json": "7f0283fb6f5f53ee1635ddb06aff52d918b79e91fb8a260a573f284ebac02f8c"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/oakland-grand-prix/course.json": "0bcb06f123aa05d01e7aa955d419a5f1a615921b533554c5ed24474fdadb8857",
+        "courses-src/oakland-grand-prix/out/game.json": "e7661f03f65aac3e71442a990d8c1c6e199e73a7d42664bb1038b04b5c76ace6",
+        "courses-src/oakland-grand-prix/out/sheet.json": "9cdff0bf711d8c0b96cdc700c36db12abee83d1f9c835de554a4358ccbe7c192",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/oakland-grand-prix/out/look.json": "af902977b53ccdc4bdf606d484d7948fe202f0b3912665e56a98974e8f31d622"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/oakland-grand-prix.osm": "c82cbc125c49a880370e0529c222d566e3b0c52d8cfa7292825806c77c476de7",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/oakland-grand-prix.osm": "ddfb8dc2f4f05a9ca57d1a18882b57511a64cb22c5f6994a5ee68332e0781b88",
+        "courses-src/oakland-grand-prix/course.json": "0bcb06f123aa05d01e7aa955d419a5f1a615921b533554c5ed24474fdadb8857",
+        "courses-src/oakland-grand-prix/route.gpx": "9757187cab54fa284ea99c70d3f4f9ce7e30a5b8c6d42925a298e871bed4b29d",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/oakland-grand-prix/out/sheet.html": "554adbec59399509cb66c02ad2b9cc01217b84ca4f68448acf8de8eefc0efaee",
+        "courses-src/oakland-grand-prix/out/sheet.json": "9cdff0bf711d8c0b96cdc700c36db12abee83d1f9c835de554a4358ccbe7c192"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

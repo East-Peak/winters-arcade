@@ -1,0 +1,4333 @@
+{
+  "id": "cats-hill-classic",
+  "stretches": [
+    {
+      "frontage": [{ "fromM": 0, "toM": 216, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "lower-straight",
+      "side": -1,
+      "fromM": 0,
+      "toM": 216,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 0, "toM": 216, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "lower-straight",
+      "side": 1,
+      "fromM": 0,
+      "toM": 216,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 216, "toM": 311, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "first-link",
+      "side": -1,
+      "fromM": 216,
+      "toM": 311,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 216, "toM": 311, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "first-link",
+      "side": 1,
+      "fromM": 216,
+      "toM": 311,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 311, "toM": 533, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "hill-approach",
+      "side": -1,
+      "fromM": 311,
+      "toM": 533,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 311, "toM": 533, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "hill-approach",
+      "side": 1,
+      "fromM": 311,
+      "toM": 533,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 533, "toM": 660, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "hill-wall",
+      "side": -1,
+      "fromM": 533,
+      "toM": 660,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "asphalt",
+      "treeEveryM": 66,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 533, "toM": 660, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "hill-wall",
+      "side": 1,
+      "fromM": 533,
+      "toM": 660,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "asphalt",
+      "treeEveryM": 66,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88,
+      "wallSide": 1
+    },
+    {
+      "frontage": [{ "fromM": 660, "toM": 735, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "crest",
+      "side": -1,
+      "fromM": 660,
+      "toM": 735,
+      "confidence": "low",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [
+        { "fromM": 660, "toM": 674.978709358, "class": "residential" },
+        { "fromM": 674.978709358, "toM": 735, "class": "school/park/green" }
+      ],
+      "frontageOverride": false,
+      "id": "crest",
+      "side": 1,
+      "fromM": 660,
+      "toM": 735,
+      "confidence": "low",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 735, "toM": 789, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "wooded-link",
+      "side": -1,
+      "fromM": 735,
+      "toM": 789,
+      "confidence": "low",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingWoodFence",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 22,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [
+        { "fromM": 735, "toM": 750.193078666, "class": "school/park/green" },
+        { "fromM": 750.193078666, "toM": 789, "class": "residential" }
+      ],
+      "frontageOverride": false,
+      "id": "wooded-link",
+      "side": 1,
+      "fromM": 735,
+      "toM": 789,
+      "confidence": "low",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingWoodFence",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 22,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 789, "toM": 996, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "upper-avenue",
+      "side": -1,
+      "fromM": 789,
+      "toM": 996,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88,
+      "wallSide": -1
+    },
+    {
+      "frontage": [
+        { "fromM": 789, "toM": 825.407447974, "class": "residential" },
+        { "fromM": 825.407447974, "toM": 996, "class": "school/park/green" }
+      ],
+      "frontageOverride": false,
+      "id": "upper-avenue",
+      "side": 1,
+      "fromM": 789,
+      "toM": 996,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 996, "toM": 1120, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "upper-descent",
+      "side": -1,
+      "fromM": 996,
+      "toM": 1120,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [
+        { "fromM": 996, "toM": 1075.0966046, "class": "school/park/green" },
+        { "fromM": 1075.0966046, "toM": 1120, "class": "residential" }
+      ],
+      "frontageOverride": false,
+      "id": "upper-descent",
+      "side": 1,
+      "fromM": 996,
+      "toM": 1120,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 1120, "toM": 1321, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "lower-descent",
+      "side": -1,
+      "fromM": 1120,
+      "toM": 1321,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 1120, "toM": 1321, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "lower-descent",
+      "side": 1,
+      "fromM": 1120,
+      "toM": 1321,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 1321, "toM": 1469, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "finish",
+      "side": -1,
+      "fromM": 1321,
+      "toM": 1469,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 22,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 1321, "toM": 1469, "class": "residential" }],
+      "frontageOverride": false,
+      "id": "finish",
+      "side": 1,
+      "fromM": 1321,
+      "toM": 1469,
+      "confidence": "high",
+      "houses": [
+        "dressingVictorian",
+        "dressingSageVictorian",
+        "dressingBungalow"
+      ],
+      "fence": "dressingPicket",
+      "tree": "dressingBareTree",
+      "surface": "concrete",
+      "treeEveryM": 44,
+      "flagsEveryM": 22,
+      "utilityEveryM": 88
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "anchor-0",
+      "stretch": "finish",
+      "prop": "dressingOfficialTent",
+      "atM": 1450,
+      "side": -1,
+      "lateral": 10.5
+    },
+    {
+      "id": "anchor-1",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 8,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-1",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 8,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-2",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 13.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-2",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 13.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-3",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 19,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-3",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 19,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-4",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 24.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-4",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 24.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-5",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 30,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-5",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 30,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-6",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 35.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-6",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 35.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-7",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 41,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-7",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 41,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-8",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 46.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-8",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 46.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-9",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 52,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-9",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 52,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-10",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 57.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-10",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 57.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-11",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 63,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-11",
+      "stretch": "lower-straight",
+      "prop": "dressingBanner",
+      "atM": 63,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-12",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1338,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-12",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1338,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-13",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1343.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-13",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1343.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-14",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1349,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-14",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1349,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-15",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1354.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-15",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1354.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-16",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1360,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-16",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1360,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-17",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1365.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-17",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1365.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-18",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1371,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-18",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1371,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-19",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1376.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-19",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1376.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-20",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1382,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-20",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1382,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-21",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1387.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-21",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1387.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-22",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1393,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-22",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1393,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-23",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1398.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-23",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1398.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-24",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1404,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-24",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1404,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-25",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1409.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-25",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1409.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-26",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1415,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-26",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1415,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-27",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1420.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-27",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1420.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-28",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1426,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-28",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1426,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-29",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1431.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-29",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1431.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-30",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1437,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-30",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1437,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-31",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1442.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-31",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1442.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-32",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1448,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-32",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1448,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-33",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1453.5,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-33",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1453.5,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-34",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1459,
+      "side": -1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-34",
+      "stretch": "finish",
+      "prop": "dressingBanner",
+      "atM": 1459,
+      "side": 1,
+      "lateral": 4.25
+    },
+    {
+      "id": "anchor-35",
+      "stretch": "lower-straight",
+      "prop": "spectator:clapping",
+      "atM": 8,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-35",
+      "stretch": "lower-straight",
+      "prop": "spectator:clapping",
+      "atM": 8,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-36",
+      "stretch": "lower-straight",
+      "prop": "spectator:clapping",
+      "atM": 38,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-36",
+      "stretch": "lower-straight",
+      "prop": "spectator:clapping",
+      "atM": 38,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-37",
+      "stretch": "lower-straight",
+      "prop": "spectator:clapping",
+      "atM": 204,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-38",
+      "stretch": "hill-approach",
+      "prop": "spectator:clapping",
+      "atM": 512,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-39",
+      "stretch": "hill-approach",
+      "prop": "spectator:clapping",
+      "atM": 532,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-40",
+      "stretch": "hill-wall",
+      "prop": "spectator:clapping",
+      "atM": 560,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-41",
+      "stretch": "hill-wall",
+      "prop": "spectator:clapping",
+      "atM": 600,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-42",
+      "stretch": "hill-wall",
+      "prop": "spectator:clapping",
+      "atM": 646,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-42",
+      "stretch": "hill-wall",
+      "prop": "spectator:clapping",
+      "atM": 646,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-43",
+      "stretch": "lower-descent",
+      "prop": "spectator:clapping",
+      "atM": 1300,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-44",
+      "stretch": "finish",
+      "prop": "spectator:clapping",
+      "atM": 1330,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-45",
+      "stretch": "finish",
+      "prop": "spectator:clapping",
+      "atM": 1430,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-45",
+      "stretch": "finish",
+      "prop": "spectator:clapping",
+      "atM": 1430,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-46",
+      "stretch": "finish",
+      "prop": "spectator:clapping",
+      "atM": 1455,
+      "side": -1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-46",
+      "stretch": "finish",
+      "prop": "spectator:clapping",
+      "atM": 1455,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-47",
+      "stretch": "lower-straight",
+      "prop": "spectator:standing",
+      "atM": 27,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-48",
+      "stretch": "lower-straight",
+      "prop": "dressingFlag",
+      "atM": 29,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-49",
+      "stretch": "first-link",
+      "prop": "spectator:standing",
+      "atM": 223,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-50",
+      "stretch": "first-link",
+      "prop": "dressingFlag",
+      "atM": 225,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-51",
+      "stretch": "hill-approach",
+      "prop": "spectator:standing",
+      "atM": 318,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-52",
+      "stretch": "hill-approach",
+      "prop": "dressingFlag",
+      "atM": 320,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-53",
+      "stretch": "hill-wall",
+      "prop": "spectator:standing",
+      "atM": 540,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-54",
+      "stretch": "hill-wall",
+      "prop": "dressingFlag",
+      "atM": 542,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-55",
+      "stretch": "upper-avenue",
+      "prop": "spectator:standing",
+      "atM": 796,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-56",
+      "stretch": "upper-avenue",
+      "prop": "dressingFlag",
+      "atM": 798,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-57",
+      "stretch": "upper-descent",
+      "prop": "spectator:standing",
+      "atM": 1003,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-58",
+      "stretch": "upper-descent",
+      "prop": "dressingFlag",
+      "atM": 1005,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-59",
+      "stretch": "finish",
+      "prop": "spectator:standing",
+      "atM": 1328,
+      "side": 1,
+      "lateral": 5.8
+    },
+    {
+      "id": "anchor-60",
+      "stretch": "finish",
+      "prop": "dressingFlag",
+      "atM": 1330,
+      "side": 1,
+      "lateral": 5.8
+    }
+  ],
+  "resolved": {
+    "anchor-0:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingOfficialTent",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 10.5,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-0:1": {},
+    "anchor-1:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-1:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-10:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-10:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-11:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-11:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-12:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-12:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-13:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-13:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-14:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-14:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-15:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-15:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-16:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-16:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-17:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-17:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-18:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-18:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-19:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-19:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-2:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-2:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-20:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-20:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-21:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-21:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-22:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-22:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-23:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-23:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-24:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-24:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-25:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-25:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-26:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-26:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-27:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-27:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-28:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-28:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-29:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-29:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-3:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-3:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-30:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-30:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-31:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-31:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-32:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-32:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-33:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-33:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-34:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-34:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-35:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-35:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-36:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-36:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-37:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-37:1": {},
+    "anchor-38:-1": {},
+    "anchor-38:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-39:-1": {},
+    "anchor-39:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-4:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-4:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-40:-1": {},
+    "anchor-40:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-41:-1": {},
+    "anchor-41:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-42:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-42:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-43:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-43:1": {},
+    "anchor-44:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-44:1": {},
+    "anchor-45:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-45:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-46:-1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-46:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:clapping",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-47:-1": {},
+    "anchor-47:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-48:-1": {},
+    "anchor-48:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-49:-1": {},
+    "anchor-49:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-5:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-5:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-50:-1": {},
+    "anchor-50:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-51:-1": {},
+    "anchor-51:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-52:-1": {},
+    "anchor-52:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-53:-1": {},
+    "anchor-53:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-54:-1": {},
+    "anchor-54:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-55:-1": {},
+    "anchor-55:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-56:-1": {},
+    "anchor-56:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-57:-1": {},
+    "anchor-57:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-58:-1": {},
+    "anchor-58:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-59:-1": {},
+    "anchor-59:1": {
+      "asset": {
+        "state": "value",
+        "value": "spectator:standing",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-6:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-6:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-60:-1": {},
+    "anchor-60:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingFlag",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 5.8,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "owner"
+      }
+    },
+    "anchor-7:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-7:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-8:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-8:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-9:-1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "anchor-9:1": {
+      "asset": {
+        "state": "value",
+        "value": "dressingBanner",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "lateral": {
+        "state": "value",
+        "value": 4.25,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      }
+    },
+    "crest:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 660.0639816276304,
+            "toM": 734.8502232961048,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434335,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "crest:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 660.0639816276304, "toM": 675, "class": "residential" },
+          {
+            "fromM": 675,
+            "toM": 734.8502232961048,
+            "class": "school/park/green"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434335,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "finish:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 1320.8926224480856, "toM": 1469, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.016353531686946,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.05486369409095,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 21.999036186804688,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "finish:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 1320.8926224480856, "toM": 1469, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.016353531686946,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.05486369409095,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 21.999036186804688,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "first-link:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 215.78869979577942,
+            "toM": 310.97774412692235,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.08560036676349,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.17484613995359,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.08560036676349,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "first-link:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 215.78869979577942,
+            "toM": 310.97774412692235,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.08560036676349,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.17484613995359,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.08560036676349,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "hill-approach:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 310.97774412692235,
+            "toM": 533.4259457356802,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.08924577319016,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.17849154638031,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.08924577319016,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "hill-approach:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 310.97774412692235,
+            "toM": 533.4259457356802,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.08924577319016,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.17849154638031,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.08924577319016,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "hill-wall:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 533.4259457356802,
+            "toM": 660.0639816276304,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 65.81189266825754,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434347,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "hill-wall:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 533.4259457356802,
+            "toM": 660.0639816276304,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 65.81189266825754,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434347,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": true,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "lower-descent:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 1119.901428195917,
+            "toM": 1320.8926224480856,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.99807237360892,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.99614474721807,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.99807237360892,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "lower-descent:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 1119.901428195917,
+            "toM": 1320.8926224480856,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.99807237360892,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.99614474721807,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.99807237360892,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "lower-straight:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 0, "toM": 215.78869979577942, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.95695736580692,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.91391473161384,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.95695736580692,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "lower-straight:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 0, "toM": 215.78869979577942, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.95695736580692,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.91391473161384,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.95695736580692,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "upper-avenue:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 788.6963172974065,
+            "toM": 995.8670372266511,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.90845122449798,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.97924768467499,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": true,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.90845122449798,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "upper-avenue:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 788.6963172974065, "toM": 825, "class": "residential" },
+          {
+            "fromM": 825,
+            "toM": 995.8670372266511,
+            "class": "school/park/green"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 43.90845122449798,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.97924768467499,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.90845122449798,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "upper-descent:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 995.8670372266511,
+            "toM": 1119.901428195917,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.0378957445223,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.03596811813122,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.0378957445223,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "upper-descent:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 995.8670372266511,
+            "toM": 1075,
+            "class": "school/park/green"
+          },
+          { "fromM": 1075, "toM": 1119.901428195917, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.0378957445223,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.03596811813122,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 44.0378957445223,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "wooded-link:-1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 734.8502232961048,
+            "toM": 788.6963172974065,
+            "class": "residential"
+          }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingWoodFence",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 21.937297556085923,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434347,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "wooded-link:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          {
+            "fromM": 734.8502232961048,
+            "toM": 750,
+            "class": "school/park/green"
+          },
+          { "fromM": 750, "toM": 788.6963172974065, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingWoodFence",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingSageVictorian",
+          "dressingBungalow"
+        ],
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "surface": {
+        "state": "value",
+        "value": "asphalt",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingTree",
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 21.937297556085923,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 87.74919022434347,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "low",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    }
+  }
+}

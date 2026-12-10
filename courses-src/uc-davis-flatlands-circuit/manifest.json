@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "course": "uc-davis-flatlands-circuit",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/uc-davis-flatlands-circuit/course.json": "d2d7f6dcd4e6d0e30c5a52b6a09ec3d282068816f4b8e9219f5d003f1ca42928",
+        "courses-src/uc-davis-flatlands-circuit/route.gpx": "1d7b3e142893f39fdb8ad4e1f942d3e8f8db9879ba0097826517cbde1b7bdec2",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/uc-davis-flatlands-circuit/out/draft.json": "2ab8602d23c7c6071c2a84ad1e90282b95372af89d98a964c6233ef827d4f279",
+        "courses-src/uc-davis-flatlands-circuit/out/game.json": "7f5a8bd210a42bc580a5ce6459e79f00bdd56f847c11595fa230f364c21a32c3",
+        "courses-src/uc-davis-flatlands-circuit/out/report.md": "1d0e30d50ccb630e619fd2737a6a273fa8f9a71940f235ae9b449deda6ba9f4c",
+        "courses-src/uc-davis-flatlands-circuit/out/review.html": "0e7654101fc9d7da34fd7a8ba8e57023e1bef7a3b28c615dfbe99c76225fceaf",
+        "courses-src/uc-davis-flatlands-circuit/out/ring.json": "778c37a1d6902eef9d82ecc0d2bf20fbe59e6980df39d210aab436b1c013a079",
+        "courses-src/uc-davis-flatlands-circuit/out/road.json": "b60b49601d1ae3d9dcfd0258aea8444c4a420c328f9da3966128debd3b1d2ee2"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/uc-davis-flatlands-circuit/course.json": "d2d7f6dcd4e6d0e30c5a52b6a09ec3d282068816f4b8e9219f5d003f1ca42928",
+        "courses-src/uc-davis-flatlands-circuit/out/game.json": "7f5a8bd210a42bc580a5ce6459e79f00bdd56f847c11595fa230f364c21a32c3",
+        "courses-src/uc-davis-flatlands-circuit/out/sheet.json": "3205b8dcbbad81a552b66bd3ef313e3f7cf14e5cb250657d03c033f8e28e2054",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/uc-davis-flatlands-circuit/out/look.json": "5a6cbf7bb95e90aed4adc8c5c4bd05aaea3eda553ac41b6d31a37e1f2285f928"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/uc-davis-flatlands-circuit.osm": "f3e4251e5408c403b80efc4e9c92449e0f34cf67c8fa97ada53146b5e2b46fea",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/uc-davis-flatlands-circuit.osm": "77293195228d86ac41eec1c7b998f51b4f6b6c33975ece623bfda0421212737b",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-193624af758ea2ad.json": "83e5526b84319500e2fade20b8e3bf0d8068d102dcd0007b50d2f5ac083de6b0",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-40eb67798fcdad59.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-71ef91e1732a66c3.json": "36008de8a689f44e138aff8e6db2b0dfc8c3576a5aa2a3d4c35d8b1669fbe580",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-85baf9b338e38c02.json": "3a92114dca8beded82ba9af1e8cec898dad5e6b02a199f1af6f73d93a56f9468",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-ae3b898890962aaf.json": "32897ce29b68de76b29e90a9def400dadfefeb920fd47d08103b037ccad33c18",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-bb2d4e6e171b89c2.json": "d26af018cf2fef17c6581bb0c823119ac52f76df292ee92051aeeef657b27107",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-bf70739c7240159e.json": "87e3c5a57bbbc3117d0b5d0ff3952f71497b5e3b300b3e0b1828a81e46cb0712",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/mrlc-c955f659d89d7b2d.json": "f4bed45a8898f2af73211f46ce0aa46e8307e02aa92c3dbb2d487b27a9b14ee4",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-14dafb9e638b7b0e.json": "449a25cacb95890702839012e2e6fd02ab60ebe3d5c4f092d1591354d7f8831d",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-3aca70c1ddcbbfe5.json": "f78f4af5885ab2ecde8fb476b64523bc9929a68710438493a91c55c801659b96",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-46e8c951b512d83c.json": "ce27516717fe3cedfe9ecf588c1c6c1e454892059efd310a906b0def7184e235",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-57573faa06ec6c97.json": "a59e93a0b3dfbd36d0cf98c0613a9055d3e62476e64ed820c209c7929a0eee5a",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-58530de8684c9f25.json": "9d44bfc7d424244832a6396b4198b44e90cd861336a81b9f25f9756e1c43a4ab",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-c5d16a9964d4ed00.json": "0029bd1c0f96cee4f0d7fe1c2c1894977fb0599bce8ca7936f49ec7ff21d606a",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-cb08ea50d44fbd16.json": "1683d428b7e0c45f2a53b57ab5baab728b7c44d3c998fac4c02024c2ffd68f4e",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-cf6ed990bcd5a423.json": "bd062a4b5d5a18773953a83543d0e38d7e62a900fd4972c6f40bf4a734e365d5",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-f82df5fbc35e093b.json": "235ac0ff3dc0395f6a070ae9ac3a42f0752853e15e0abb3c6d47a4f540f52bf7",
+        "courses-src/uc-davis-flatlands-circuit/cache/sheet/weather-ffcab43d305aebb3.json": "ff5b647a2a17fcb1f32915a1ab076e8d8f30c2606603d94b6f4bd313561653ab",
+        "courses-src/uc-davis-flatlands-circuit/course.json": "d2d7f6dcd4e6d0e30c5a52b6a09ec3d282068816f4b8e9219f5d003f1ca42928",
+        "courses-src/uc-davis-flatlands-circuit/route.gpx": "1d7b3e142893f39fdb8ad4e1f942d3e8f8db9879ba0097826517cbde1b7bdec2",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/uc-davis-flatlands-circuit/out/sheet.html": "2302617091823ad430673616d021ae0d26ba9c907190f7485df651ee876673e4",
+        "courses-src/uc-davis-flatlands-circuit/out/sheet.json": "3205b8dcbbad81a552b66bd3ef313e3f7cf14e5cb250657d03c033f8e28e2054"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

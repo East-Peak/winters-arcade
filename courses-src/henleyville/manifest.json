@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "course": "henleyville",
+  "stages": {
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/henleyville/course.json": "44f9b1de0c4bc444d436910c776c71a3eb56e5ef7887b443e94c3e45c7a66057",
+        "courses-src/henleyville/route.gpx": "395984bde66c29e8ca391b03b9458fcf5f9bc4704d205f9ceb31acc87ef3f0a0",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/henleyville/out/draft.json": "fb830b9fe6b7492662c5d1f70099a34893bb80693e35b01c247c07c502a1e36a",
+        "courses-src/henleyville/out/game.json": "1e495882af9bb57026871f573ac240e4033c11474b4b157933daa4769433ff58",
+        "courses-src/henleyville/out/report.md": "3ffe401071c5eda0314f95aa719552e15e3a6f96b089959b8e283291c622486c",
+        "courses-src/henleyville/out/review.html": "36069105ab125a3f8c6c9565291ab92c3b67caf99ae910d824a45d9fc332aaeb",
+        "courses-src/henleyville/out/ring.json": "c6acb04ef74854bbdbdc6ebc7835692391375a133f607dba869ef734ce32d714",
+        "courses-src/henleyville/out/road.json": "6e619f7cb36ae6bb8d2d6498407f4357099a4f44f64912343a493d11fcf87240"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/henleyville/course.json": "44f9b1de0c4bc444d436910c776c71a3eb56e5ef7887b443e94c3e45c7a66057",
+        "courses-src/henleyville/out/game.json": "1e495882af9bb57026871f573ac240e4033c11474b4b157933daa4769433ff58",
+        "courses-src/henleyville/out/sheet.json": "d75dfe30aa9daa23943bbadf39920bcc4f1240fcfdd96b27f85393756bc4241c",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/henleyville/out/look.json": "3a8e696a9cf0ab35d02a2baa65b513172f63d571a17c37042a5478068d07c5e8"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/henleyville.osm": "026ed45b75ed593a07041d1904ea0de217b0d1c299a14f38fc7e57224decc920",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/henleyville.osm": "83b044da76e05f92fe5797d3de10bff2f74fc5c2ccd7da7fada951fe4c883abb",
+        "courses-src/henleyville/cache/sheet/mrlc-01e16954c32cbff1.json": "3a22c094919df5ada267b67ea64126663abc97d02d318c52549882a2102a4e1a",
+        "courses-src/henleyville/cache/sheet/mrlc-06d8e4bea34dc1ea.json": "a47348c61f12708b107a398ea0dec41be8a183768b58ce04a48a034be4e66d16",
+        "courses-src/henleyville/cache/sheet/mrlc-06e73afef0aae880.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-2735445d41ac7530.json": "b1667bca0a5246f10bfc74c173d082ee21875f77c4a38b2c05476de00c68aee3",
+        "courses-src/henleyville/cache/sheet/mrlc-27a7c671ec575347.json": "3c687c47c157f2f3e775940340687029ba8db4160019145ccd69b5dc52d22cc1",
+        "courses-src/henleyville/cache/sheet/mrlc-2d7ca1eff978ba63.json": "2486cdefc28a50360cd881cf7abf19b13baf3653ac8ca90cfe93e25df9b8623d",
+        "courses-src/henleyville/cache/sheet/mrlc-30bf40bdb248d640.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-30cf360bb3bb422f.json": "cc87be2016bb2d8056b05a7abb2aa8c80fc1e1eabd9e648bdf7da01fa2483358",
+        "courses-src/henleyville/cache/sheet/mrlc-4124f33120f5ced0.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-5c6b88f9b3216f35.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-620045cc515aa323.json": "c425edc54a0962016180851eb9e7e9d65950cf23f23c7d00c7e1ed651aca1ef4",
+        "courses-src/henleyville/cache/sheet/mrlc-6c7f06fdeb874ede.json": "5dadd3e603f5488f34b1093f50022238f55961fda5fa63653eda6781c8943b80",
+        "courses-src/henleyville/cache/sheet/mrlc-88af7cc0624f01a9.json": "d0cb8d4c5c6689d51955ade076cf4e6b23be650118a801c511336202247a0a83",
+        "courses-src/henleyville/cache/sheet/mrlc-8a7a6298e24d901c.json": "d4e97ea6fd55dc9843d1b6164c1525d4bbb8ff6cc7ff0f1b53b4975bcb2738b4",
+        "courses-src/henleyville/cache/sheet/mrlc-8f6324f10927657d.json": "88a41d58ed5963abc91503b861a1967a2564bd01df0ca224156580cb4508049d",
+        "courses-src/henleyville/cache/sheet/mrlc-96bbbca7bd8311ba.json": "e81faf058ea9374a1741c1f57f17feef791d8a644d98d47f7ea3ef971844b477",
+        "courses-src/henleyville/cache/sheet/mrlc-a1e009b932709154.json": "6e3cb72883744ec83fbba7895bc4fdec33f4ab2b8e484a0d0267d065efecaa11",
+        "courses-src/henleyville/cache/sheet/mrlc-a2342b246d8ead64.json": "e3ad06cd247011e34c9ee552519789390febd30e7638484deef5537d808a2fa9",
+        "courses-src/henleyville/cache/sheet/mrlc-a4e4972b2d56a532.json": "3fa89e8e0dcbd118d3585530cb5e540b9fd99a1e6ecce46d7df26b3a79b20b41",
+        "courses-src/henleyville/cache/sheet/mrlc-b245975be19c755e.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-b59c1f9427156f29.json": "2d3c81ace3b50c1a8ff57d6b4ee2995415b8365e818c1103a3cc8cf44277169c",
+        "courses-src/henleyville/cache/sheet/mrlc-b91672ad0e114687.json": "2e2607f12d614f662b0f2f3632dff8dfabb24e135561f54574bc1939cd96ba70",
+        "courses-src/henleyville/cache/sheet/mrlc-bbc48a29b5e8eb43.json": "4f8d2400c7e20024805622c31c217397374dab601a10b5f3519b74dacecc9207",
+        "courses-src/henleyville/cache/sheet/mrlc-cd320d7a0c9b6d14.json": "0bf40290a9d1c1fd3857a823403960465489c83c494e30b1b285d8766116e6c0",
+        "courses-src/henleyville/cache/sheet/mrlc-e4efec364ffdfa20.json": "785ced2ecfe98b2196b31ef4f679b39dfaa0e13e39bbe7787d303017fdfc9ab5",
+        "courses-src/henleyville/cache/sheet/mrlc-e7215489cc54ab7a.json": "29a31b20fb133dc8b2c009ec9f27ac3a3855bc27d6778a4660afa0f499ce0117",
+        "courses-src/henleyville/cache/sheet/mrlc-ec46229de54613dc.json": "80a3a96f7285822543cde720b06ef7d2436a38582375c79827f57fb0f9fa46e2",
+        "courses-src/henleyville/cache/sheet/mrlc-f0f6ef4f957c7cd7.json": "dfd60452217b65cfd01173a71bc7640c3f0559244310608af93f229aa71b5adb",
+        "courses-src/henleyville/cache/sheet/mrlc-f2ecfa5aaf1f37fa.json": "4a0d6949d0728aed7e3bf1249b937d9fbab8ab81588225cb35ec242614dbe7a7",
+        "courses-src/henleyville/cache/sheet/mrlc-fb558c129fb7229c.json": "5806b3fd8efe03f4ff44513def526cf495d10f37e40d78d39a184c36de0b02fb",
+        "courses-src/henleyville/cache/sheet/weather-09bd6e81e3e0c1ad.json": "e508c050678e341920d937b144aec9f3e07bfeadcd0e3658d63cc88e7d6a6148",
+        "courses-src/henleyville/cache/sheet/weather-4e0398ca9141868b.json": "30f37242527d83066e45dd078ca3842477f73d7d250569d8e7ed33cddc67c642",
+        "courses-src/henleyville/cache/sheet/weather-74e977fe36503ccf.json": "0c6e512b9673df998ec0abefa2e5c075ccad12a34922ae0bb992634b65e8b3c7",
+        "courses-src/henleyville/cache/sheet/weather-7573d554c551c835.json": "62c7217cde721fb7651432b63bfc7dbd473fc42a9eaa572292f07382f60c9e0b",
+        "courses-src/henleyville/cache/sheet/weather-7aa09455456c3737.json": "cce72d858320122c963cf637db10125dcfb7bc6bd71dad4cee084b6fc17e076a",
+        "courses-src/henleyville/cache/sheet/weather-909e3dd3ae70cb0d.json": "6daa5a02407d2631932821cb4c43241fb67add25539dc6d788b40f8613b715cf",
+        "courses-src/henleyville/cache/sheet/weather-b92045c4a2a42f45.json": "a5b7149e09aef23d904601d74b49b6a7d2ba5f39c9faab29fbca5de36e22f40d",
+        "courses-src/henleyville/cache/sheet/weather-d4a92784e299f4c4.json": "06e9eaeff3d79072bce049e49b319e154cc86545a68d2029f0ba724f68596ab9",
+        "courses-src/henleyville/cache/sheet/weather-db8a7e1032879d32.json": "092c6aa6bff5fe90b648a26a22c19915eaa02644b1d9237206f065db70598dc3",
+        "courses-src/henleyville/cache/sheet/weather-df39635e91dbdb3a.json": "1db8407f93320003e49e9b0bac7ce7f9e84e9efd2e2dba88c146724aa4e277cd",
+        "courses-src/henleyville/course.json": "44f9b1de0c4bc444d436910c776c71a3eb56e5ef7887b443e94c3e45c7a66057",
+        "courses-src/henleyville/route.gpx": "395984bde66c29e8ca391b03b9458fcf5f9bc4704d205f9ceb31acc87ef3f0a0",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/henleyville/out/sheet.html": "51a60a2110ca013589fe73f2db62f2ba4746ed70d7c4d49c72fc49b657b23a5d",
+        "courses-src/henleyville/out/sheet.json": "d75dfe30aa9daa23943bbadf39920bcc4f1240fcfdd96b27f85393756bc4241c"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "course": "watsonville",
+  "stages": {
+    "frontage": {
+      "verified": false,
+      "inputs": {
+        "@built/watsonville.osm": "a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/watsonville.osm": "6b1093b403dcc22c84a12d963e3443a97285192322796c068dac8ea22617e230",
+        "courses-src/watsonville/out/sheet.json": "c66167a9d2d483372b2b4504cbd470dba80a5e177df92302977cb084e6a71aec",
+        "courses-src/watsonville/route.gpx": "fb7f77d3581a8f0572523e997ed878d582ddc0f5834f73c8fb59a5fceab3e555",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
+      },
+      "outputs": {
+        "courses-src/watsonville/out/frontage.json": "162c91a027746f543a0b1519fa34fe5258a87b63917d726e35bbbcbf567e0271"
+      },
+      "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
+      "dependsOn": ["sheet"]
+    },
+    "geometry": {
+      "verified": false,
+      "inputs": {
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "courses-src/watsonville/course.json": "b5f87d7c2d484ec2d49c63962df101c7ae1e4a3eca17c76eabe3981f8569034e",
+        "courses-src/watsonville/route.gpx": "fb7f77d3581a8f0572523e997ed878d582ddc0f5834f73c8fb59a5fceab3e555",
+        "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
+        "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
+      },
+      "outputs": {
+        "courses-src/watsonville/out/draft.json": "5894e8610adb4dbad4cb8585cbbc66eec7db8d1fe6d9c98c211ec0334916e056",
+        "courses-src/watsonville/out/game.json": "a413bdfc3757019ea73c4f43249b0c14ba5172dbb3852473c47bfa98199a0217",
+        "courses-src/watsonville/out/report.md": "b0c9ff10b5b8de7de70a4a96885d6056d50d07e97da272c8efc7cbf5d6707bfe",
+        "courses-src/watsonville/out/review.html": "50996d7691ae4addef83c77e6eb28a4fbd8a5bd9c97cf290690f51f0bc58fdda",
+        "courses-src/watsonville/out/ring.json": "aced3aacf710fcb059cea529ab23c90d277e9b44c90f348855c1001d561d065e",
+        "courses-src/watsonville/out/road.json": "d4be4b526909e214031bfc012110be39cb0baa71119b2e81b393598c633012e0"
+      },
+      "versions": { "compiler": "course-draft/1", "schema": "course/1" },
+      "dependsOn": []
+    },
+    "look": {
+      "verified": false,
+      "inputs": {
+        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "courses-src/watsonville/course.json": "b5f87d7c2d484ec2d49c63962df101c7ae1e4a3eca17c76eabe3981f8569034e",
+        "courses-src/watsonville/out/game.json": "a413bdfc3757019ea73c4f43249b0c14ba5172dbb3852473c47bfa98199a0217",
+        "courses-src/watsonville/out/sheet.json": "c66167a9d2d483372b2b4504cbd470dba80a5e177df92302977cb084e6a71aec",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
+      },
+      "outputs": {
+        "courses-src/watsonville/out/look.json": "7a4529b469b31e878683dfa7ec45811e9985647a6f17b901399678b7be3a6c85"
+      },
+      "versions": { "compiler": "look/1", "kit": "scenery/1" },
+      "dependsOn": ["sheet"]
+    },
+    "sheet": {
+      "verified": false,
+      "inputs": {
+        "@built/watsonville.osm": "a1676b5b854ac4d38c97279cdb13d63afb8a40adc9241057e3ee491635786a95",
+        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
+        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@map/watsonville.osm": "6b1093b403dcc22c84a12d963e3443a97285192322796c068dac8ea22617e230",
+        "courses-src/watsonville/course.json": "b5f87d7c2d484ec2d49c63962df101c7ae1e4a3eca17c76eabe3981f8569034e",
+        "courses-src/watsonville/route.gpx": "fb7f77d3581a8f0572523e997ed878d582ddc0f5834f73c8fb59a5fceab3e555",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-sheet.mjs": "f37f3433442669e1d6b40a87c7990aa31306ae7db762cd1bc45e7f1043bbd79c",
+        "scripts/courses-character.mjs": "8fa6c373f83b5d787c4c06f6bb8566be5ca940512f0e824be0e1629243a550f7",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/seasonPicker/calendar.data.json": "e8838f05e7667c64e6edb0b60c6107b4461e62c106f966b6c8ed0d5538a35587"
+      },
+      "outputs": {
+        "courses-src/watsonville/out/sheet.html": "ccd9bd44bb102cbb0f0a9685e18e8c5cb6e19c339ff3808ac64732c5701f1a35",
+        "courses-src/watsonville/out/sheet.json": "c66167a9d2d483372b2b4504cbd470dba80a5e177df92302977cb084e6a71aec"
+      },
+      "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
+      "dependsOn": ["geometry"]
+    }
+  }
+}
