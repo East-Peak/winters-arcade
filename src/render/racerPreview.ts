@@ -1,4 +1,7 @@
 import {
+  Box3,
+  Mesh,
+  Vector3,
   Color,
   DirectionalLight,
   HemisphereLight,
@@ -23,6 +26,9 @@ export function createRacerPreview(canvas: HTMLCanvasElement) {
     sun.position.set(...SUN.direction);
     scene.add(sun);
     const camera = new PerspectiveCamera(35, 1, 0.1, 60);
+    const bounds = new Box3();
+    const center = new Vector3();
+    const corner = new Vector3();
     let owned: ReturnType<typeof createOwnedRider> | undefined;
     let rear = false,
       closed = false,
@@ -46,18 +52,39 @@ export function createRacerPreview(canvas: HTMLCanvasElement) {
       if (owned) {
         const actor = owned.actor;
         actor.pedal?.(phase * 3);
-        // Rear uses the race camera's viewing elevation, zoomed to inspect the rider.
+        // Fit the visible bike/rider, including its current pedal pose, into the canvas.
+        actor.root.updateMatrixWorld(true);
+        bounds.makeEmpty();
+        actor.root.traverseVisible((node) => {
+          if (node instanceof Mesh) bounds.expandByObject(node);
+        });
+        bounds.getCenter(center);
         const rig = rigForAspect(window.innerWidth / window.innerHeight, window.innerHeight);
-        const targetY = 1.1;
-        const distance = 5.8 / Math.min(1, camera.aspect);
         const yaw = rear ? 0 : Math.PI * 0.78 + Math.sin(phase * 0.3) * 0.28;
-        const elevation = rear ? Math.atan2(rig.height - targetY, rig.back) : 0.16;
-        camera.position.set(
-          Math.sin(yaw) * distance,
-          targetY + Math.tan(elevation) * distance,
-          Math.cos(yaw) * distance,
+        // Preserve the race camera's sightline to the rider, but move closer for inspection.
+        const elevation = rear ? Math.atan2(rig.height - center.y, rig.back) : 0.16;
+        const direction = new Vector3(
+          Math.sin(yaw) * Math.cos(elevation),
+          Math.sin(elevation),
+          Math.cos(yaw) * Math.cos(elevation),
         );
-        camera.lookAt(0, targetY, 0);
+        camera.position.copy(center).add(direction);
+        camera.lookAt(center);
+        const inverse = camera.quaternion.clone().invert();
+        const tanY = Math.tan((camera.fov * Math.PI) / 360);
+        const tanX = tanY * camera.aspect;
+        let distance = 0;
+        for (const x of [bounds.min.x, bounds.max.x])
+          for (const y of [bounds.min.y, bounds.max.y])
+            for (const z of [bounds.min.z, bounds.max.z]) {
+              corner.set(x, y, z).sub(center).applyQuaternion(inverse);
+              distance = Math.max(
+                distance,
+                corner.z + (Math.abs(corner.x) * 1.12) / tanX,
+                corner.z + (Math.abs(corner.y) * 1.12) / tanY,
+              );
+            }
+        camera.position.copy(center).addScaledVector(direction, distance);
         actor.faceCamera?.(camera);
       }
       renderer.render(scene, camera);

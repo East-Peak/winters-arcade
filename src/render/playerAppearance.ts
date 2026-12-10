@@ -74,8 +74,11 @@ export const RACER_ROWS: readonly RacerRow[] = [
   { key: 'hairShape', label: 'Hair style', options: words(['short', 'bun', 'none']) },
   {
     key: 'facialHair',
-    label: 'Mustache',
-    options: words(['none', 'chevron', 'handlebar', 'stubble', 'beard']),
+    label: 'Facial hair',
+    options: named(
+      ['none', 'chevron', 'handlebar', 'stubble', 'beard'],
+      ['None', 'Mustache', 'Handlebar', 'Stubble', 'Beard'],
+    ),
   },
   {
     key: 'helmet',
@@ -89,6 +92,8 @@ export const RACER_ROWS: readonly RacerRow[] = [
     label: 'Lenses',
     options: named([0, 1, 2, 3], ['Smoke', 'Blue', 'Rose', 'Light gray']),
   },
+  { key: 'sock', label: 'Socks', options: trim },
+  { key: 'shoe', label: 'Shoes', options: trim },
   { key: 'jersey', label: 'Jersey', options: cloth },
   {
     key: 'shorts',
@@ -98,8 +103,6 @@ export const RACER_ROWS: readonly RacerRow[] = [
       ['Ink', 'Deep teal', 'Brown', 'Cream', 'Gold', 'Rust'],
     ),
   },
-  { key: 'sock', label: 'Socks', options: trim },
-  { key: 'shoe', label: 'Shoes', options: trim },
 ];
 export function cycleRacer(racer: Racer, key: keyof Racer, step: -1 | 1): Racer {
   const options = RACER_ROWS.find((r) => r.key === key)!.options;

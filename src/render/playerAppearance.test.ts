@@ -43,10 +43,10 @@ describe('player appearance stays in rendering', () => {
       'glasses',
       'frame',
       'lens',
-      'jersey',
-      'shorts',
       'sock',
       'shoe',
+      'jersey',
+      'shorts',
     ]);
   });
   it('randomizes deterministically without race entropy and validates every generated choice', () => {
