@@ -5,7 +5,8 @@
   pointer-events: none;
 }
 .tutorial-layer[hidden],
-.tutorial-spotlight[hidden] {
+.tutorial-spotlight[hidden],
+.tutorial-glyph[hidden] {
   display: none;
 }
 .tutorial-spotlight {
@@ -14,35 +15,20 @@
   width: 100%;
   height: 100%;
 }
-.tutorial-glyph {
-  display: block;
-  width: fit-content;
-  padding: 4px 8px;
-  border: 2px solid #f7d250;
-  border-radius: 4px;
-  margin-bottom: 6px;
-}
-.tutorial-glyph[hidden] {
-  display: none;
-}
 .tutorial-panel {
   position: absolute;
   z-index: 30;
-  left: 0;
-  right: 0;
-  margin: auto;
   box-sizing: border-box;
   overflow: auto;
-  padding: 10px 12px;
-  border: 2px solid #f7d250;
-  background: #181a29f2;
-  color: #fff8dc;
-  font: 12px/1.3 monospace;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 18px/1.25 var(--text);
   pointer-events: auto;
-  box-shadow: 4px 4px 0 #0008;
-}
-.tutorial-panel[hidden] {
-  display: none;
+  box-shadow: 4px 5px 0 var(--ink);
 }
 .tutorial-panel header,
 .tutorial-panel footer,
@@ -50,39 +36,123 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 .tutorial-panel header {
-  font-size: 11px;
+  margin: -14px -18px 8px;
+  padding: 10px 18px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--gold);
+  font: 16px/1.2 var(--display);
 }
 .tutorial-panel small {
-  color: #f7d250;
+  font: 14px/1.2 var(--text);
+  font-weight: 700;
 }
 .tutorial-goal {
-  margin: 8px 0;
+  margin: 8px 0 12px;
+  font: 22px/1.25 var(--display);
 }
 .tutorial-hint {
-  margin: 6px 0;
-  font-size: 11px;
+  margin: 8px 0;
+}
+.tutorial-glyph {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.tutorial-glyph kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: var(--gold);
+  font: 16px/1 var(--display);
+}
+.tutorial-progress {
+  margin: 10px 0;
+  font: 18px/1 var(--display);
 }
 .tutorial-progress progress {
+  appearance: none;
   min-width: 0;
   width: 100%;
-  accent-color: #f7d250;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ink);
+  accent-color: var(--gold);
+}
+.tutorial-progress progress::-webkit-progress-bar {
+  background: var(--ink);
+}
+.tutorial-progress progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.tutorial-progress progress::-moz-progress-bar {
+  background: var(--gold);
 }
 .tutorial-panel button {
-  min-height: 36px;
-  margin-top: 6px;
-  border: 1px solid #f7d250;
-  background: #272c44;
-  color: inherit;
-  font: inherit;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.1 var(--display);
   cursor: pointer;
+}
+.tutorial-panel button[data-command] {
+  background: var(--gold);
+}
+.tutorial-panel button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.tutorial-panel button:focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
 }
 .tutorial-panel button:disabled {
   opacity: 0.45;
 }
+.tutorial-panel[data-phase='nice'] header {
+  font-size: 42px;
+  color: var(--paper);
+  background: var(--leaf);
+}
 .tutorial-highlight {
-  outline: 2px solid #f7d250;
-  outline-offset: 3px;
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+@media (max-width: 599px) {
+  .tutorial-panel {
+    padding: 10px 12px;
+    border-radius: 12px 12px 0 0;
+    font-size: 16px;
+  }
+  .tutorial-panel header {
+    margin: -10px -12px 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .tutorial-goal {
+    font-size: 18px;
+  }
+  #stage.touch[data-tutorial] .wr-radar {
+    bottom: max(
+      calc(100% - var(--ctl-action-t) + 12px),
+      calc(100% - var(--tutorial-sheet-top) + 12px)
+    );
+    min-height: 0;
+  }
 }

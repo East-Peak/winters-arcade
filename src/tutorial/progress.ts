@@ -5,6 +5,7 @@ export interface Progress {
   readonly current: string;
   readonly completed: readonly string[];
   readonly skipped: readonly string[];
+  readonly graduation?: { readonly place: number; readonly time: number };
 }
 const known = (id: unknown): id is string =>
   typeof id === 'string' && LESSONS.some((l) => l.id === id);
@@ -17,10 +18,22 @@ export function parseProgress(raw: string | null): Progress {
     const value = data as Record<string, unknown>;
     const ids = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter(known))] : []);
     const completed = ids(value.completed);
+    const result = value.graduation as Progress['graduation'];
+    const graduation =
+      result &&
+      Number.isInteger(result.place) &&
+      result.place >= 1 &&
+      result.place <= 12 &&
+      typeof result.time === 'number' &&
+      Number.isFinite(result.time) &&
+      result.time > 0
+        ? { place: result.place, time: result.time }
+        : undefined;
     return {
       version: 1,
       current: known(value.current) ? value.current : 'line',
       completed,
+      ...(graduation && { graduation }),
       skipped: ids(value.skipped).filter((id) => !completed.includes(id)),
     };
   } catch {

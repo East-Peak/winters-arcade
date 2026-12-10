@@ -173,8 +173,8 @@
 .main-menu-item[aria-disabled='true'][aria-current='true'] .menu-label {
   opacity: 1;
 }
-/* The one mode that plays is always the loudest line. */
-.main-menu-item[data-menu-id='single-race'] {
+/* Training is the first, most prominent way into the game. */
+.main-menu-item[data-menu-id='tutorial'] {
   min-height: 76px;
   flex-direction: column;
   align-items: start;
@@ -182,7 +182,7 @@
   gap: 4px;
   margin-bottom: 8px;
 }
-.main-menu-item[data-menu-id='single-race'] .menu-label {
+.main-menu-item[data-menu-id='tutorial'] .menu-label {
   font-size: 40px;
   color: var(--gold);
   text-shadow:
@@ -223,7 +223,7 @@
   filter: drop-shadow(0 3px 0 var(--ink));
   animation: cursor-nudge 900ms ease-in-out infinite;
 }
-.main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+.main-menu-item[data-menu-id='tutorial'][aria-current='true']::before {
   top: 30px;
   width: 32px;
   height: 32px;
@@ -394,14 +394,14 @@
   .main-menu-item .menu-label {
     font-size: clamp(17px, 5.2vw, 20px);
   }
-  .main-menu-item[data-menu-id='single-race'] {
+  .main-menu-item[data-menu-id='tutorial'] {
     min-height: 62px;
     margin-bottom: 2px;
   }
-  .main-menu-item[data-menu-id='single-race'] .menu-label {
+  .main-menu-item[data-menu-id='tutorial'] .menu-label {
     font-size: clamp(24px, 7.2vw, 28px);
   }
-  .main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+  .main-menu-item[data-menu-id='tutorial'][aria-current='true']::before {
     top: 24px;
     width: 26px;
     height: 26px;
@@ -475,15 +475,15 @@
   .main-menu-item .menu-label {
     font-size: 18px;
   }
-  .main-menu-item[data-menu-id='single-race'] {
+  .main-menu-item[data-menu-id='tutorial'] {
     min-height: 50px;
     margin-bottom: 0;
     gap: 0;
   }
-  .main-menu-item[data-menu-id='single-race'] .menu-label {
+  .main-menu-item[data-menu-id='tutorial'] .menu-label {
     font-size: 26px;
   }
-  .main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+  .main-menu-item[data-menu-id='tutorial'][aria-current='true']::before {
     top: 22px;
     width: 24px;
     height: 24px;
@@ -531,4 +531,17 @@
   .main-menu-item[aria-disabled='true'] {
     min-height: 36px;
   }
+}
+
+.menu-new {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 4px 6px;
+  border: 2px solid var(--ink);
+  background: var(--hot);
+  color: var(--paper);
+  font: 14px/1 var(--display);
+  text-shadow: none;
+  vertical-align: middle;
+  transform: rotate(-5deg);
 }

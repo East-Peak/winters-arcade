@@ -30,6 +30,10 @@ const sample = (patch: Partial<Observation> = {}): Observation => ({
   s: 50,
   corner: 200,
   racing: true,
+  cornerId: null,
+  crashed: false,
+  finished: false,
+  finishTime: null,
   ...patch,
 });
 const run = (id: string, seconds: number, patch: Partial<Observation> = {}) => {
@@ -130,7 +134,7 @@ describe('lesson director', () => {
     expect(skipped.skipped).toEqual(['line']);
     expect(skipped.completed).toEqual([]);
     const reordered = [...LESSONS].reverse();
-    expect(beginLesson(reordered, 'unknown', sample()).id).toBe('move-up');
+    expect(beginLesson(reordered, 'unknown', sample()).id).toBe('graduation');
     expect(run('line', 20).phase).toBe('card');
   });
 });
@@ -143,6 +147,9 @@ it('teaches matches before zones and requires earned matches, a real ignition, a
     'matches',
     'boost',
     'move-up',
+    'corners',
+    'sprint',
+    'graduation',
   ]);
   let s = advanceLesson(LESSONS, beginLesson(LESSONS, 'matches', sample()), sample());
   s = tickLesson(LESSONS, s, sample({ time: 1, attack: true, speed: 12 }));

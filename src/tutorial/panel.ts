@@ -3,10 +3,8 @@ import { el } from '../ui/dom';
 import { TUTORIAL_COPY as COPY } from '../ui/copy';
 import { LESSONS, type LessonState } from './director';
 import './panel.css';
-export function panelBox(width: number, height: number) {
-  const top = height <= 420 ? 48 : 106;
-  return { width: Math.min(440, width - 24), top, maxHeight: Math.min(180, height - top - 100) };
-}
+import { panelBox } from './layout';
+export { panelBox } from './layout';
 export function createPanel(
   command: () => void,
   quit: () => void,
@@ -24,7 +22,7 @@ export function createPanel(
   };
   const heading = el('strong', '', COPY.title);
   const ordinal = el('small');
-  const glyph = el('kbd', 'tutorial-glyph');
+  const glyph = el('div', 'tutorial-glyph');
   const acknowledge = el('small', '', COPY.acknowledge);
   const spotlight = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   spotlight.classList.add('tutorial-spotlight');
@@ -40,7 +38,7 @@ export function createPanel(
   const card = el(
     'section',
     'tutorial-panel',
-    el('header', '', heading, el('small', '', COPY.draft)),
+    el('header', '', heading),
     ordinal,
     goal,
     glyph,
@@ -81,8 +79,48 @@ export function createPanel(
       command();
     }
   };
+  let targets: SpotlightBox[] = [];
+  let frozenRoad = false;
+  const visibleBoxes = (selector: string): SpotlightBox[] =>
+    [...document.querySelectorAll(selector)]
+      .map((node) => node.getBoundingClientRect())
+      .filter((b) => b.width > 0 && b.height > 0);
   const fit = () => {
-    const b = panelBox(window.innerWidth, window.innerHeight);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const controls = visibleBoxes('.wa-steer, .wa-action, .wa-push, .wa-ease');
+    const controlsTop = controls.length
+      ? Math.min(...controls.map((b) => b.top))
+      : height - (width < 600 ? 100 : 0);
+    const hud = visibleBoxes('.hud-you, .hud-effort, .wr-road');
+    const hudBottom = hud.length
+      ? Math.max(...hud.map((b) => b.top + b.height))
+      : width < 600
+        ? 116
+        : 180;
+    const pips = visibleBoxes('.hud-pad');
+    const initial = panelBox(
+      width,
+      height,
+      [...targets, ...pips],
+      controlsTop,
+      hudBottom,
+      frozenRoad,
+    );
+    document.querySelector('#stage')?.setAttribute('data-tutorial', '');
+    (document.querySelector('#stage') as HTMLElement | null)?.style.setProperty(
+      '--tutorial-sheet-top',
+      `${initial.top}px`,
+    );
+    const b = panelBox(
+      width,
+      height,
+      [...hud, ...pips, ...visibleBoxes('.wr-radar, .wr-map'), ...targets],
+      controlsTop,
+      hudBottom,
+      frozenRoad,
+    );
+    card.style.left = `${b.left}px`;
     card.style.width = `${b.width}px`;
     card.style.top = `${b.top}px`;
     card.style.maxHeight = `${b.maxHeight}px`;
@@ -101,13 +139,31 @@ export function createPanel(
       setHeld(briefing || state.phase === 'retry' || state.phase === 'done');
       const intro = words.cards[state.card];
       ordinal.textContent = COPY.lesson(LESSONS.indexOf(lesson) + 1, LESSONS.length);
-      glyph.textContent = intro?.glyph ?? '';
+      if (card.dataset['phase'] !== state.phase) card.scrollTop = 0;
+      card.dataset['phase'] = state.phase;
+      glyph.replaceChildren(
+        ...(intro?.glyph ?? '')
+          .split(/(\s+|[/·])/)
+          .filter(Boolean)
+          .map((token) =>
+            /^(←|→|↑|↓|↔|A|D|W|S|SPACE|DRAG|PUSH|MATCH)$/.test(token)
+              ? el('kbd', '', token)
+              : document.createTextNode(token),
+          ),
+      );
+
       glyph.hidden = !briefing;
       acknowledge.hidden = !briefing;
       spotlight.toggleAttribute('hidden', !briefing);
       heading.textContent =
         state.phase === 'nice' ? COPY.nice : state.phase === 'done' ? COPY.complete : COPY.title;
       goal.textContent = state.phase === 'done' ? COPY.more : briefing ? intro!.text : words.goal;
+      if (
+        state.id === 'graduation' &&
+        state.memory.finishPlace !== undefined &&
+        (state.phase === 'nice' || state.phase === 'done')
+      )
+        goal.textContent = COPY.result(state.memory.finishPlace, state.memory.finishTime!);
       hint.textContent =
         state.phase === 'retry' ? ('retry' in words ? words.retry : COPY.retryHint) : words.hint;
       hint.hidden = briefing || (state.phase === 'live' && !state.hint);
@@ -123,7 +179,7 @@ export function createPanel(
         state.phase === 'done' ? '' : briefing ? lesson.cards[state.card]! : lesson.highlight;
       const selector =
         next === 'steer'
-          ? '.wa-steer, .tutorial-glyph'
+          ? '.wa-steer'
           : next === 'place'
             ? '.hud-place'
             : next === 'legs'
@@ -133,6 +189,11 @@ export function createPanel(
                 : next === 'zone' || next === 'road'
                   ? '.wr-tick-pad, .wr-pad'
                   : '.hud-legs-label';
+      targets = visibleBoxes(selector);
+      const projected = next === 'road' ? road() : null;
+      if (projected) targets.push(projected);
+      frozenRoad = briefing && next === 'road';
+      fit();
       if (briefing) {
         const holes: SpotlightBox[] = [...document.querySelectorAll(selector)]
           .map((node) => node.getBoundingClientRect())
@@ -153,6 +214,7 @@ export function createPanel(
       setHeld(false);
       clear();
       root.hidden = true;
+      document.querySelector('#stage')?.removeAttribute('data-tutorial');
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('resize', fit);
     },

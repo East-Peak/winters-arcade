@@ -18,6 +18,10 @@ const state = beginLesson(LESSONS, 'line', {
   s: 30,
   corner: 200,
   racing: true,
+  cornerId: null,
+  crashed: false,
+  finished: false,
+  finishTime: null,
 });
 it.each([
   [320, 568],
@@ -157,5 +161,19 @@ it('releases GOT IT focus before live Space can burn a match and blocks held-key
   expect(command).not.toHaveBeenCalled();
   panel.paint({ ...state, phase: 'live' });
   expect(document.activeElement).not.toBe(button);
+  panel.dispose();
+});
+it('uses separate keycaps, keeps the owner DRAFT tag private, and gives NICE its own treatment', () => {
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  panel.paint(state);
+  expect(panel.root.querySelector('header')?.textContent).not.toContain('DRAFT');
+  expect(panel.root.querySelectorAll('.tutorial-glyph kbd').length).toBeGreaterThan(1);
+  panel.paint({ ...state, phase: 'nice', progress: 1 });
+  expect(panel.root.querySelector('[data-phase="nice"]')).not.toBeNull();
+  expect(panel.root.querySelector('progress')?.value).toBe(1);
   panel.dispose();
 });

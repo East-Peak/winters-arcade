@@ -12,6 +12,8 @@ import { pauseScreen, resultsScreen, titleScreen } from '../ui/screens';
 import type { GameView } from './game';
 
 export interface StageViewParts {
+  onTutorial?(): void;
+  tutorialNew?: boolean;
   skipLesson?(): void;
   titleMusic?: TitleMusic;
   /** Where screens go: the title, the pause menu, the podium, the results. */
@@ -71,7 +73,12 @@ export function createStageView(parts: StageViewParts): GameView {
       hud.reset();
       readouts.reset();
       screens.replaceChildren(
-        titleScreen({ ...handlers, ...(parts.titleMusic && { titleMusic: parts.titleMusic }) }),
+        titleScreen({
+          ...handlers,
+          ...(parts.onTutorial && { onTutorial: parts.onTutorial }),
+          ...(parts.tutorialNew !== undefined && { tutorialNew: parts.tutorialNew }),
+          ...(parts.titleMusic && { titleMusic: parts.titleMusic }),
+        }),
       );
     },
     race() {

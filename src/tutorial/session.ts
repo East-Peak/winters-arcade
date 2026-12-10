@@ -1,3 +1,8 @@
+import { createRace, results, stepRace } from '../game/race';
+import { fieldPlan } from '../game/field';
+import { rosterFor } from '../game/roster';
+import { CALM, type Wind } from '../sim';
+import { NO_WILD, type Wild } from '../track/wild';
 import { GAME } from '../game/config';
 import type { Control, Race } from '../game/types';
 import type { Track } from '../track/types';
@@ -16,11 +21,21 @@ import { observe, setupLesson, stepTraining, trainingTrack } from './race';
 export function createSession(initial: string, progress: ReturnType<typeof createProgress>) {
   let state: LessonState;
   let track: Track;
+  let source: Track;
+  let wind: Wind = CALM;
+  let wild: Wild = NO_WILD;
   let seed = 0;
   let pending: 'acknowledge' | 'skip' | null = null;
   const lesson = () => LESSONS.find((l) => l.id === (state?.id ?? initial)) ?? LESSONS[0]!;
   function setup(): Race {
-    const race = setupLesson(track, lesson(), seed);
+    track =
+      lesson().id === 'graduation'
+        ? { ...source, course: { ...source.course, laps: 3 } }
+        : trainingTrack({ ...source, course: { ...source.course, laps: 1 } });
+    const race =
+      lesson().id === 'graduation'
+        ? createRace(track, rosterFor(track.course, fieldPlan(12)), wind, wild, { seed })
+        : setupLesson(track, lesson(), seed);
     const saved = progress.get();
     state = {
       ...beginLesson(LESSONS, lesson().id, observe(race, track)),
@@ -34,14 +49,26 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
       current: state.id,
       completed: state.phase === 'nice' ? [...state.completed, state.id] : state.completed,
       skipped: state.skipped,
+      ...(progress.get().graduation && { graduation: progress.get().graduation }),
+      ...(state.id === 'graduation' &&
+        state.memory.finishPlace !== undefined && {
+          graduation: { place: state.memory.finishPlace, time: state.memory.finishTime! },
+        }),
     });
   }
   return {
     get state() {
       return state;
     },
-    reset(source: Track, nextSeed: number): Race {
-      track = trainingTrack(source);
+    reset(
+      nextSource: Track,
+      nextSeed: number,
+      nextWind: Wind = CALM,
+      nextWild: Wild = NO_WILD,
+    ): Race {
+      source = nextSource;
+      wind = nextWind;
+      wild = nextWild;
       seed = nextSeed;
       pending = null;
       const race = setup();
@@ -73,12 +100,21 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
       const next =
         state.phase === 'nice'
           ? { ...race, time: race.time + GAME.dt, events: [] }
-          : stepTraining(race, control, track);
+          : state.id === 'graduation'
+            ? stepRace(race, control, track)
+            : stepTraining(race, control, track);
       const before = state;
-      state = tickLesson(LESSONS, state, observe(next, track, control.steer, race));
+      let observation = observe(next, track, control.steer, race);
+      if (next.phase === 'finished' && state.phase === 'live') {
+        const player = results(next, track).find((r) => r.isPlayer)!;
+        observation = { ...observation, place: player.place, finishTime: player.totalTime };
+      }
+      state = tickLesson(LESSONS, state, observation);
       if (state.phase !== before.phase || state.id !== before.id) save();
       if (state.id !== before.id) return setup();
-      return state.phase === 'retry' ? { ...next, phase: 'racing', events: [] } : next;
+      return next.phase !== 'racing' && state.id !== 'graduation'
+        ? { ...next, phase: 'racing', events: [] }
+        : next;
     },
   };
 }

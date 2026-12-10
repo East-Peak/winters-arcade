@@ -1,3 +1,4 @@
+import { tutorialLaunch, graduationTransition } from './tutorial/launch';
 import { createProgress, tutorialEntry } from './tutorial/progress';
 import { createSession } from './tutorial/session';
 import { createPanel } from './tutorial/panel';
@@ -112,6 +113,7 @@ errorLog.attach(window);
 const params = new URLSearchParams(location.search);
 const trainingProgress = createProgress(browserStore('winters-arcade.tutorial.v1'));
 const trainingEntry = tutorialEntry(params, trainingProgress.get());
+const trainingMode = tutorialLaunch(trainingEntry);
 const training = trainingEntry === null ? null : createSession(trainingEntry, trainingProgress);
 let trainingActive = training !== null;
 /**
@@ -126,7 +128,7 @@ const stage = must<HTMLElement>('#stage');
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
 const fieldDevice = () => ({ touch: isTouchDevice(window), width: window.innerWidth });
-const capacity = megaFieldSize(params, 'cats-hill-classic', fieldDevice());
+const capacity = trainingMode?.field ?? megaFieldSize(params, 'cats-hill-classic', fieldDevice());
 // Recheck before a new race; never remove riders from a race already underway.
 // A page loaded on a phone reserves only twelve actors. Reload to opt into desktop capacity.
 const fieldSize = (course: string): number =>
@@ -140,7 +142,7 @@ const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
 const kits = kitsFor(field);
-if (training) kits[1] = MENTOR_KIT;
+if (trainingMode?.paced) kits[1] = MENTOR_KIT;
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
@@ -211,7 +213,7 @@ const motoChase = parseMotoChase(params, DEV_AIDS);
 if (flyby && !fly) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
-const frozen = DEV_AIDS && params.has('freeze');
+let frozen = DEV_AIDS && params.has('freeze');
 /** Check aid (?probe&attack=2300): the demo rider makes the lone move from that distance. */
 const attackAt = DEV_AIDS && params.has('attack') ? Number(params.get('attack')) : undefined;
 let moveMade = false;
@@ -259,7 +261,7 @@ if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedL
   lapsPick.set(askedLaps);
 }
 const lapsOn = (id: CourseId): number => {
-  if (training && id === 'early-birds') return 1;
+  if (trainingMode && id === 'early-birds') return trainingMode.laps;
   if (!COURSE_IDS.includes(id)) return inspectionLaps(id, params.has('laps') ? askedLaps : null);
   const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
   return lapChoices(id).includes(want) ? want : 1;
@@ -268,7 +270,7 @@ const lapsOn = (id: CourseId): number => {
 const { world, readoutsPort, reactions } = createWorlds(
   {
     leaderFree,
-    ...(training && { transformTrack: trainingTrack }),
+    ...(trainingMode?.paced && { transformTrack: trainingTrack }),
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),
@@ -327,7 +329,7 @@ const loop = createFrameLoop({
         ease: polled.ease,
         push: polled.push,
       });
-      if (trainingActive && training && trainingPanel) {
+      if (!frozen && trainingActive && training && trainingPanel) {
         trainingPanel.paint(training.state);
         if (beforeLesson !== 'nice' && training.state.phase === 'nice') audio.event('uiConfirm');
       }
@@ -379,7 +381,7 @@ const game = createGame({
   bests,
   newRace: (wind, wild, seed) => {
     const { track } = world.current;
-    if (trainingActive && training) return training.reset(track, seed);
+    if (trainingActive && training) return training.reset(track, seed, wind, wild);
     const plan = planFor(track.course.id);
     racedFieldSize = plan.length;
     return createRace(track, rosterFor(track.course, plan), wind, wild, {
@@ -396,7 +398,17 @@ const game = createGame({
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => {
-    if (trainingActive && training) return training.step(race, control);
+    if (trainingActive && training) {
+      const before = training.state.id;
+      const next = training.step(race, control);
+      const destination = graduationTransition(before, training.state.id);
+      if (destination) {
+        frozen = true;
+        location.assign(`${location.pathname}${destination}`);
+        return race;
+      }
+      return next;
+    }
     let racing = race;
     if (attackAt !== undefined) {
       if (race.time === 0) moveMade = false;
@@ -423,10 +435,15 @@ const game = createGame({
   reactions: {
     reset: () => reactions.reset(),
     react: (event, race) =>
-      trainingActive ? { effects: [], popups: [] } : reactions.react(event, race),
-    coach: (race) => (trainingActive ? { effects: [], popups: [] } : reactions.coach(race)),
+      trainingActive && trainingMode?.paced
+        ? { effects: [], popups: [] }
+        : reactions.react(event, race),
+    coach: (race) =>
+      trainingActive && trainingMode?.paced ? { effects: [], popups: [] } : reactions.coach(race),
     coachPress: (race, pressed) =>
-      trainingActive ? { effects: [], popups: [] } : reactions.coachPress(race, pressed),
+      trainingActive && trainingMode?.paced
+        ? { effects: [], popups: [] }
+        : reactions.coachPress(race, pressed),
   },
   onQuit: () => {
     if (!trainingActive) return;
@@ -447,6 +464,11 @@ const game = createGame({
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
+    onTutorial: () => location.assign(`${location.pathname}?tutorial`),
+    tutorialNew:
+      trainingProgress.get().current === 'line' &&
+      trainingProgress.get().completed.length === 0 &&
+      trainingProgress.get().skipped.length === 0,
     ...(training && { skipLesson: () => training.command('skip') }),
     titleMusic,
     screens,

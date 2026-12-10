@@ -16,6 +16,10 @@ export interface Observation {
   readonly s: number;
   readonly corner: number;
   readonly racing: boolean;
+  readonly cornerId: number | null;
+  readonly crashed: boolean;
+  readonly finished: boolean;
+  readonly finishTime: number | null;
 }
 export type Memory = Readonly<Record<string, number>>;
 export interface Objective {
@@ -26,7 +30,16 @@ export interface Objective {
 }
 export interface Lesson {
   readonly id: string;
-  readonly goal: 'line' | 'draft' | 'wind' | 'matches' | 'boost' | 'move-up';
+  readonly goal:
+    | 'line'
+    | 'draft'
+    | 'wind'
+    | 'matches'
+    | 'boost'
+    | 'move-up'
+    | 'corners'
+    | 'sprint'
+    | 'graduation';
   readonly setup: {
     readonly position: 'wheel' | 'front' | 'back';
     readonly legs: number;
@@ -61,6 +74,37 @@ function burnObjective(s: LessonState, o: Observation, zone: boolean): Objective
     memory: { earned: Number(earned), burned: Number(burned), speed },
     progress: burned ? 0.7 : earned ? 0.4 : 0,
     done: burned && o.speed >= speed + 0.5,
+  };
+}
+/** Only a whole, unbroken entry-to-exit interval counts, once per corner occurrence. */
+function cornerObjective(s: LessonState, o: Observation): Objective {
+  const previous = s.memory.corner ?? s.initial.cornerId ?? -1;
+  let active = s.memory.active ?? -1;
+  let count = s.memory.count ?? 0;
+  let last = s.memory.lastCorner ?? -1;
+  if (!o.onWheel || o.crashed) {
+    active = -1;
+    count = 0;
+  } else if (o.cornerId !== null && previous === -1 && o.cornerId !== last) {
+    active = o.cornerId;
+  } else if (o.cornerId === null && active !== -1) {
+    count++;
+    last = active;
+    active = -1;
+  }
+  return {
+    memory: { corner: o.cornerId ?? -1, active, count, lastCorner: last },
+    progress: count / 2,
+    done: count >= 2,
+  };
+}
+function finishObjective(o: Observation, topThree: boolean): Objective {
+  const done = o.finished && o.finishTime !== null && (!topThree || o.place <= 3);
+  return {
+    memory: done ? { finishPlace: o.place, finishTime: o.finishTime! } : {},
+    progress: done ? 1 : 0,
+    done,
+    retry: o.finished && !done,
   };
 }
 export const LESSONS: readonly Lesson[] = [
@@ -166,6 +210,36 @@ export const LESSONS: readonly Lesson[] = [
       done: s.initial.place === 6 && o.place <= 3 && o.s < s.initial.corner,
     }),
   },
+  {
+    id: 'corners',
+    goal: 'corners',
+    setup: { position: 'wheel', legs: 1 },
+    highlight: 'draft',
+    cards: ['draft'],
+    hintAfter: 8,
+    timeout: 180,
+    objective: cornerObjective,
+  },
+  {
+    id: 'sprint',
+    goal: 'sprint',
+    setup: { position: 'wheel', legs: 1 },
+    highlight: 'matches',
+    cards: ['matches'],
+    hintAfter: 8,
+    timeout: 300,
+    objective: (_s, o) => finishObjective(o, true),
+  },
+  {
+    id: 'graduation',
+    goal: 'graduation',
+    setup: { position: 'wheel', legs: 1 },
+    highlight: 'place',
+    cards: ['place'],
+    hintAfter: 8,
+    timeout: 900,
+    objective: (_s, o) => finishObjective(o, false),
+  },
 ];
 
 export function beginLesson(script: readonly Lesson[], id: string, o: Observation): LessonState {
@@ -233,7 +307,7 @@ export function tickLesson(script: readonly Lesson[], s: LessonState, o: Observa
   if (s.phase !== 'live') return s;
   const lesson = script.find((l) => l.id === s.id)!;
   const result = lesson.objective(s, o, o.time - s.last);
-  const retry = result.retry || !o.racing || o.time - s.since >= lesson.timeout;
+  const retry = result.retry || (!o.racing && !result.done) || o.time - s.since >= lesson.timeout;
   return {
     ...s,
     last: o.time,

@@ -40,8 +40,14 @@ function straight(track: Track): { start: number; end: number } {
   return best;
 }
 export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
+  if (lesson.id === 'graduation') return createRace(track, rosterFor(track.course, fieldPlan(12)));
   const base = createRace(track, rosterFor(track.course, fieldPlan(6)));
-  const s = straight(track).start + (lesson.setup.atPad ? 105 : 30);
+  const s =
+    lesson.id === 'sprint'
+      ? base.riders[0]!.s
+      : lesson.id === 'corners'
+        ? (track.samples.find((p) => p.s > 20 && Math.abs(p.curvature) < 0.002)?.s ?? 20) + 20
+        : straight(track).start + (lesson.setup.atPad ? 105 : 30);
   const lane = 0.8 + ((seed >>> 0) % 3) * 0.1;
   return {
     ...base,
@@ -88,6 +94,31 @@ const trainingIntents: IntentTable = {
 export function stepTraining(race: Race, control: Control, track: Track): Race {
   return stepRace(race, control, track, trainingIntents);
 }
+const cornerRanges = new WeakMap<Track, readonly { from: number; to: number }[]>();
+/** Contiguous curved samples form one real corner, including a turn across the lap seam. */
+export function cornerAt(track: Track, distance: number): number | null {
+  let ranges = cornerRanges.get(track);
+  if (!ranges) {
+    const found: { from: number; to: number }[] = [];
+    for (const point of track.samples) {
+      if (Math.abs(point.curvature) < 0.002) continue;
+      const end = Math.min(track.length, point.s + track.step);
+      const last = found.at(-1);
+      if (last && point.s <= last.to + 1e-6) last.to = end;
+      else found.push({ from: point.s, to: end });
+    }
+    ranges = found;
+    cornerRanges.set(track, ranges);
+  }
+  const lap = Math.floor(distance / track.length);
+  const local = distance - lap * track.length;
+  const range = ranges.find((r) => local >= r.from && local < r.to);
+  if (!range) return null;
+  const last = ranges.at(-1);
+  const from =
+    range.from === 0 && last?.to === track.length ? last.from - track.length : range.from;
+  return lap * track.length + from;
+}
 export function observe(race: Race, track: Track, steer = 0, before: Race = race): Observation {
   const p = race.riders[0]!;
   const shelter = strongestDraft(p, race.riders);
@@ -111,5 +142,9 @@ export function observe(race: Race, track: Track, steer = 0, before: Race = race
     onWheel: !p.offRoad && shelter.reduction >= 0.05,
     corner: next ? lap * track.length + next.s : (lap + 1) * track.length,
     racing: race.phase === 'racing',
+    cornerId: cornerAt(track, p.s),
+    crashed: race.events.some((e) => e.type === 'crash' && e.rider === 0),
+    finished: race.phase === 'finished' && p.finishTime !== null,
+    finishTime: p.finishTime,
   };
 }

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { createSession } from './session';
 import { createProgress } from './progress';
+import { LESSONS } from './director';
 import { GAME } from '../game/config';
 const store = () => createProgress({ read: () => null, write: () => undefined });
 it('holds the card, runs only after start, persists skips, and restarts the current lesson', () => {
@@ -29,7 +30,7 @@ it('holds the card, runs only after start, persists skips, and restarts the curr
 it('consumes at most one command per step and does not claim skipped lessons complete', () => {
   const session = createSession('line', store());
   let r = session.reset(loadTrack('slice'), 1);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < LESSONS.length; i++) {
     do {
       session.command();
       session.command();
@@ -41,7 +42,7 @@ it('consumes at most one command per step and does not claim skipped lessons com
   }
   expect(session.state.phase).toBe('done');
   expect(session.state.completed).toEqual([]);
-  expect(session.state.skipped).toHaveLength(6);
+  expect(session.state.skipped).toHaveLength(LESSONS.length);
 });
 
 it('freezes every briefing and resumes the exact race only after the last acknowledgement', () => {

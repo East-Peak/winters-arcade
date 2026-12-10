@@ -17,6 +17,7 @@ function rig(touchDevice: boolean, withStage = false) {
     hide: vi.fn(),
     settle: vi.fn(),
     fresh: vi.fn(),
+    tutorial: vi.fn(),
   };
   const stage = {
     show: vi.fn(),
@@ -33,6 +34,8 @@ function rig(touchDevice: boolean, withStage = false) {
     bubble: { hide: calls.hide, settle: calls.settle },
     touchDevice,
     onNewRace: calls.fresh,
+    onTutorial: calls.tutorial,
+    tutorialNew: false,
   });
   const handlers = {
     courses: [{ id: 'slice' as const, labels: loadTrack('slice').course.labels }],
@@ -195,4 +198,12 @@ describe('the podium in the scene', () => {
     view.results(table, handlers, null);
     expect(screens.querySelector('.screen')?.classList.contains('over-podium')).toBe(false);
   });
+});
+
+it('forwards tutorial entry and returning-player state from the stage', () => {
+  const { view, screens, calls, handlers } = rig(false);
+  view.title(handlers);
+  expect(screens.querySelector('.menu-new')).toBeNull();
+  screens.querySelector<HTMLButtonElement>('[data-menu-id="tutorial"]')!.click();
+  expect(calls.tutorial).toHaveBeenCalledOnce();
 });

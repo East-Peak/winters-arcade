@@ -372,7 +372,11 @@ export const TUTORIAL_COPY = {
   quitTutorial: 'Quit tutorial',
   retryHint: 'Reset the group. Try again.',
   complete: 'FIRST SESSION DONE',
-  more: 'Center line, corners, and racing are next.',
+  more: 'Choose Tutorial to practice again.',
+  result: (place: number, time: number): string => {
+    const tenths = Math.round(time * 10);
+    return `PLACE ${place} OF 12 · ${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+  },
   earned: '+1 MATCH',
   progress: (value: number): string => `${Math.round(value * 100)}%`,
   lessons: {
@@ -447,6 +451,29 @@ export const TUTORIAL_COPY = {
       ],
       goal: 'Burn a match inside the attack zone.',
       hint: 'Press Space or tap Match while on the painted road.',
+    },
+    corners: {
+      cards: [{ text: 'Follow Mentor. Ease before the turn.', glyph: '↓ S · HOLD EASE' }],
+      goal: 'Hold the wheel through two corners.',
+      hint: 'Stay on the road and on the wheel from entry to exit. Ease before the turn.',
+      retry: 'Reset the group. Hold the wheel through two corners.',
+    },
+    sprint: {
+      cards: [{ text: 'Save a match. Push for the line.', glyph: '↑ W / SPACE · PUSH / MATCH' }],
+      goal: 'Finish this lap in the top three.',
+      hint: 'Save a match. Push for the line.',
+      retry: 'Outside the top three. Try that lap again.',
+    },
+    graduation: {
+      cards: [
+        {
+          text: 'Put it together. Race your race.',
+          glyph: '← / ↑ / → / SPACE · DRAG / PUSH / MATCH',
+        },
+      ],
+      goal: 'Graduation race. Three laps.',
+      hint: 'Race your race. Your finish counts.',
+      retry: 'Race unfinished. Try again.',
     },
     'move-up': {
       cards: [

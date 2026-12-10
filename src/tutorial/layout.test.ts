@@ -1,0 +1,71 @@
+import { touchLayout } from '../input/touchLayout';
+import { expect, it } from 'vitest';
+import { panelBox, overlaps } from './layout';
+
+it.each([
+  [1280, 720],
+  [1383, 868],
+  [390, 844],
+  [320, 568],
+])(
+  'keeps the card clear of HUD, race panel, minimap, controls and spotlight at %s×%s',
+  (width, height) => {
+    const phone = width < 600;
+    const controls = touchLayout(width, height, { top: 0, left: 0, right: 0, bottom: 0 });
+    const controlsTop = phone
+      ? Math.min(controls.steer.t, controls.action.t, controls.push.t, controls.ease.t)
+      : height;
+    const hud = {
+      left: phone ? 10 : 340,
+      top: phone ? 10 : 24,
+      width: phone ? width - 20 : width - 680,
+      height: phone ? 106 : 156,
+    };
+    const sheet = panelBox(width, height, [], controlsTop, hud.top + hud.height);
+    const radar = phone
+      ? { left: width - 98, top: 122, width: 88, height: Math.max(0, sheet.top - 134) }
+      : { left: width - 274, top: 24, width: 256, height: height - 244 };
+    const minimap = phone
+      ? { left: 0, top: 0, width: 0, height: 0 }
+      : { left: 24, top: height - 284, width: 256, height: 264 };
+    const target = phone
+      ? { left: 20, top: 70, width: 100, height: 30 }
+      : { left: 440, top: 135, width: 200, height: 28 };
+    const obstacles = [hud, radar, minimap, target];
+    const box = panelBox(width, height, obstacles, controlsTop, hud.top + hud.height);
+    for (const obstacle of obstacles)
+      expect(overlaps({ ...box, height: box.maxHeight }, obstacle)).toBe(false);
+    expect(box.left).toBeGreaterThanOrEqual(12);
+    expect(box.left + box.width).toBeLessThanOrEqual(width - 12);
+    expect(box.top + box.maxHeight).toBeLessThanOrEqual(controlsTop - 12);
+    expect(box.maxHeight).toBeGreaterThanOrEqual(phone ? 160 : 180);
+    if (!phone) expect(box.top).toBeGreaterThan(height * 0.45);
+  },
+);
+it('moves away from a projected road spotlight instead of painting over it', () => {
+  const target = { left: 500, top: 430, width: 120, height: 120 };
+  const box = panelBox(1383, 868, [target]);
+  expect(overlaps({ ...box, height: box.maxHeight }, target)).toBe(false);
+});
+
+it.each([
+  [1280, 720],
+  [1383, 868],
+  [390, 844],
+  [320, 568],
+])('avoids the moving road spotlight at %s×%s', (width, height) => {
+  const controls = touchLayout(width, height, { top: 0, left: 0, right: 0, bottom: 0 });
+  const bottom = width < 600 ? Math.min(controls.steer.t, controls.action.t) : height;
+  const target = { left: width / 2 - 60, top: height * 0.48, width: 120, height: 120 };
+  const box = panelBox(width, height, [target], bottom);
+  expect(overlaps({ ...box, height: box.maxHeight }, target)).toBe(false);
+});
+it('uses the remaining free rectangle when a road spotlight fills the usual small-phone slot', () => {
+  const target = { left: 100, top: 180, width: 120, height: 120 };
+  const pips = { left: 210, top: 348, width: 88, height: 20 };
+  const box = panelBox(320, 568, [target, pips], 312, 116, true);
+  expect(overlaps({ ...box, height: box.maxHeight }, target)).toBe(false);
+  expect(overlaps({ ...box, height: box.maxHeight }, pips)).toBe(false);
+  expect(box.width).toBeGreaterThanOrEqual(280);
+  expect(box.maxHeight).toBeGreaterThanOrEqual(120);
+});

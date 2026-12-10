@@ -47,6 +47,7 @@ export type PickerAction =
   | { type: 'set-variant'; variant: string }
   | { type: 'set-laps'; laps: number };
 export interface PickerResult {
+  readonly tutorial?: true;
   readonly state: PickerState;
   readonly start: (Selection & { readonly courseId: CourseId }) | null;
   readonly reason: 'locked' | 'coming' | 'empty' | null;
@@ -167,7 +168,8 @@ export function reducePicker(
       return result(filtered(state, action.filter, context));
     case 'choose-for-me': {
       const playable = state.visible.filter(
-        (r) => raceState(r, context.progress, context.rules) === 'playable',
+        (r) =>
+          r.group !== 'tutorial' && raceState(r, context.progress, context.rules) === 'playable',
       );
       if (playable.length <= 1) return result(state);
       const candidates = playable.filter((r) => r.id !== race?.id);
@@ -185,6 +187,8 @@ export function reducePicker(
       if (!race) return { ...result(state), reason: 'empty' };
       const availability = raceState(race, context.progress, context.rules);
       if (availability !== 'playable') return { ...result(state), reason: availability };
+      if (race.id === 'early-birds' && race.group === 'tutorial')
+        return { ...result(state), tutorial: true };
       const selection = state.selections[race.id]!;
       const option = courseOptions(race).find((o) => o.variant === selection.variant)!;
       return { ...result(state), start: { ...selection, courseId: option.courseId } };

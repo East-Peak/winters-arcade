@@ -15,9 +15,11 @@ export function mountMainMenu(
   onBack?: () => void,
   entry: 'menu' | 'picker' = 'menu',
   onView?: (view: 'menu' | 'picker') => void,
+  onTutorial?: () => void,
+  tutorialNew = true,
 ): void {
   let state = createMenu();
-  if (entry === 'picker') state = reduceMenu(state, { type: 'select' });
+  if (entry === 'picker') state = { ...state, view: 'picker', selected: 1 };
   const card = screen.querySelector<HTMLElement>('.season-card')!;
   const pickerParts = [...card.children].filter((child) =>
     child.matches('.race-stage,.race-navigation,.race-ticks,.race-key-hint'),
@@ -35,6 +37,8 @@ export function mountMainMenu(
         item.id === 'single-race' ? 'Pick any race on the calendar' : menuCopy[item.id],
       ),
     );
+    if (item.id === 'tutorial' && tutorialNew)
+      b.querySelector('.menu-label')!.append(el('span', 'menu-new', 'NEW'));
     b.type = 'button';
     b.dataset['menuId'] = item.id;
     if (!item.enabled) {
@@ -79,6 +83,10 @@ export function mountMainMenu(
             ? uiSound('back', true)
             : null;
     if (sound) onSound?.(sound);
+    if (state.view === 'tutorial') {
+      state = reduceMenu(state, { type: 'back' });
+      onTutorial?.();
+    }
     if (action.type === 'back' && before === 'picker') onBack?.();
     paint();
     if (state.view !== before) {
