@@ -1,3 +1,4 @@
+import { edgeAt, setbackAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import { ASPHALT_EDGE } from './armMesh';
 import { shoulderSurface } from './baleRows';
@@ -102,10 +103,13 @@ export function planFeedZone(
   const out = (s: number): number => shoulderAt(table, s).out;
   // The ground as drawn, and the shoulder's own slope where the feet stand on the shoulder.
   const groundAt = (x: number, z: number, s: number, lateral: number): number =>
-    Math.max(surfaceAt(field, x, z), shoulderSurface(table, track, s, lateral));
+    Math.max(
+      surfaceAt(field, x, z),
+      shoulderSurface(table, track, s, lateral - (edgeAt(track, s, 1) - ASPHALT_EDGE)),
+    );
   const tents: Tent[] = TENT_AT.map((along, i): Tent => {
     const s = handUp + along;
-    const lateral = TENT_FRONT_LEGS_AT + LEG_HALF;
+    const lateral = setbackAt(track, s, TENT_FRONT_LEGS_AT + LEG_HALF);
     const yaw = -toWorld(track, s, 0).heading;
     const corners = [
       [-1, -1],
@@ -141,7 +145,10 @@ export function planFeedZone(
     s: number,
     lateral: number,
     color: number,
-  ): FeedZonePlan['things'][number] => ({ kind, s, lateral, color, y: where(s, lateral) });
+  ): FeedZonePlan['things'][number] => {
+    lateral = setbackAt(track, s, lateral);
+    return { kind, s, lateral, color, y: where(s, lateral) };
+  };
   const things: FeedZonePlan['things'][number][] = [];
   for (const tent of tents) {
     things.push(thing('table', tent.s, TABLE_AT, tent.color));
@@ -156,12 +163,13 @@ export function planFeedZone(
     const original = toWorld(track, s, handlerAt(shirt));
     const seed = placeSeed(original.x, original.z);
     const { physique, height } = physiqueOf(seed);
-    const lateral = ASPHALT_EDGE + HANDLER_GAP - reachingHand(shirt, physique).z * S * height;
+    const lateral =
+      edgeAt(track, s, 1) + HANDLER_GAP - reachingHand(shirt, physique).z * S * height;
     return { s, lateral, shirt, bottle: i, seed, y: where(s, lateral) };
   });
   const litter = Array.from({ length: 7 }, (_, i) => {
     const s = handUp + 50 + i * 14 + hash2(i, 1, 91) * 8;
-    const lateral = out(s) + 0.8 + hash2(i, 2, 91) * 3.5;
+    const lateral = setbackAt(track, s, out(s) + 0.8 + hash2(i, 2, 91) * 3.5);
     return {
       s,
       lateral,

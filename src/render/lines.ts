@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import { HALF_WIDTH, shoulderSurface } from './roadMesh';
 import type { Track } from '../track/types';
@@ -103,7 +104,7 @@ export function planLines(
           const points: LinePoint[] = [];
           for (let i = 0; i <= n; i++) {
             const s = a + ((b - a) * i) / n;
-            const p = toWorld(track, s, run.side * run.lateral);
+            const p = toWorld(track, s, setbackAt(track, s, run.side * run.lateral));
             points.push({ x: p.x, y: field.heightAt(p.x, p.z), z: p.z, s });
           }
           out.push({ kind, side: run.side, lateral: run.lateral, points });
@@ -137,7 +138,7 @@ export function planGuard(
       const points: LinePoint[] = [];
       for (let i = 0; i <= n; i++) {
         const s = a + ((b - a) * i) / n;
-        const p = toWorld(track, s, side * GUARD_AT);
+        const p = toWorld(track, s, setbackAt(track, s, side * GUARD_AT));
         // The foot stands on the shoulder's own surface there (the drawn shoulder falls 0.9 m from the
         // road's level across its width), not down on the lowered ground beyond it.
         points.push({ x: p.x, y: shoulderSurface(table, track, s, GUARD_AT), z: p.z, s });

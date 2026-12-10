@@ -1,3 +1,4 @@
+import { grantRoadWidth } from '../track/widthExceptions';
 import type { CompiledCourse, CompiledGame } from '../track/courses/compiled';
 import { withRoadWidth, type WidthSource } from './roadWidth';
 
@@ -43,7 +44,7 @@ export async function activateWidth(
   };
   const route = { ...source.route, sha256: routeHash, frameSha256: frameHash, lengthM };
   // Validate now, before registration; later builds (lap choices) reuse the verified immutable data.
-  const profile = withRoadWidth(compiled.build(1), source, route).widthProfile!;
+  const profile = grantRoadWidth(withRoadWidth(compiled.build(1), source, route)).widthProfile!;
   return {
     ...compiled,
     build: (laps: number) => ({ ...compiled.build(laps), widthProfile: profile }),

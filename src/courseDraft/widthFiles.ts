@@ -1,3 +1,4 @@
+import { grantRoadWidth } from '../track/widthExceptions';
 /** Node-only source verification for course tooling and the width study. Never import into sim. */
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -52,5 +53,5 @@ export function loadWidthTrack(directory: URL, laps = 1) {
     readFileSync(new URL('route.gpx', directory)),
     json('course.json'),
   );
-  return withRoadWidth(base, source, route);
+  return grantRoadWidth(withRoadWidth(base, source, route));
 }

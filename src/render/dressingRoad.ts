@@ -1,3 +1,4 @@
+import { paintAt } from './widthPlacement';
 import { dressingAt, dressingFor } from './courseDressing';
 import type { Track } from '../track/types';
 import { toWorld } from '../track/query';
@@ -14,7 +15,7 @@ export function dressRoad(b: MeshBuilder, track: Track, start: number, end: numb
   const right = dressingAt(data, start, 1)?.surface === 'concrete';
   if (!left && !right) return;
   const at = (s: number, d: number): Vec3 => {
-    const p = toWorld(track, s, d);
+    const p = toWorld(track, s, paintAt(track, s, d));
     return [p.x, p.y + 0.025, p.z];
   };
   const half = track.roadWidth / 2;

@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
@@ -60,7 +61,7 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
     const n = Math.ceil((row.to - row.from) / POST_GAP);
     const posts = Array.from({ length: n + 1 }, (_, i): RailPost => {
       const s = row.from + ((row.to - row.from) * i) / n;
-      const p = toWorld(track, s, side * railAt);
+      const p = toWorld(track, s, setbackAt(track, s, side * railAt));
       return { x: p.x, y: shoulderSurface(table, track, s, railAt), z: p.z, s };
     });
     const centre = spans[index]!.centre;
@@ -68,14 +69,18 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
     for (let k = 0; k < STACKS; k++) {
       const s = centre + (k - (STACKS - 1) / 2) * STACK_GAP;
       const baleAt = wall - BALE_DEPTH / 2;
-      const p = toWorld(track, s, side * baleAt);
+      const p = toWorld(track, s, setbackAt(track, s, side * baleAt));
       const y = shoulderSurface(table, track, s, baleAt);
       // Two high: the upper bale is set half a bale along, as stacked bales are.
       for (const [lift, shift] of [
         [0.25, 0],
         [0.75, COURSE_SHIFT / BALE_LENGTH],
       ] as const) {
-        const q = toWorld(track, s + shift * BALE_LENGTH, side * baleAt);
+        const q = toWorld(
+          track,
+          s + shift * BALE_LENGTH,
+          setbackAt(track, s + shift * BALE_LENGTH, side * baleAt),
+        );
         bales.push({
           x: q.x,
           y: y + lift * BALE_LENGTH,
@@ -89,7 +94,7 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
     // Each end turns down to the ground over 2.4 m, a little outward, as a rail's terminal does.
     const endOf = (s: number, away: 1 | -1): RailPost => {
       const e = s + away * 2.4;
-      const p = toWorld(track, e, side * (railAt + 0.4));
+      const p = toWorld(track, e, setbackAt(track, e, side * (railAt + 0.4)));
       return { x: p.x, y: shoulderSurface(table, track, e, railAt + 0.4), z: p.z, s: e };
     };
     return {

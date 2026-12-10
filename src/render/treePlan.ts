@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { hash2, valueNoise } from './noise';
@@ -199,7 +200,7 @@ export function planOrchard(
         const offset = first + row * ORCHARD_GAP;
         if (offset > THIN_BEYOND && offset <= THIN_FAR && n % 2 === 1) continue;
         if (offset > THIN_FAR && n % 3 !== 0) continue;
-        const lateral = side * offset;
+        const lateral = setbackAt(track, s, side * offset);
         const k = n * 31 + row * side;
         if (thin < 1 && hash2(k, row, 11) >= thin) continue;
         const p = toWorld(track, s, lateral);
@@ -245,7 +246,7 @@ export function planWindbreaks(
     for (const side of [-1, 1] as const) {
       if (hash2(run, side, 12) >= share) continue;
       const offset = rowShare(table, s, 'orchard') > 0.01 ? 78 : 28 + 12 * hash2(run, side, 13);
-      const lateral = side * offset;
+      const lateral = setbackAt(track, s, side * offset);
       const p = toWorld(track, s, lateral);
       if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
       const jitter = treeJitter('windbreak', n, side);
@@ -281,7 +282,7 @@ export function planGroves(
   const out: PlannedTree[] = [];
   for (const zone of table.zones) {
     for (const slot of roadsideSlots(zone, 'oak-grove')) {
-      const centre = toWorld(track, slot.s, slot.side * slot.lateral);
+      const centre = toWorld(track, slot.s, setbackAt(track, slot.s, slot.side * slot.lateral));
       const count = 5 + Math.floor(hash2(Math.round(slot.s), slot.side, 41) * 5);
       const placed: PlannedTree[] = [];
       for (let k = 0; k < count * 8 && placed.length < count; k++) {
@@ -396,7 +397,7 @@ export function planCreekTrees(
           [1, 11 + hash2(n, 2, 61) * 6, 0.45],
         ] as const) {
           if (hash2(n, k, 62) >= keep) continue;
-          const lateral = run.side * (bank + offset);
+          const lateral = setbackAt(track, s, run.side * (bank + offset));
           const p = toWorld(track, s, lateral);
           if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
           const kind: TreeKind = hash2(n, k, 63) < 0.72 ? 'riparian' : 'valleyOak';

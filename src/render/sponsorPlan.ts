@@ -1,3 +1,4 @@
+import { paintAt, setbackAt } from './widthPlacement';
 import { pieces, type CourseDefinition } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Roster } from '../track/courses/sponsors';
@@ -243,7 +244,7 @@ function clearOf(input: PlanInput): (x: number, z: number, r: number) => boolean
   }
   for (const feed of pieces(track.course, 'feed')) {
     for (const s of [feed.handUp - 90, feed.handUp + 70]) {
-      const p = toWorld(track, s, 5.6);
+      const p = toWorld(track, s, setbackAt(track, s, 5.6));
       point(p.x, p.z, 1.5);
     }
   }
@@ -388,7 +389,7 @@ function gantrySigns(input: PlanInput): Sign[] {
  * board's 1.5 m), as wide as its shape needs, hung centered under it.
  */
 export function archFaces(track: Track, at: number, row: RowKey, layout: AtlasLayout): Quad[] {
-  const p = toWorld(track, at, 0);
+  const p = toWorld(track, at, paintAt(track, at, 0));
   const n = backAlong(p.heading);
   const strip = layout.rows.find((r) => r.key === row);
   const tall = strip?.style === 'tile' || strip?.style === 'name';
@@ -425,7 +426,7 @@ function feedSigns(input: PlanInput, firstPartner: number): { signs: Sign[]; use
   // With no partners there is nothing to hang.
   for (const feed of roster.partners.length === 0 ? [] : pieces(track.course, 'feed')) {
     for (const s of [feed.handUp - 90, feed.handUp + 70]) {
-      const p = toWorld(track, s, 5.6);
+      const p = toWorld(track, s, setbackAt(track, s, 5.6));
       const n = backAlong(p.heading);
       const { width, height } = faceOf('feed', TILE_ASPECT);
       signs.push({
@@ -518,7 +519,7 @@ function findSpot(
       if (input.roadGaps.some((g) => g.side === side && s > g.from - 10 && s < g.to + 10)) continue;
       if (bales.some((b) => b.side === side && s > b.from - 14 && s < b.to + 14)) continue;
       for (const lateral of laterals) {
-        const p = toWorld(track, s, side * lateral);
+        const p = toWorld(track, s, setbackAt(track, s, side * lateral));
         const ground = groundAt(p.x, p.z);
         if (Math.abs(ground - p.y) > 1.2 || !clear(p.x, p.z, r)) continue;
         return { x: p.x, z: p.z, s, ground, heading: p.heading };

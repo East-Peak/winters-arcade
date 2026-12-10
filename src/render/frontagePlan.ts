@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { PlacementLedger } from './placementLedger';
 import { dressingAt, dressingFor, type CourseDressing } from './courseDressing';
 import { dressFixtures, dressingBox } from './dressingPlan';
@@ -58,6 +59,7 @@ export function planFrontage(
     hx: number,
     hz: number,
   ): StreetBox => {
+    lateral = Math.abs(setbackAt(track, s, side * lateral));
     const p = toWorld(track, s, side * lateral);
     return {
       prop,

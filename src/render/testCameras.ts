@@ -1,3 +1,4 @@
+import { edgeAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
@@ -32,7 +33,7 @@ export function testCameraPose(
   switch (camera) {
     case 'side':
       return {
-        position: at(0, track.roadWidth / 2 + 5 + Math.max(0, lateral), 1.1),
+        position: at(0, edgeAt(track, s, 1) + 5 + Math.max(0, lateral), 1.1),
         target: at(-3, 0, 1),
         fov: 40,
       };

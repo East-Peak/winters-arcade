@@ -1,3 +1,4 @@
+import { setbackAt } from './widthPlacement';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { PROP_LIBRARY } from './props/index';
@@ -71,7 +72,7 @@ export function obstacleOf(p: Placement): Obstacle | null {
 
 /** The ground of a strip as a box: its length along the road, its width across it. */
 export function laneOf(track: Track, s: Strip): Obstacle {
-  const mid = toWorld(track, s.s, (s.side * (s.from + s.to)) / 2);
+  const mid = toWorld(track, s.s, setbackAt(track, s.s, (s.side * (s.from + s.to)) / 2));
   return {
     kind: 'lane',
     id: 'lane',
