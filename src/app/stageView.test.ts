@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTrack } from '../track';
 import { createStageView } from './stageView';
 
-function rig(touchDevice: boolean, withStage = false) {
+function rig(touchDevice: boolean, withStage = false, trainingNew = false) {
   const screens = document.createElement('div');
   document.body.append(screens);
   const calls = {
@@ -35,7 +35,8 @@ function rig(touchDevice: boolean, withStage = false) {
     touchDevice,
     onNewRace: calls.fresh,
     onTutorial: calls.tutorial,
-    tutorialNew: false,
+    tutorialNew: trainingNew,
+    trainingNew,
   });
   const handlers = {
     courses: [{ id: 'slice' as const, labels: loadTrack('slice').course.labels }],
@@ -204,6 +205,16 @@ it('forwards tutorial entry and returning-player state from the stage', () => {
   const { view, screens, calls, handlers } = rig(false);
   view.title(handlers);
   expect(screens.querySelector('.menu-new')).toBeNull();
-  screens.querySelector<HTMLButtonElement>('[data-menu-id="tutorial"]')!.click();
+  screens.querySelector<HTMLButtonElement>('[data-menu-id="single-race"]')!.click();
+  screens.querySelector<HTMLButtonElement>('[data-race="early-birds"]')!.click();
+  screens.querySelector<HTMLButtonElement>('.race-play')!.click();
   expect(calls.tutorial).toHaveBeenCalledOnce();
+});
+
+it('forwards newcomer discovery from the production stage into menu and picker', () => {
+  const { view, screens, handlers } = rig(false, false, true);
+  view.title(handlers);
+  expect(screens.querySelector('.menu-new')?.textContent).toBe('NEW: TRAINING');
+  screens.querySelector<HTMLButtonElement>('[data-menu-id="single-race"]')!.click();
+  expect(screens.querySelector('.race-training .training-badge')?.textContent).toBe('START HERE');
 });

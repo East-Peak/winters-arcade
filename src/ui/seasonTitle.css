@@ -725,3 +725,21 @@
     grid-row: 2;
   }
 }
+
+/* Training uses the existing teal accent; the badge is also a non-color cue. */
+.race-plate.race-training {
+  border-left: 6px solid var(--prime);
+  padding-left: 12px;
+}
+.race-training .race-play,
+.training-badge {
+  background: var(--prime);
+  color: var(--ink);
+}
+.training-badge {
+  display: inline-block;
+  border: 2px solid var(--ink);
+  padding: 3px 6px;
+  font: 12px/1 var(--display);
+  white-space: nowrap;
+}

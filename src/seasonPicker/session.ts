@@ -18,6 +18,7 @@ export function restorePicker(
   course: CourseId,
   laps?: number,
   explicitCourse = false,
+  trainingNew = false,
 ): PickerState {
   let state = createPicker(calendar, storage);
   const step = (action: Parameters<typeof reducePicker>[1]) => {
@@ -53,6 +54,8 @@ export function restorePicker(
       if (laps !== undefined) step({ type: 'set-laps', laps });
     }
   }
+  if (trainingNew && !explicitCourse && !calendar.some((r) => r.id === remembered))
+    step({ type: 'jump', id: 'early-birds' });
   return state;
 }
 

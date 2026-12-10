@@ -41,6 +41,7 @@ export interface CourseChoice extends CourseRules {
 export interface ScreenHandlers {
   onTutorial?(): void;
   tutorialNew?: boolean;
+  trainingNew?: boolean;
   titleMusic?: TitleMusic;
   titleEntry?: 'menu' | 'picker';
   onChangeRace?(): void;

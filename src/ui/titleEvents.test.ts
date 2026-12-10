@@ -251,7 +251,6 @@ it('opens on the menu, supports keyboard selection and preserves the picker on b
   expect(s.querySelector('.menu-status')?.textContent).toBe('Coming soon');
   expect(h.onStart).not.toHaveBeenCalled();
   key('s');
-  key('s');
   key('Enter');
   expect(s.classList.contains('menu-visible')).toBe(false);
   jump(s, 'pescadero-coastal-classic');
@@ -435,7 +434,6 @@ it('lets Escape reach picker and sponsors through the real pause capture listene
   const stop = listenForPause(window, () => state, pause);
   const s = mainTitleScreen(game());
   document.body.append(s);
-  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   expect(document.activeElement).toBe(s.querySelector('.race-play'));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -628,33 +626,40 @@ it('shows the approved dedication below the calendar blurb and clears it on navi
   expect(s.querySelector('.race-dedication')).toBeNull();
 });
 
-it('puts Tutorial first with NEW for a new player and resumes through both discovery paths', () => {
-  const h = { ...game(), onTutorial: vi.fn(), tutorialNew: true };
+it('puts training first in the picker, with one tutorial action and draft discovery badges', () => {
+  const h = { ...game(), onTutorial: vi.fn(), tutorialNew: true, trainingNew: true };
   const s = mainTitleScreen(h);
   document.body.append(s);
-  expect(s.querySelector('.main-menu-item')?.getAttribute('data-menu-id')).toBe('tutorial');
-  expect(s.querySelector('[data-menu-id="tutorial"] .menu-new')?.textContent).toBe('NEW');
-  click(s, '[data-menu-id="tutorial"]');
-  expect(h.onTutorial).toHaveBeenCalledOnce();
-  expect(h.onStart).not.toHaveBeenCalled();
+  expect(s.querySelector('[data-menu-id="tutorial"]')).toBeNull();
+  expect(s.querySelector('.main-menu-item')?.getAttribute('data-menu-id')).toBe('single-race');
+  expect(s.querySelector('.menu-new')?.textContent).toBe('NEW: TRAINING');
   click(s, '[data-menu-id="single-race"]');
-  jump(s, 'early-birds');
-  expect(s.querySelector('.race-badge')?.textContent ?? s.textContent).toContain('TUTORIAL');
+  expect(name(s)).toBe('Early Birds');
+  expect(s.querySelectorAll('[data-race="early-birds"]')).toHaveLength(1);
+  expect(s.querySelector('.race-training .training-badge')?.textContent).toBe('START HERE');
   click(s, '.race-play');
-  expect(h.onTutorial).toHaveBeenCalledTimes(2);
+  expect(h.onTutorial).toHaveBeenCalledOnce();
   expect(h.onStart).not.toHaveBeenCalled();
   expect(h.onLaps).not.toHaveBeenCalled();
 });
-it('does not show NEW to returning tutorial players', () => {
-  const s = mainTitleScreen({ ...game(), tutorialNew: false, onTutorial: vi.fn() });
-  expect(s.querySelector('[data-menu-id="tutorial"] .menu-new')).toBeNull();
+it('keeps returning focus and removes only the progress badge after training', () => {
+  const s = titleScreen({ ...game(), tutorialNew: false, trainingNew: false });
+  expect(name(s)).toBe('Winters Road Race');
+  expect(s.querySelector('.menu-new')).toBeNull();
+  jump(s, 'early-birds');
+  expect(s.querySelector('.race-training')).not.toBeNull();
+  expect(s.querySelector('.training-badge')).toBeNull();
 });
-
-it('starts Tutorial from the first menu item with Enter', () => {
-  const h = { ...game(), onTutorial: vi.fn() };
+it('opens training with keyboard focus through Single Race and retains navigation on return', () => {
+  const h = { ...game(), onTutorial: vi.fn(), trainingNew: true, tutorialNew: true };
   const s = mainTitleScreen(h);
   document.body.append(s);
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-  expect(h.onTutorial).toHaveBeenCalledOnce();
-  expect(h.onStart).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(s.querySelector('.race-play'));
+  expect(name(s)).toBe('Early Birds');
+  expect(h.onTutorial).not.toHaveBeenCalled();
+  jump(s, 'winters-road-race');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+  click(s, '[data-menu-id="single-race"]');
+  expect(name(s)).toBe('Winters Road Race');
 });

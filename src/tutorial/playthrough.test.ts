@@ -1,0 +1,50 @@
+import { expect, it } from 'vitest';
+// @ts-expect-error Node-only browser-check policy, exercised without a browser.
+import { keysForLesson, outcome } from '../../scripts/lib/tutorial-driver.mjs';
+const snapshot = (id: string, memory = {}) => ({
+  state: { id, phase: 'live', memory, initial: { d: 1 }, completed: [], skipped: [] },
+  observation: { d: 1, s: 10, legs: 1, speed: 10, boosted: false },
+  riders: [
+    { s: 10, d: 1 },
+    { s: 14, d: 1 },
+  ],
+  road: { left: -3, right: 3 },
+  length: 1000,
+});
+it('steers both directions, then follows the wheel; drains then recovers with keyboard effort', () => {
+  expect(keysForLesson(snapshot('line'))).toContain('ArrowLeft');
+  expect(keysForLesson(snapshot('line', { left: 1 }))).toContain('ArrowRight');
+  expect(keysForLesson(snapshot('line', { left: 1, right: 1 }))).toEqual([]);
+  expect(keysForLesson(snapshot('wind'))).toContain('ArrowUp');
+  expect(keysForLesson(snapshot('wind', { drained: 1 }))).toContain('ArrowDown');
+  expect(keysForLesson(snapshot('draft'))).toEqual([]);
+});
+it('collects before burning and only burns the zone match inside the zone', () => {
+  expect(keysForLesson(snapshot('matches'))).toContain('ArrowLeft');
+  expect(keysForLesson(snapshot('matches'))).not.toContain('Space');
+  expect(keysForLesson(snapshot('matches', { earned: 1 }))).toContain('Space');
+  expect(keysForLesson(snapshot('boost'))).not.toContain('Space');
+  const zone = snapshot('boost');
+  zone.observation.boosted = true;
+  expect(keysForLesson(zone)).toContain('Space');
+});
+it('acknowledges only briefing cards and never retries or skips a failed objective', () => {
+  for (const phase of ['demo', 'nice', 'done', 'retry']) {
+    const s = snapshot('line');
+    s.state.phase = phase;
+    expect(keysForLesson(s)).toEqual([]);
+  }
+  const s = snapshot('line');
+  s.state.phase = 'card';
+  expect(keysForLesson(s)).toEqual(['Enter']);
+});
+it('accepts only real objective completion and diagnoses retry and skipped outcomes', () => {
+  const s = snapshot('line');
+  expect(outcome(s, 'line')).toBe(null);
+  s.state.phase = 'nice';
+  expect(outcome(s, 'line')).toBe('completed');
+  s.state.phase = 'retry';
+  expect(outcome(s, 'line')).toBe('retry');
+  s.state.phase = 'done';
+  expect(outcome(s, 'line')).toBe('missing completion');
+});

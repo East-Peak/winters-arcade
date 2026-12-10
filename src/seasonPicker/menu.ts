@@ -1,5 +1,4 @@
 export const menuItems = [
-  { id: 'tutorial', label: 'TUTORIAL', enabled: true },
   { id: 'single-race', label: 'SINGLE RACE', enabled: true },
   { id: 'racer', label: 'RACER', enabled: true },
   { id: 'campaign', label: 'CAMPAIGN', enabled: false },
@@ -8,7 +7,7 @@ export const menuItems = [
   { id: 'bike-shop', label: 'BIKE SHOP', enabled: false },
 ] as const;
 export interface MenuState {
-  readonly view: 'menu' | 'picker' | 'racer' | 'tutorial';
+  readonly view: 'menu' | 'picker' | 'racer';
   readonly selected: number;
   readonly status: string;
 }
@@ -35,12 +34,7 @@ export function reduceMenu(state: MenuState, action: MenuAction): MenuState {
       return menuItems[state.selected]?.enabled
         ? {
             ...state,
-            view:
-              menuItems[state.selected]?.id === 'tutorial'
-                ? 'tutorial'
-                : menuItems[state.selected]?.id === 'racer'
-                  ? 'racer'
-                  : 'picker',
+            view: menuItems[state.selected]?.id === 'racer' ? 'racer' : 'picker',
             status: '',
           }
         : { ...state, status: 'Coming soon' };

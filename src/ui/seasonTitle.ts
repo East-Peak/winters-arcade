@@ -15,7 +15,7 @@ import { mountMainMenu } from './mainMenu';
 import type { ScreenHandlers } from './screens';
 import { el } from './dom';
 import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
-import { COPY, LINKS } from './copy';
+import { COPY, LINKS, TRAINING_DISCOVERY_COPY } from './copy';
 import { createPressGate } from './pressGate';
 import {
   courseOptions,
@@ -95,6 +95,7 @@ export function seasonTitle(
     handlers.titleEntry === 'picker' ||
       ((import.meta.env.DEV || params.has('probe') || params.has('fly')) &&
         handlers.courses.some((course) => course.id === params.get('course'))),
+    handlers.trainingNew,
   );
   // Like the game's URL lap choice, the reducer accepts only a lap count this course offers.
   if (handlers.titleEntry !== 'picker' && params.has('laps'))
@@ -312,6 +313,7 @@ export function seasonTitle(
       `${race.name}: ${ring ? 'course outline' : 'outline unavailable'}${banner ? `, ${banner}` : ''}`,
     );
     outline.show(ring, playable, banner, direction, changed);
+    plate.classList.toggle('race-training', race.group === 'tutorial');
     plate.classList.toggle('coming', !playable);
     plate.classList.toggle('bring-back', race.group === 'bring-it-back');
     const date =
@@ -333,6 +335,8 @@ export function seasonTitle(
       ...presentation.tags.map((tag) => el('span', 'race-tag', tag)),
       el('span', 'race-badge', presentation.badge),
     );
+    if (race.group === 'tutorial' && handlers.tutorialNew)
+      tags.append(el('span', 'training-badge', TRAINING_DISCOVERY_COPY.cardBadge));
     const controls = el('div', 'race-options');
     if (playable && option) {
       if (options.length > 1)
@@ -526,11 +530,7 @@ export function seasonTitle(
       titleView = view;
       previewMusic();
     },
-    () => {
-      music?.leave();
-      handlers.onTutorial?.();
-    },
-    handlers.tutorialNew,
+    handlers.trainingNew,
   );
   return screen;
 }

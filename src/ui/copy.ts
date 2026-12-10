@@ -501,3 +501,9 @@ export const TUTORIAL_COPY = {
     },
   },
 } as const;
+
+/** DRAFT: discovery badge placeholders; wording awaits owner approval. */
+export const TRAINING_DISCOVERY_COPY = {
+  cardBadge: 'START HERE',
+  menuBadge: 'NEW: TRAINING',
+} as const;

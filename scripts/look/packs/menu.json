@@ -27,6 +27,25 @@
       "click": [".season-help"],
       "waitFor": ".season-help-panel[open] .course-credits",
       "scrollTo": ".course-credits"
+    },
+    {
+      "name": "training-discovery-menu-small",
+      "query": "",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "training-discovery-picker-small",
+      "query": "",
+      "viewport": "phone-small",
+      "click": ["[data-menu-id=\"single-race\"]"],
+      "waitFor": ".race-training .training-badge"
+    },
+    {
+      "name": "training-discovery-picker",
+      "query": "",
+      "viewport": "desktop",
+      "click": ["[data-menu-id=\"single-race\"]"],
+      "waitFor": ".race-training .training-badge"
     }
   ]
 }

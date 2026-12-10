@@ -7,6 +7,7 @@ import { tutorialLaunch, graduationTransition } from './tutorial/launch';
 import { createProgress, tutorialEntry } from './tutorial/progress';
 import { createSession } from './tutorial/session';
 import { createPanel } from './tutorial/panel';
+import { tutorialDiscovery } from './tutorial/discovery';
 import { trainingTrack } from './tutorial/race';
 import { trainingKits } from './tutorial/kits';
 import { currentRacer, dressRacer, inspectRacer } from './render/playerAppearance';
@@ -480,10 +481,13 @@ const game = createGame({
     : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
     onTutorial: () => location.assign(`${location.pathname}?tutorial`),
-    tutorialNew:
-      trainingProgress.get().current === 'line' &&
-      trainingProgress.get().completed.length === 0 &&
-      trainingProgress.get().skipped.length === 0,
+    ...tutorialDiscovery(trainingProgress.get(), {
+      get length() {
+        return window.localStorage.length;
+      },
+      key: (index) => window.localStorage.key(index),
+      getItem: (key) => window.localStorage.getItem(key),
+    }),
     ...(training && { skipLesson: () => training.command('skip') }),
     titleMusic,
     screens,
@@ -685,6 +689,9 @@ async function boot(): Promise<void> {
       bubble.tick();
       painter.paint({ race: game.race, screen: game.screen, easing, canArgue: bubble.canArgue });
     }
+    // Public tutorial telemetry is detached and read-only; ?probe is not needed to play it.
+    if (trainingActive && training)
+      (window as unknown as { __tutorial?: object }).__tutorial = training.inspect(game.race);
     if (probing) {
       const state = probeState(
         raceMode(game.screen),

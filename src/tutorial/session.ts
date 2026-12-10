@@ -1,3 +1,4 @@
+import { tutorialSnapshot } from './inspection';
 import { alongside, centerLine, LINE_END_CLEARANCE } from './centerLine';
 import { createRace, results, stepRace } from '../game/race';
 import { fieldPlan } from '../game/field';
@@ -61,6 +62,9 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
   return {
     get state() {
       return state;
+    },
+    inspect(race: Race) {
+      return tutorialSnapshot(state, race, track);
     },
     reset(
       nextSource: Track,

@@ -47,3 +47,13 @@ it('tolerates unavailable storage and invalid stored choices', () => {
   expect(reducePicker(s, { type: 'confirm' }).start?.laps).toBe(2);
   expect(() => savePicker(s, store)).not.toThrow();
 });
+
+it('focuses training only for newcomers without an explicit course or remembered highlight', () => {
+  const store = storage();
+  expect(highlightedRace(restorePicker(store, 'winters', undefined, false, true))?.id).toBe(
+    'early-birds',
+  );
+  expect(highlightedRace(restorePicker(store, 'berkeley', undefined, true, true))?.courseId).toBe(
+    'berkeley',
+  );
+});
