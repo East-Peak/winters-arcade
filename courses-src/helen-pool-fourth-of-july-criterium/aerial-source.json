@@ -1,0 +1,63 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "f940302ffdfd636e789e2ca04b265484cdbcf612c3c49ffc36e111c743096ccd",
+  "records": [
+    {
+      "OBJECTID": 22308,
+      "Name": "m_3812127_sw_10_060_20220520",
+      "Year": 2022,
+      "acquisition_date": 1653004800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-20"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22587_7761",
+      "bbox": [-13552276.715736132, 4656523.284263868, -13551522.600049948, 4657277.399950051],
+      "size": 983,
+      "resolution": 0.7671573613255446,
+      "groundPixelM": 0.6,
+      "sha256": "8738f37863325ea962500ade94c3a73caab363783b9408637a2ad24eef0bc652",
+      "bytes": 3122464,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22587_7761-8738f3786332.tif"
+    },
+    {
+      "id": "-22588_7760",
+      "bbox": [-13552876.715736132, 4655923.284263868, -13552122.600049948, 4656677.399950051],
+      "size": 983,
+      "resolution": 0.7671573613255446,
+      "groundPixelM": 0.6,
+      "sha256": "54371f8337b69a3da5a4c138365338f898d97c626091f507eb473142a736cf83",
+      "bytes": 3202930,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22588_7760-54371f8337b6.tif"
+    },
+    {
+      "id": "-22588_7761",
+      "bbox": [-13552876.715736132, 4656523.284263868, -13552122.600049948, 4657277.399950051],
+      "size": 983,
+      "resolution": 0.7671573613255446,
+      "groundPixelM": 0.6,
+      "sha256": "13153e02daf4f960b65358933422e91dd07b4ae9c7ff393afb7d68df15795c2d",
+      "bytes": 3270377,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22588_7761-13153e02daf4.tif"
+    }
+  ]
+}

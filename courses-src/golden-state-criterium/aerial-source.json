@@ -1,0 +1,73 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "2c186db4a18437ad4c9651e106c0162b05b5a29828423b17c44c7d2aa3b9c11c",
+  "records": [
+    {
+      "OBJECTID": 22317,
+      "Name": "m_3812130_ne_10_060_20220621",
+      "Year": 2022,
+      "acquisition_date": 1655769600000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-06-21"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22501_7772",
+      "bbox": [-13500676.76640481, 4663123.2335951915, -13499922.920309588, 4663877.079690414],
+      "size": 982,
+      "resolution": 0.7676640480875231,
+      "groundPixelM": 0.6,
+      "sha256": "c91dc64dfe34d9cff5177e4738303b722616c27121efea95fd4c474987642156",
+      "bytes": 2825171,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-criterium/tile--22501_7772-c91dc64dfe34.tif"
+    },
+    {
+      "id": "-22501_7773",
+      "bbox": [-13500676.76640481, 4663723.2335951915, -13499922.920309588, 4664477.079690414],
+      "size": 982,
+      "resolution": 0.7676640480875231,
+      "groundPixelM": 0.6,
+      "sha256": "6aa267f450e8e13afe0366cbfd1adb5b08be15cad109fc0420c5fa0426516882",
+      "bytes": 2906503,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-criterium/tile--22501_7773-6aa267f450e8.tif"
+    },
+    {
+      "id": "-22502_7772",
+      "bbox": [-13501276.76640481, 4663123.2335951915, -13500522.920309588, 4663877.079690414],
+      "size": 982,
+      "resolution": 0.7676640480875231,
+      "groundPixelM": 0.6,
+      "sha256": "25468f89d5f5e23950d026e1d48d65c8be8efacec0824ad24d49a896d65f1760",
+      "bytes": 3006298,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-criterium/tile--22502_7772-25468f89d5f5.tif"
+    },
+    {
+      "id": "-22502_7773",
+      "bbox": [-13501276.76640481, 4663723.2335951915, -13500522.920309588, 4664477.079690414],
+      "size": 982,
+      "resolution": 0.7676640480875231,
+      "groundPixelM": 0.6,
+      "sha256": "5f01bdebdcc9d5523df00db6c53c3f4717911cb6ba112c37b331d25dd8c863a9",
+      "bytes": 2988643,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-criterium/tile--22502_7773-5f01bdebdcc9.tif"
+    }
+  ]
+}

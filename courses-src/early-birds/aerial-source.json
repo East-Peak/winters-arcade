@@ -1,0 +1,43 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "9c2f6a0e2351ab120d9559ab32facae57b053bef9e75613ea1a6b8d6ee0553b3",
+  "records": [
+    {
+      "OBJECTID": 21415,
+      "Name": "m_3712118_ne_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-18"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22599_7562",
+      "bbox": [-13559475.833925478, 4537124.166074523, -13558723.561384745, 4537876.438615257],
+      "size": 992,
+      "resolution": 0.7583392547723277,
+      "groundPixelM": 0.6,
+      "sha256": "ef8422a2bba1b7f04413e7632d1df72b4b0f2cbe2c8f6e9031b99e035b913fee",
+      "bytes": 2460252,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-ef8422a2bba1.tif"
+    }
+  ]
+}

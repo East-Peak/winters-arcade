@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "il-giro-di-san-francisco",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/il-giro-di-san-francisco/aerial-source.json": "c6d5e6522eea7798c4fd63bc4d134471faa7b6440d077816dac019e855218f4b",
+        "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
+        "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/il-giro-di-san-francisco/out/aerial-width.json": "a02c19326a9daac51eaf054200b7653f2871584bf3272743422594dfcfd742d0"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "geometry": {
       "verified": false,
       "inputs": {
@@ -80,6 +101,66 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "f5f78635be6b0bbc1b51fa2b7e0946a3dc2b749f0cc9ce154e9060927d3156ae",
+      "records": [
+        {
+          "OBJECTID": 21636,
+          "Name": "m_3712213_se_10_060_20220518",
+          "Year": 2022,
+          "acquisition_date": 1652832000000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-18"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22710_7585",
+          "bbox": [-13626075.937331606, 4550924.062668393, -13625323.398375385, 4551676.601624615],
+          "size": 991,
+          "resolution": 0.7593733160655676,
+          "groundPixelM": 0.6,
+          "sha256": "8a773bb03635c4473bf40ca7c6296f9790cd8ce20b3db217618f5d7f82a64d01",
+          "bytes": 2681194,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/il-giro-di-san-francisco/tile--22710_7585-8a773bb03635.tif"
+        },
+        {
+          "id": "-22710_7586",
+          "bbox": [-13626075.937331606, 4551524.062668393, -13625323.398375385, 4552276.601624615],
+          "size": 991,
+          "resolution": 0.7593733160655676,
+          "groundPixelM": 0.6,
+          "sha256": "480bcb1ed57adc49ed85b3ef2231efcf83eb814f5deaec84955a1d30abc99d79",
+          "bytes": 1975377,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/il-giro-di-san-francisco/tile--22710_7586-480bcb1ed57a.tif"
+        }
+      ]
     }
   }
 }

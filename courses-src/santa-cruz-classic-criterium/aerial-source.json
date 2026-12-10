@@ -1,0 +1,73 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "96150105119cc103252d75c90d891d95635bbb25dc7e2a8252b1ec537b86142a",
+  "records": [
+    {
+      "OBJECTID": 20528,
+      "Name": "m_3612208_ne_10_060_20220519",
+      "Year": 2022,
+      "acquisition_date": 1652918400000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-19"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22639_7390",
+      "bbox": [-13583475.09497825, 4433924.90502175, -13582724.896145534, 4434675.103854466],
+      "size": 999,
+      "resolution": 0.7509497824985426,
+      "groundPixelM": 0.6,
+      "sha256": "c21e2fb02b26a68dae1b99764b9b1bf4873070d15ee346381703012352f28859",
+      "bytes": 2555295,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/santa-cruz-classic-criterium/tile--22639_7390-c21e2fb02b26.tif"
+    },
+    {
+      "id": "-22639_7391",
+      "bbox": [-13583475.09497825, 4434524.90502175, -13582724.896145534, 4435275.103854466],
+      "size": 999,
+      "resolution": 0.7509497824985426,
+      "groundPixelM": 0.6,
+      "sha256": "c291028fff739531d600de945b47c3fd90a55f820dd52ae5e6bc96b733dae636",
+      "bytes": 2908645,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/santa-cruz-classic-criterium/tile--22639_7391-c291028fff73.tif"
+    },
+    {
+      "id": "-22640_7390",
+      "bbox": [-13584075.09497825, 4433924.90502175, -13583324.896145534, 4434675.103854466],
+      "size": 999,
+      "resolution": 0.7509497824985426,
+      "groundPixelM": 0.6,
+      "sha256": "20c7a0c9beaa607e4e7e848358e15ce89bded73934d02b7a9768bbdf5a5427d1",
+      "bytes": 2846743,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/santa-cruz-classic-criterium/tile--22640_7390-20c7a0c9beaa.tif"
+    },
+    {
+      "id": "-22640_7391",
+      "bbox": [-13584075.09497825, 4434524.90502175, -13583324.896145534, 4435275.103854466],
+      "size": 999,
+      "resolution": 0.7509497824985426,
+      "groundPixelM": 0.6,
+      "sha256": "06d906fc404871f55184639135392de766d72a4ecb042a299465fa9e360ebe5d",
+      "bytes": 2875136,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/santa-cruz-classic-criterium/tile--22640_7391-06d906fc4048.tif"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "4dc930e2f230ef1933b47adda9109b0244ef26950d71c90771c3765590d591f2",
+  "records": [
+    {
+      "OBJECTID": 20304,
+      "Name": "m_3612102_se_10_060_20220519",
+      "Year": 2022,
+      "acquisition_date": 1652918400000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 20309,
+      "Name": "m_3612103_sw_10_060_20220519",
+      "Year": 2022,
+      "acquisition_date": 1652918400000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-19"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22589_7380",
+      "bbox": [-13553475.049744893, 4427924.950255107, -13552724.552295968, 4428675.447704032],
+      "size": 1000,
+      "resolution": 0.7504974489247027,
+      "groundPixelM": 0.6,
+      "sha256": "5e961c4e63330115ed5e3f1fc55349d9f7b7f200a33c5b571a7d63209d81449c",
+      "bytes": 3106907,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/watsonville/tile--22589_7380-5e961c4e6333.tif"
+    },
+    {
+      "id": "-22590_7380",
+      "bbox": [-13554075.049744893, 4427924.950255107, -13553324.552295968, 4428675.447704032],
+      "size": 1000,
+      "resolution": 0.7504974489247027,
+      "groundPixelM": 0.6,
+      "sha256": "0f44e6368cbd7bfbc3c52928742ca34213b0771fe33ca006c31ef56de43425eb",
+      "bytes": 3126797,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/watsonville/tile--22590_7380-0f44e6368cbd.tif"
+    }
+  ]
+}

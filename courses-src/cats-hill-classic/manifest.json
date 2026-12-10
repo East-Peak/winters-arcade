@@ -2,6 +2,28 @@
   "schema": 1,
   "course": "cats-hill-classic",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "@lap/cats-hill-lap-reference-2026-12-10.md": "1a5a99cb102d06882cb93125eaca43503d10e85f32ee74fe20192f35f2f447c2",
+        "courses-src/cats-hill-classic/aerial-source.json": "c72105e5843649706c67da7d17a37aa6307b6a9e50eb944c3fff87a5eb0814c3",
+        "courses-src/cats-hill-classic/course.json": "9a8ad7d2edf897476e0399d9db3a647a57956b9e2b92357fd907c7d53e5a5961",
+        "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/cats-hill-classic/out/aerial-width.json": "208cc635b5e0fa646e3f7a93150ab90913151404b9bd7fb82967a6b7acf16630"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "dressing": {
       "verified": true,
       "inputs": {
@@ -112,6 +134,86 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "158243bb7aa47649fec3ddae459679f4022a107749dce46087081285a4498075",
+      "records": [
+        {
+          "OBJECTID": 21540,
+          "Name": "m_3712149_nw_10_060_20220519",
+          "Year": 2022,
+          "acquisition_date": 1652918400000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-19"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22632_7451",
+          "bbox": [-13579275.353795985, 4470524.646204016, -13578524.076450024, 4471275.923549978],
+          "size": 997,
+          "resolution": 0.7535379598412013,
+          "groundPixelM": 0.6,
+          "sha256": "0a96bd2e08148f9e5a5efd02eb85af3c34a2c4d19443c8a52b8e16f50e1ddbb9",
+          "bytes": 3198373,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22632_7451-0a96bd2e0814.tif"
+        },
+        {
+          "id": "-22633_7450",
+          "bbox": [-13579875.353795985, 4469924.646204016, -13579124.076450024, 4470675.923549978],
+          "size": 997,
+          "resolution": 0.7535379598412013,
+          "groundPixelM": 0.6,
+          "sha256": "efbdc97649715a3cfb6b0259c281e699a5bd1154b8f60aa93fb2f171467974ff",
+          "bytes": 3252955,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7450-efbdc9764971.tif"
+        },
+        {
+          "id": "-22633_7451",
+          "bbox": [-13579875.353795985, 4470524.646204016, -13579124.076450024, 4471275.923549978],
+          "size": 997,
+          "resolution": 0.7535379598412013,
+          "groundPixelM": 0.6,
+          "sha256": "a663573c47b9c2c604d3bd200c18072cdd48f17f4c38dab7883becf0f2c6b385",
+          "bytes": 3326973,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7451-a663573c47b9.tif"
+        },
+        {
+          "id": "-22633_7452",
+          "bbox": [-13579875.353795985, 4471124.646204016, -13579124.076450024, 4471875.923549978],
+          "size": 997,
+          "resolution": 0.7535379598412013,
+          "groundPixelM": 0.6,
+          "sha256": "5b2d6888b6605253bf9242ba128251a10f1f5a5d9e31fcff93165763f070bf8a",
+          "bytes": 3258158,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/cats-hill-classic/tile--22633_7452-5b2d6888b660.tif"
+        }
+      ]
     }
   }
 }

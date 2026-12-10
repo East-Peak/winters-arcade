@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "oakland-grand-prix",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/oakland-grand-prix/aerial-source.json": "c93389882ee3cd763421e3222fe89de534af739f276026e36e5a00dd638c9cc5",
+        "courses-src/oakland-grand-prix/course.json": "0bcb06f123aa05d01e7aa955d419a5f1a615921b533554c5ed24474fdadb8857",
+        "courses-src/oakland-grand-prix/route.gpx": "9757187cab54fa284ea99c70d3f4f9ce7e30a5b8c6d42925a298e871bed4b29d",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/oakland-grand-prix/out/aerial-width.json": "163b6ed2d37581256746219f8644176ba06c5ccb468a0a0722a708f764f01330"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -88,6 +109,77 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "f2036e279d3ae47dc0d0f71888c2e87bbda38426161e6a2a3de6926bf96fef06",
+      "records": [
+        {
+          "OBJECTID": 21638,
+          "Name": "m_3712214_ne_10_060_20220518",
+          "Year": 2022,
+          "acquisition_date": 1652832000000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        },
+        {
+          "OBJECTID": 21640,
+          "Name": "m_3712214_se_10_060_20220518",
+          "Year": 2022,
+          "acquisition_date": 1652832000000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-18"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22685_7586",
+          "bbox": [-13611075.945525564, 4551524.054474436, -13610323.32536722, 4552276.67463278],
+          "size": 991,
+          "resolution": 0.7594552556455771,
+          "groundPixelM": 0.6,
+          "sha256": "86a1a24570416f05fdd7b2aeac2253ae475092343118b846ede5c9f91999c831",
+          "bytes": 2710501,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/oakland-grand-prix/tile--22685_7586-86a1a2457041.tif"
+        },
+        {
+          "id": "-22685_7587",
+          "bbox": [-13611075.945525564, 4552124.054474436, -13610323.32536722, 4552876.67463278],
+          "size": 991,
+          "resolution": 0.7594552556455771,
+          "groundPixelM": 0.6,
+          "sha256": "99dae387d85a827f7a739a545412dd938cbd0917d88c51a6785be6e4851b2f8c",
+          "bytes": 2666225,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/oakland-grand-prix/tile--22685_7587-99dae387d85a.tif"
+        }
+      ]
     }
   }
 }

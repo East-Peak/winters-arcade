@@ -1,0 +1,183 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "8d973cf32a1d2a0db767a40005f599c2aefe23bddf2706fa6b70f6fac0f2bcba",
+  "records": [
+    {
+      "OBJECTID": 22303,
+      "Name": "m_3812126_se_10_060_20220520",
+      "Year": 2022,
+      "acquisition_date": 1653004800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-20"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22593_7758",
+      "bbox": [-13555876.70347145, 4654723.296528549, -13555122.708347086, 4655477.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "e5d307e0f1ed45ec5e7cf7f5529559c0d6de7af5dc209138a048cf830fb31c68",
+      "bytes": 2149006,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22593_7758-e5d307e0f1ed.tif"
+    },
+    {
+      "id": "-22593_7759",
+      "bbox": [-13555876.70347145, 4655323.296528549, -13555122.708347086, 4656077.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "b5590a271ab00c2b17fdf7131a3ce22a1fc95a605e932dc2db83c54edb3c5c53",
+      "bytes": 2456175,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22593_7759-b5590a271ab0.tif"
+    },
+    {
+      "id": "-22593_7760",
+      "bbox": [-13555876.70347145, 4655923.296528549, -13555122.708347086, 4656677.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "e969b63fb3450a1d417da032d3b2e634a9821adf8b9801f52cb2351d4498638d",
+      "bytes": 2619787,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22593_7760-e969b63fb345.tif"
+    },
+    {
+      "id": "-22594_7757",
+      "bbox": [-13556476.70347145, 4654123.296528549, -13555722.708347086, 4654877.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "a0dca12b2aacab0206b93cbe4570be679e24e54b6dbcbf5e6dc5dcec580d3327",
+      "bytes": 2542311,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22594_7757-a0dca12b2aac.tif"
+    },
+    {
+      "id": "-22594_7758",
+      "bbox": [-13556476.70347145, 4654723.296528549, -13555722.708347086, 4655477.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "7f96f9bebfa3959040c43587a3afb16951d528187611b67c97df119f384f8fe3",
+      "bytes": 1898121,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22594_7758-7f96f9bebfa3.tif"
+    },
+    {
+      "id": "-22594_7759",
+      "bbox": [-13556476.70347145, 4655323.296528549, -13555722.708347086, 4656077.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "d148369b40c178dae51d8e158669c513ad6bc4d02dc804bf1611c01492240ea9",
+      "bytes": 1685131,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22594_7759-d148369b40c1.tif"
+    },
+    {
+      "id": "-22595_7756",
+      "bbox": [-13557076.70347145, 4653523.296528549, -13556322.708347086, 4654277.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "c2fe057223e3733631fd4f5d8df7662ed3e87ef897b81fb276ef7de6e4bee155",
+      "bytes": 2613289,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22595_7756-c2fe057223e3.tif"
+    },
+    {
+      "id": "-22595_7757",
+      "bbox": [-13557076.70347145, 4654123.296528549, -13556322.708347086, 4654877.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "870e061cee51544b575c439e1f94f383d1f05d4bf3f389da0baa77b696b616aa",
+      "bytes": 2524169,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22595_7757-870e061cee51.tif"
+    },
+    {
+      "id": "-22595_7759",
+      "bbox": [-13557076.70347145, 4655323.296528549, -13556322.708347086, 4656077.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "82fb8ec582826cae1079a802bdff5fb18aac73a3136af67b23c09c371286d91e",
+      "bytes": 1540973,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22595_7759-82fb8ec58282.tif"
+    },
+    {
+      "id": "-22596_7756",
+      "bbox": [-13557676.70347145, 4653523.296528549, -13556922.708347086, 4654277.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "8bcc0fb9c7530980a7426659b93272c315b2bd251a4400233990befcbd55acd5",
+      "bytes": 2519806,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22596_7756-8bcc0fb9c753.tif"
+    },
+    {
+      "id": "-22596_7759",
+      "bbox": [-13557676.70347145, 4655323.296528549, -13556922.708347086, 4656077.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "69347281286e678aeced0f7b2c425f3057b8f2f5b696e06e19df83edd5da88c6",
+      "bytes": 2189734,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22596_7759-69347281286e.tif"
+    },
+    {
+      "id": "-22597_7756",
+      "bbox": [-13558276.70347145, 4653523.296528549, -13557522.708347086, 4654277.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "6ce9bfa75f00a46dab1f353b41155aff7726a7d2899e17251e6df77dd4c0aacc",
+      "bytes": 2668251,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22597_7756-6ce9bfa75f00.tif"
+    },
+    {
+      "id": "-22597_7757",
+      "bbox": [-13558276.70347145, 4654123.296528549, -13557522.708347086, 4654877.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "e7c4a9ef3a6cb6b56645379b573cc7beb15381e6ffe9b8fb8a4a28952c565366",
+      "bytes": 2472984,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22597_7757-e7c4a9ef3a6c.tif"
+    },
+    {
+      "id": "-22597_7758",
+      "bbox": [-13558276.70347145, 4654723.296528549, -13557522.708347086, 4655477.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "12de4ac7eb0d6faa31b6baa6558596e3532bdcb49af3a0c8e05abd819bc25cd0",
+      "bytes": 2565742,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22597_7758-12de4ac7eb0d.tif"
+    },
+    {
+      "id": "-22597_7759",
+      "bbox": [-13558276.70347145, 4655323.296528549, -13557522.708347086, 4656077.291652913],
+      "size": 983,
+      "resolution": 0.7670347145106143,
+      "groundPixelM": 0.6,
+      "sha256": "9b75806cad6d59f6eea75d6fd740d0937b747bd0e7be0d943f0ac4eaf6127038",
+      "bytes": 2567166,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/uc-davis-flatlands-circuit/tile--22597_7759-9b75806cad6d.tif"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "7e52234bcf7e84043fe56bd27a267ebf3a19eb09c5499f2da0b5a05fff2174f5",
+  "records": [
+    {
+      "OBJECTID": 23250,
+      "Name": "m_3912148_se_10_060_20220709",
+      "Year": 2022,
+      "acquisition_date": 1657324800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-07-09"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22453_7932",
+      "bbox": [-13471877.493668776, 4759122.506331223, -13471121.930398205, 4759878.069601794],
+      "size": 975,
+      "resolution": 0.7749366877651258,
+      "groundPixelM": 0.6,
+      "sha256": "14b1dbebf09f727dffe29de491ec665b7813bfa786c39475d281968e793450fd",
+      "bytes": 2705604,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/nevada-city/tile--22453_7932-14b1dbebf09f.tif"
+    },
+    {
+      "id": "-22454_7932",
+      "bbox": [-13472477.493668776, 4759122.506331223, -13471721.930398205, 4759878.069601794],
+      "size": 975,
+      "resolution": 0.7749366877651258,
+      "groundPixelM": 0.6,
+      "sha256": "36bcf790a6ab63b94b7b6af96f5fcba1a487802dd8f558bf3a98e67967bee2e6",
+      "bytes": 2835316,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/nevada-city/tile--22454_7932-36bcf790a6ab.tif"
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "baf7dc21639dbcfec6849f5441a64fb454b85d62b4fec0b2c0fc45c60b266be9",
+  "records": [
+    {
+      "OBJECTID": 22229,
+      "Name": "m_3812108_ne_10_060_20220709",
+      "Year": 2022,
+      "acquisition_date": 1657324800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 22230,
+      "Name": "m_3812108_nw_10_060_20220709",
+      "Year": 2022,
+      "acquisition_date": 1657324800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-07-09"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22456_7864",
+      "bbox": [-13473677.187466811, 4718322.812533189, -13472922.294041393, 4719077.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "e7352c037db6712f48804a469514616691072daebbd25e1f1d7fdfc2a85ca7a2",
+      "bytes": 2367222,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22456_7864-e7352c037db6.tif"
+    },
+    {
+      "id": "-22456_7865",
+      "bbox": [-13473677.187466811, 4718922.812533189, -13472922.294041393, 4719677.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "7bdb19352c91e0282e8e3d24edde1040fd84db68e53da239488f1dc7ee7dc6bc",
+      "bytes": 2632647,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22456_7865-7bdb19352c91.tif"
+    },
+    {
+      "id": "-22456_7866",
+      "bbox": [-13473677.187466811, 4719522.812533189, -13472922.294041393, 4720277.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "d749b0eb173199510aab64cb85e50d611b9acb3c2d2c7fd3633deeb07bcce489",
+      "bytes": 2971697,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22456_7866-d749b0eb1731.tif"
+    },
+    {
+      "id": "-22457_7865",
+      "bbox": [-13474277.187466811, 4718922.812533189, -13473522.294041393, 4719677.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "8080d0cdb8c77247f3b3f638a854a362d058df449eba825daa9327feddcb1e75",
+      "bytes": 2575977,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22457_7865-8080d0cdb8c7.tif"
+    },
+    {
+      "id": "-22457_7866",
+      "bbox": [-13474277.187466811, 4719522.812533189, -13473522.294041393, 4720277.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "cc7a282a2a5af3d05789d25671f9f8d31fb27f57e6ccfbddbfa77a7350376217",
+      "bytes": 2912117,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22457_7866-cc7a282a2a5a.tif"
+    },
+    {
+      "id": "-22458_7864",
+      "bbox": [-13474877.187466811, 4718322.812533189, -13474122.294041393, 4719077.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "7656a47cad1cd6f33f85ce7273f4cd323c67b00419dfc58d51acbc9e39c3bf76",
+      "bytes": 2676646,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22458_7864-7656a47cad1c.tif"
+    },
+    {
+      "id": "-22458_7865",
+      "bbox": [-13474877.187466811, 4718922.812533189, -13474122.294041393, 4719677.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "e7972c07992f8566d91b3cd12891acf7a06ecdf0544cfa7cf33cf284e19a5139",
+      "bytes": 2713825,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22458_7865-e7972c07992f.tif"
+    },
+    {
+      "id": "-22458_7866",
+      "bbox": [-13474877.187466811, 4719522.812533189, -13474122.294041393, 4720277.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "66de1c5c0bce315d256d60881e5acc453c4508ee5fad344623e2ee9918e8ce98",
+      "bytes": 2759973,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22458_7866-66de1c5c0bce.tif"
+    },
+    {
+      "id": "-22458_7867",
+      "bbox": [-13474877.187466811, 4720122.812533189, -13474122.294041393, 4720877.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "8b8d126780704436852a9b9adc9f9c1e9e10332a07692fdd2a18f0c1f4a24d1d",
+      "bytes": 2855372,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22458_7867-8b8d12678070.tif"
+    },
+    {
+      "id": "-22459_7864",
+      "bbox": [-13475477.187466811, 4718322.812533189, -13474722.294041393, 4719077.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "3def0d32eed7cd85f7596848b5b001fff146746d4e569c4b12d3b3241a4e8101",
+      "bytes": 2865282,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22459_7864-3def0d32eed7.tif"
+    },
+    {
+      "id": "-22459_7865",
+      "bbox": [-13475477.187466811, 4718922.812533189, -13474722.294041393, 4719677.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "aadc51ebc46b21b85c9c37af5d4a8f3d70a0909f9f150095e9db799c7db6704c",
+      "bytes": 2767168,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22459_7865-aadc51ebc46b.tif"
+    },
+    {
+      "id": "-22459_7866",
+      "bbox": [-13475477.187466811, 4719522.812533189, -13474722.294041393, 4720277.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "0967f92b8f485b6ad1b583bbd0805815a3e5b540bb1b6b4bcfbae5c31e74b7c2",
+      "bytes": 2625169,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22459_7866-0967f92b8f48.tif"
+    },
+    {
+      "id": "-22459_7868",
+      "bbox": [-13475477.187466811, 4720722.812533189, -13474722.294041393, 4721477.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "e38317486eb9c6d60b5b0b6501f48907688444a8805fd26bed56fe0711dd3327",
+      "bytes": 2823930,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22459_7868-e38317486eb9.tif"
+    },
+    {
+      "id": "-22460_7866",
+      "bbox": [-13476077.187466811, 4719522.812533189, -13475322.294041393, 4720277.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "0114f34bf249b9820a977d247eff185b504be938f68e9821782bc1327384ce64",
+      "bytes": 2870626,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22460_7866-0114f34bf249.tif"
+    },
+    {
+      "id": "-22460_7867",
+      "bbox": [-13476077.187466811, 4720122.812533189, -13475322.294041393, 4720877.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "e6d6324a66fe5e26e2b03ecad6e27f9aae2652634310d4da45525c4d9c2f59a1",
+      "bytes": 2903718,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22460_7867-e6d6324a66fe.tif"
+    },
+    {
+      "id": "-22460_7868",
+      "bbox": [-13476077.187466811, 4720722.812533189, -13475322.294041393, 4721477.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "26837975f5e9f74c36e619671b54016ac37ea1ebb068a006a5264484adf67701",
+      "bytes": 2884777,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22460_7868-26837975f5e9.tif"
+    },
+    {
+      "id": "-22461_7867",
+      "bbox": [-13476677.187466811, 4720122.812533189, -13475922.294041393, 4720877.705958607],
+      "size": 978,
+      "resolution": 0.7718746681164722,
+      "groundPixelM": 0.6,
+      "sha256": "fdda39d942371eecbe73e255c4bcfb988866abb60996389f8aca8657268068bc",
+      "bytes": 2995221,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winchester-circuit-race/tile--22461_7867-fdda39d94237.tif"
+    }
+  ]
+}

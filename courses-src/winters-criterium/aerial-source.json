@@ -1,0 +1,73 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "5143680c024bd1677536fe394489b57e59403b905b59842faaa296e83a34406e",
+  "records": [
+    {
+      "OBJECTID": 22300,
+      "Name": "m_3812125_sw_10_060_20220520",
+      "Year": 2022,
+      "acquisition_date": 1653004800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-20"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22629_7755",
+      "bbox": [-13577476.690851485, 4652923.309148515, -13576722.819781383, 4653677.1802186165],
+      "size": 983,
+      "resolution": 0.7669085148547846,
+      "groundPixelM": 0.6,
+      "sha256": "99db8b0041a48ef79f502e31531466228c39859674cb578e7ea65892a693fd20",
+      "bytes": 3139032,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winters-criterium/tile--22629_7755-99db8b0041a4.tif"
+    },
+    {
+      "id": "-22629_7756",
+      "bbox": [-13577476.690851485, 4653523.309148515, -13576722.819781383, 4654277.1802186165],
+      "size": 983,
+      "resolution": 0.7669085148547846,
+      "groundPixelM": 0.6,
+      "sha256": "19108a8a97343c13de9662a2dda531d88309646af302e8136ffca84502ea5892",
+      "bytes": 2925617,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winters-criterium/tile--22629_7756-19108a8a9734.tif"
+    },
+    {
+      "id": "-22630_7755",
+      "bbox": [-13578076.690851485, 4652923.309148515, -13577322.819781383, 4653677.1802186165],
+      "size": 983,
+      "resolution": 0.7669085148547846,
+      "groundPixelM": 0.6,
+      "sha256": "5447b0ca0b475f2c4a4cc8ad5e9e2a55f5a16570f0145ff904ae92aa63996d86",
+      "bytes": 3068709,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winters-criterium/tile--22630_7755-5447b0ca0b47.tif"
+    },
+    {
+      "id": "-22630_7756",
+      "bbox": [-13578076.690851485, 4653523.309148515, -13577322.819781383, 4654277.1802186165],
+      "size": 983,
+      "resolution": 0.7669085148547846,
+      "groundPixelM": 0.6,
+      "sha256": "241e05b2578ac8c6c6b3340064e5655e328141c94e063af8b1d6b60f3429be3a",
+      "bytes": 2726680,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/winters-criterium/tile--22630_7756-241e05b2578a.tif"
+    }
+  ]
+}
