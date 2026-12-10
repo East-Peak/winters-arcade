@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "route": {
+    "id": "cats-hill-classic/route-v1",
+    "sha256": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
+    "frameSha256": "a3135d0a36856b9476e3a49d779d872dec20b64d03caee2047ed37c72591cbf5",
+    "direction": "forward",
+    "startAnchor": "tait-start-line",
+    "lengthM": 1469
+  },
+  "knots": [
+    {
+      "atM": 0,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-40-64"
+    },
+    {
+      "atM": 196.47,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-216"
+    },
+    {
+      "atM": 216.47,
+      "widthM": 9,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-64-74"
+    },
+    {
+      "atM": 296.5,
+      "widthM": 9,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-311"
+    },
+    {
+      "atM": 316.5,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-74-91"
+    },
+    {
+      "atM": 513.45,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-533"
+    },
+    {
+      "atM": 533.45,
+      "widthM": 7,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-91-103"
+    },
+    {
+      "atM": 660,
+      "widthM": 7,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/frames-103-113"
+    },
+    {
+      "atM": 735,
+      "widthM": 7,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/frames-113-125"
+    },
+    {
+      "atM": 763.22,
+      "widthM": 7,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-789"
+    },
+    {
+      "atM": 783.22,
+      "widthM": 10.5,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-125-142"
+    },
+    {
+      "atM": 975.31,
+      "widthM": 10.5,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-996"
+    },
+    {
+      "atM": 995.31,
+      "widthM": 9,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-142-164"
+    },
+    {
+      "atM": 1300.19,
+      "widthM": 9,
+      "basis": "estimate",
+      "confidence": "low",
+      "source": "cats-hill-lap-2026-12-10/taper-before-1321"
+    },
+    {
+      "atM": 1320.19,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-164-174"
+    },
+    {
+      "atM": 1469,
+      "widthM": 10,
+      "basis": "estimate",
+      "confidence": "medium",
+      "source": "cats-hill-lap-2026-12-10/frames-164-174"
+    }
+  ]
+}
