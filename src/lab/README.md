@@ -389,7 +389,7 @@ YELLOW LINE. Phone layout still needs visual inspection at 320 px portrait and
 844×300 landscape; browser checks were prohibited for this slice.
 
 The new `boxed`, `legal-attacker`, and `camper` riders share lane seeking, resources,
-push and normal attacks. `boxed` crosses only after BOXED IN and the displayed
+push and normal attacks. `boxed` crosses only after the internal physical boxed-in test and the displayed
 (two-second warning) CLEAR cue, launches only once laterally clear, and returns
 into an open gap after passing its original blockers. `legal-attacker` takes a real
 legal corridor or waits. `camper` initiates the same escape but stays outside until
@@ -398,7 +398,7 @@ the cue ceases to be CLEAR. No persona gets power or contact exemptions.
 The second table reports occupied opportunities per race, boxed seconds per race,
 escape-and-return speed, and opportunities without a completed return (including
 waiting, held, superseded and unfinished attempts). A later distinct box starts a
-new attempt; it does not retroactively count a return for the earlier one. An opportunity is a rising BOXED IN state after at
+new attempt; it does not retroactively count a return for the earlier one. An opportunity is a rising internal `boxedIn` state after at
 least 0.3 seconds unboxed; sustained boxing counts once. A successful escape has
 crossed, passed every body initially ahead within 12 m, and returned to legal tarmac
 without being held. At ten seconds after return, paired same-seed/same-mode samples
@@ -416,14 +416,26 @@ Targets are 1–2 opportunities/race, 1–2 seconds OR 2–3 places per return, 
 finish benefit, no camper advantage, and the existing absolute 5% crosser win cap.
 No result from a three-race timing run establishes these targets.
 
-Only gamble mode recruits five nearby field bodies during an existing block.
-Separate `GAMBLE_BLOCK` tuning uses fixed lanes, a maximum four-second assembly,
-then a 3.5-second hold counted after actual selected bodies close the lane, a
-65-second cooldown and at most two attempts per race. Failed assembly releases
-without pretending there was an opportunity. The row uses steering, push and easing,
-normal braking/contact, and suppresses player-barging yield for its members.
-BOXED IN requires actual simultaneous corridor closure and impeded progress for
-0.3 seconds. The shoulder remains available with its normal cost. Tuning is
-provisional until the sweep; opportunity frequency and payoff are not established.
-The only additional UI placeholder in this slice is **BOXED IN**. Layout geometry
-is tested at 320×568 and 844×300, but no browser inspection was run.
+Only gamble mode forms a row during an allocated block or when the player's bunch
+hesitates behind a move. A visible boosted rider with ten meters of separation can
+trigger it before the tactical move's 1.5-second confirmation. Riders already
+attacking or in the move are not recruited. Four or five field riders must be in
+the player's connected bunch, 2.3–30 m ahead; four bodies still have to close the
+entire legal lane through the same contact geometry.
+
+The row assembles for at most eight seconds, then holds for 3.5 continuously
+occupied seconds, with a four-second cap on total closure if it opens and reforms. It aligns to the actual bodies' center and pace using steering,
+push and easing, with ordinary braking/contact; there is no placement or speed cap.
+A 65-second cooldown and two-attempt limit remain. Starts reserve assembly/hold
+road before the last-600-m cutoff. An incomplete assembly is not an opportunity.
+The internal `boxedIn` state still requires actual corridor closure and impeded
+progress for 0.3 seconds. The shoulder retains its normal cost. The HUD has no
+boxed-in label.
+
+The three attacker personas ride the legal lane in the bunch, save a match when
+answering a departing move, work back when dropped, and seek a way forward when a
+move goes. They share resources and ordinary controls; only escape permission and
+return timing differ. A departure and its later tactical confirmation are one
+response. The same-seed comparisons remain observational: an earlier escape can
+change later traffic. Report completed-return denominators and missed targets,
+not only opportunity averages.

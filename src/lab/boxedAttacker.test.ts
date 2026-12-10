@@ -13,6 +13,7 @@ function view(boxedIn = true, offset = 120, d = 1.7) {
     ...r,
     refRule: 'gamble' as const,
     boxedIn,
+    move: { ...r.move, move: { riders: ['away'], since: 1, gap: 2, trend: 0, streak: {} } },
     moto: { ...r.moto, offset, offsetVelocity: 0 },
   };
   return { now, seen: now, track };
@@ -91,4 +92,98 @@ it('does not accumulate separate short unboxed flickers into a new opportunity',
     for (let i = 0; i < 6; i++) recorder.step(view(false).now);
   }
   expect(recorder.metrics.opportunities).toBe(1);
+});
+it('sits on a bunch wheel and saves matches until a move goes', () => {
+  const v = view(false);
+  v.now.riders = v.now.riders.map((r, i) => (i ? { ...r, s: 802 + i * 2, d: 1.8 } : r));
+  const control = boxedAttacker('boxed').act({
+    ...v,
+    now: { ...v.now, move: { ...v.now.move, move: null } },
+  });
+  expect(control.action).toBe(false);
+  expect(control.push).toBe(false);
+  expect(control.steer).toBeGreaterThan(0);
+});
+it('wants to move up when a move is away even while a wheel blocks its lane', () => {
+  const v = view(false);
+  const now = {
+    ...v.now,
+    move: {
+      ...v.now.move,
+      move: {
+        riders: ['diesel'],
+        since: 10,
+        gap: 2,
+        trend: 0,
+        streak: {},
+      },
+    },
+  };
+  expect(boxedAttacker('boxed').act({ ...v, now }).push).toBe(true);
+});
+it('works to rejoin when the bunch wheel is beyond its close drafting range', () => {
+  const v = view(false);
+  const now = {
+    ...v.now,
+    move: { ...v.now.move, move: null },
+    riders: v.now.riders.map((r, i) => (i ? { ...r, s: 830 + i } : r)),
+  };
+  expect(boxedAttacker('boxed').act({ ...v, now }).push).toBe(true);
+});
+
+it('uses a spare match to rejoin a departing bunch, not every clear lane', () => {
+  const v = view(false);
+  const now = {
+    ...v.now,
+    move: { ...v.now.move, move: null },
+    riders: v.now.riders.map((r, i) => (i ? { ...r, s: 830 + i } : r)),
+  };
+  expect(boxedAttacker('boxed').act({ ...v, now }).action).toBe(true);
+});
+it('responds once to a move and keeps a match for a later blocked pass', () => {
+  const bot = boxedAttacker('boxed');
+  const v = view(false);
+  v.now.riders = v.now.riders.map((r, i) => (i ? { ...r, s: 820 + i, d: 3 } : r));
+  expect(bot.act(v).action).toBe(true);
+  const spent = {
+    ...v.now,
+    time: 20,
+    riders: v.now.riders.map((r, i) => (i ? r : { ...r, effort: { ...r.effort, matches: 2 } })),
+  };
+  expect(bot.act({ ...v, now: spent }).action).toBe(false);
+});
+it('answers a visible attack leaving the bunch before the formal move is confirmed', () => {
+  const v = view(false);
+  const riders = v.now.riders.map((r, i) => (i ? { ...r, s: 820 + i, d: 3 } : r));
+  riders.push({ ...riders[1]!, s: 850, effort: { ...riders[1]!.effort, attackTimeLeft: 4 } });
+  const now = {
+    ...v.now,
+    riders,
+    allocation: { ...v.now.allocation, tick: 20 },
+    move: { ...v.now.move, move: null },
+  };
+  expect(boxedAttacker('boxed').act({ ...v, now }).action).toBe(true);
+});
+it('does not answer the same departure again when it becomes a confirmed move', () => {
+  const bot = boxedAttacker('boxed');
+  const v = view(false);
+  const riders = v.now.riders.map((r, i) => (i ? { ...r, s: 820 + i, d: 3 } : r));
+  const away = { ...riders[1]!, s: 850, effort: { ...riders[1]!.effort, attackTimeLeft: 4 } };
+  const now = {
+    ...v.now,
+    riders: [...riders, away],
+    allocation: { ...v.now.allocation, tick: 20 },
+    move: { ...v.now.move, move: null },
+  };
+  expect(bot.act({ ...v, now }).action).toBe(true);
+  const confirmed = {
+    ...now,
+    time: 30,
+    move: {
+      ...now.move,
+      move: { riders: [away.profile.id], since: 22, gap: 2, trend: 0, streak: {} },
+    },
+    riders: now.riders.map((r, i) => (i ? r : { ...r, effort: { ...r.effort, matches: 2 } })),
+  };
+  expect(bot.act({ ...v, now: confirmed }).action).toBe(false);
 });

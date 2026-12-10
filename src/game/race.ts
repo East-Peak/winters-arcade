@@ -594,7 +594,8 @@ function advance(
   const feeds = marks.feed;
   const primes = racePrimes(marks, race.wild);
 
-  if (race.refRule === 'gamble') race = { ...race, formation: stepFormation(race)! };
+  if (race.refRule === 'gamble')
+    race = { ...race, formation: stepFormation(race, finishLine(course).at - BLOCK_LAST)! };
   const decisions = fieldDecisions(race, control, track, intents);
   let impeded = false;
   const riders = before.map((_, i) => {

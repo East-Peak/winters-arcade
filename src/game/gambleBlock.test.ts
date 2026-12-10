@@ -46,7 +46,7 @@ it('starts only opt-in during a real block with enough nearby field bodies; keep
   expect(stepFormation({ ...r, allocation: { ...r.allocation, roles: [] } })?.slots).toHaveLength(
     0,
   );
-  expect(stepFormation({ ...r, riders: r.riders.slice(0, -1) })?.slots).toHaveLength(0);
+  expect(stepFormation({ ...r, riders: r.riders.slice(0, -2) })?.slots).toHaveLength(0);
   expect(stepFormation({ ...r, formation: f, time: 20.5 })?.slots).toEqual(f?.slots);
   expect(stepFormation({ ...r, formation: f, time: 24 })?.slots).toHaveLength(0);
   expect(
@@ -213,4 +213,116 @@ it('requires continuous row closure rather than crediting an early closed frame'
   expect(stepFormation(broken)?.heldAt).toBeNull();
   const restored = { ...r, time: 22, formation: stepFormation(broken)! };
   expect(stepFormation(restored)?.heldAt).toBe(22);
+});
+it('forms when a move is away and the bunch hesitates, without an allied blocker job', () => {
+  const r = row();
+  const idle = {
+    ...r,
+    allocation: { ...r.allocation, roles: r.riders.map(() => 'ride' as const) },
+    move: {
+      ...r.move,
+      move: {
+        riders: ['away'],
+        since: 10,
+        gap: 2,
+        trend: 0,
+        streak: {},
+      },
+    },
+  };
+  expect(stepFormation(idle)?.slots).toHaveLength(5);
+  expect(
+    stepFormation({ ...idle, allocation: { ...idle.allocation, roles: ['ride', 'chase'] } })?.slots,
+  ).toHaveLength(0);
+});
+it('assembles a deeper nearby bunch rather than requiring an existing narrow row', () => {
+  const r = row();
+  const bunch = { ...r, riders: r.riders.map((r, i) => (i ? { ...r, s: 803 + i * 2 } : r)) };
+  expect(stepFormation(bunch)?.slots).toHaveLength(5);
+});
+it('lets a started formation finish its brief hold when an allocation job changes', () => {
+  const r = row();
+  const formation = stepFormation(r)!;
+  expect(
+    stepFormation({ ...r, time: 21, formation, allocation: { ...r.allocation, roles: [] } })?.slots,
+  ).toHaveLength(5);
+});
+it('does not keep braking a rider already slower than the row just because its wheel is ahead', () => {
+  const r = row();
+  const formation = { ...stepFormation(r)!, s: 802, pace: 16 };
+  const riders = r.riders.map((r, i) => (i === 1 ? { ...r, s: 803, v: 10 } : r));
+  const control = formationControl({ ...r, formation, riders }, 1, track)!;
+  expect(control.ease).toBe(false);
+  expect(control.push).toBe(true);
+});
+it('closes a naturally staggered bunch using ordinary controls before giving up', () => {
+  let r: Race = {
+    ...row(),
+    riders: row().riders.map((r, i) =>
+      i ? { ...r, s: 805 + i * 1.8, d: 1.5 + i * 0.15, v: 24 } : { ...r, v: 26 },
+    ),
+  };
+  let held = 0;
+  for (let i = 0; i < 600; i++) {
+    r = stepRace({ ...r, allocation: row().allocation }, { steer: 0, action: false }, track);
+    if (r.formation?.heldAt !== null && r.formation?.slots.length) held += GAME.dt;
+  }
+  expect(held).toBeGreaterThanOrEqual(3);
+});
+it('can close the legal lane with four real bodies when a fifth is absent', () => {
+  const r = row();
+  expect(stepFormation({ ...r, riders: r.riders.slice(0, 5) })?.slots).toHaveLength(4);
+});
+it('does not start a formation without enough road left to assemble and hold', () => {
+  expect(stepFormation(row(), 810)?.slots).toHaveLength(0);
+});
+it('reads hesitation in the player bunch, not a chaser far up the road', () => {
+  const r = row();
+  const riders = [...r.riders, { ...r.riders[1]!, s: 900 }];
+  const idle = {
+    ...r,
+    riders,
+    allocation: {
+      ...r.allocation,
+      roles: ['ride', 'ride', 'ride', 'ride', 'ride', 'ride', 'chase'] as const,
+    },
+    move: { ...r.move, move: { riders: ['away'], since: 10, gap: 2, trend: 0, streak: {} } },
+  };
+  expect(stepFormation(idle)?.slots).toHaveLength(5);
+});
+it('recognizes an attack already clear of the bunch before formal move confirmation', () => {
+  const r = row();
+  const away = { ...r.riders[1]!, s: 835, effort: { ...r.riders[1]!.effort, attackTimeLeft: 4 } };
+  const riders = [...r.riders, away];
+  const early = {
+    ...r,
+    riders,
+    allocation: { ...r.allocation, tick: 20, roles: riders.map(() => 'ride' as const) },
+  };
+  expect(stepFormation(early)?.slots).toHaveLength(5);
+});
+it('does not recruit an attacking rider into a sit-up row', () => {
+  const r = row();
+  const riders = r.riders.map((r, i) =>
+    i === 1 ? { ...r, effort: { ...r.effort, attackTimeLeft: 4 } } : r,
+  );
+  expect(stepFormation({ ...r, riders })?.slots.some((s) => s.index === 1)).toBe(false);
+});
+it('ignores an attack still sitting on another wheel and a course without tactical allocation', async () => {
+  const { departingAttack } = await import('./gambleBlock');
+  const r = row();
+  const riders = r.riders.map((r, i) =>
+    i === 1
+      ? { ...r, s: 820, effort: { ...r.effort, attackTimeLeft: 4 } }
+      : i === 2
+        ? { ...r, s: 815 }
+        : r,
+  );
+  expect(departingAttack({ ...r, riders, allocation: { ...r.allocation, tick: 20 } })).toBe(-1);
+  expect(departingAttack({ ...r, riders, allocation: { ...r.allocation, tick: -1 } })).toBe(-1);
+});
+it('caps total physical closure at four seconds even if an early row opens and reforms', () => {
+  const r = row();
+  const formation = { ...stepFormation(r)!, occupiedFor: 4, heldAt: 20.5 };
+  expect(stepFormation({ ...r, time: 21, formation })?.slots).toHaveLength(0);
 });

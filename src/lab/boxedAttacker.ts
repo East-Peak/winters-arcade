@@ -5,12 +5,17 @@ import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Race } from '../game/types';
 import { sampleAt } from '../track/query';
 import { TUNING } from '../sim';
+import { finishLine } from '../track/course';
+import { departingAttack } from '../game/gambleBlock';
 import type { BotInstance } from './bots';
 export type Attacker = 'boxed' | 'legal-attacker' | 'camper';
 
 /** Matched resources, steering, push and attack policy; only permission to use the left lane differs. */
 export function boxedAttacker(persona: Attacker): BotInstance {
   let passing = false;
+  const answered = new Set<string>();
+  const answeredDepartures = new Set<string>();
+  let wasBlocked = false;
   let blockers: number[] = [];
   return {
     delaySteps: 0,
@@ -46,18 +51,56 @@ export function boxedAttacker(persona: Attacker): BotInstance {
           blockers.every((i) => now.riders[i]!.s < me.s - GAME.bump.length))
       )
         passing = false;
-      const target = passing
-        ? -1
-        : me.d < 0 && open(0.3)
-          ? 0.3
-          : (legal ?? (me.d < 0 ? 0.3 : clamp(me.d, 0.3, 3.3)));
+      const move = now.move.move;
+      const departure = departingAttack(now);
+      const moveKey = move
+        ? `move:${move.since}`
+        : departure >= 0
+          ? `attack:${departure}:${now.riders[departure]!.attacksUsed}`
+          : null;
+      if (move && moveKey && move.riders.some((id) => answeredDepartures.has(id))) {
+        answered.add(moveKey);
+        move.riders.forEach((id) => answeredDepartures.delete(id));
+      }
+      const sprint = me.s > finishLine(track.course).at - 300;
+      const fieldAhead = now.riders.filter(
+        (r, i) => i > 0 && !now.allocation.members[i] && r.s > me.s && r.finishTime === null,
+      ).length;
+      const wantsUp = passing || now.boxedIn || (moveKey !== null && fieldAhead >= 3) || sprint;
+      wasBlocked ||= now.boxedIn === true;
+      const wheel = now.riders
+        .slice(1)
+        .filter((r) => r.finishTime === null && !r.penalty.disqualified && r.s > me.s)
+        .sort((a, b) => a.s - b.s)[0];
+      const target = !wantsUp
+        ? 1.8
+        : passing
+          ? -1
+          : me.d < 0 && open(0.3)
+            ? 0.3
+            : (legal ?? (me.d < 0 ? 0.3 : clamp(me.d, 0.3, 3.3)));
       const laterallyClear = open(me.d);
       const bend = sampleAt(track, me.s + me.v * 0.15).curvature;
+      const respond = moveKey !== null && !answered.has(moveKey) && me.effort.matches > 1;
+      const action =
+        (sprint ||
+          passing ||
+          wasBlocked ||
+          respond ||
+          (!!wheel && wheel.s - me.s > 30 && me.effort.matches > 1)) &&
+        laterallyClear &&
+        me.effort.attackTimeLeft === 0 &&
+        me.effort.matches > 0;
+      if (action && moveKey !== null) {
+        answered.add(moveKey);
+        if (!move && departure >= 0) answeredDepartures.add(now.riders[departure]!.profile.id);
+      }
+      if (action) wasBlocked = false;
       return {
         steer: clamp((target - me.d) * 1.4 + holdLaneSteer(me.v, bend), -1, 1),
-        action: laterallyClear && me.effort.attackTimeLeft === 0 && me.effort.matches > 0,
-        push: laterallyClear,
-        ease: passing && me.d >= 0 && !laterallyClear,
+        action,
+        push: (wantsUp || (!!wheel && wheel.s - me.s > 20)) && me.effort.legs > 0.3,
+        ease: false,
       };
     },
   };
