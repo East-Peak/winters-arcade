@@ -1,0 +1,114 @@
+{
+  "shots": [
+    {
+      "name": "berkeley-streets-criterium-start",
+      "query": "course=berkeley-streets-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "burlingame-start",
+      "query": "course=burlingame&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "cal-aggie-criterium-start",
+      "query": "course=cal-aggie-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "cats-hill-classic-start",
+      "query": "course=cats-hill-classic&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "cherry-pie-start",
+      "query": "course=cherry-pie&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "dash-for-cash-start",
+      "query": "course=dash-for-cash&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-start",
+      "query": "course=early-birds&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "golden-state-circuit-race-start",
+      "query": "course=golden-state-circuit-race&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "golden-state-criterium-start",
+      "query": "course=golden-state-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "helen-pool-fourth-of-july-criterium-start",
+      "query": "course=helen-pool-fourth-of-july-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "il-giro-di-san-francisco-start",
+      "query": "course=il-giro-di-san-francisco&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "nevada-city-start",
+      "query": "course=nevada-city&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "oakland-grand-prix-start",
+      "query": "course=oakland-grand-prix&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "sand-city-criterium-start",
+      "query": "course=sand-city-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "santa-cruz-classic-criterium-start",
+      "query": "course=santa-cruz-classic-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "sgw-land-park-criterium-start",
+      "query": "course=sgw-land-park-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "shea-center-criterium-start",
+      "query": "course=shea-center-criterium&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "tour-de-nez-start",
+      "query": "course=tour-de-nez&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "uc-davis-flatlands-circuit-start",
+      "query": "course=uc-davis-flatlands-circuit&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "watsonville-start",
+      "query": "course=watsonville&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "winchester-circuit-race-start",
+      "query": "course=winchester-circuit-race&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "winters-criterium-start",
+      "query": "course=winters-criterium&at=20&field=12",
+      "viewport": "desktop"
+    }
+  ]
+}

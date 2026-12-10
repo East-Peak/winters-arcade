@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
 const gpu = vi.hoisted(() => ({
+  info: { render: { calls: 2, triangles: 50 } },
   setPixelRatio: vi.fn(),
   setSize: vi.fn(),
   render: vi.fn(),
@@ -20,9 +21,13 @@ import { rigForAspect } from './camera';
 import { createRacerPreview } from './racerPreview';
 import { DEFAULT_RACER, randomizeRacer, saveRacer, loadRacer } from './playerAppearance';
 import { PlayerRider } from './playerRider';
-it.each([DEFAULT_RACER, randomizeRacer(42)])(
+it.each([
+  [DEFAULT_RACER, false],
+  [randomizeRacer(42), false],
+  [DEFAULT_RACER, true],
+] as const)(
   'renders and turns without changing saved cosmetics or the race, then releases resources',
-  (racer) => {
+  (racer, frozen) => {
     vi.clearAllMocks();
     const before = JSON.stringify(racer);
     let tick: FrameRequestCallback = () => {};
@@ -45,13 +50,14 @@ it.each([DEFAULT_RACER, randomizeRacer(42)])(
     );
     const canvas = document.createElement('canvas');
     Object.defineProperties(canvas, { clientWidth: { value: 540 }, clientHeight: { value: 520 } });
-    const p = createRacerPreview(canvas);
+    const p = createRacerPreview(canvas, frozen);
     p.update(racer);
     tick(1000);
     const front = (gpu.render.mock.lastCall![1] as PerspectiveCamera).position.clone();
     tick(1100);
-    expect((gpu.render.mock.lastCall![1] as PerspectiveCamera).position.equals(front)).toBe(false);
+    expect((gpu.render.mock.lastCall![1] as PerspectiveCamera).position.equals(front)).toBe(frozen);
     expect(gpu.render).toHaveBeenCalled();
+    expect(canvas.dataset).toMatchObject({ drawn: '1', calls: '2', triangles: '50' });
     const [scene, camera] = gpu.render.mock.lastCall! as [Scene, PerspectiveCamera];
     const bounds = new Box3();
     scene.traverseVisible((node) => {

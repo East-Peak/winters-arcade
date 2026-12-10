@@ -148,3 +148,14 @@ it('shows matching color swatches and disables glasses colors for mouse and keyb
   expect(host.querySelectorAll('.racer-swatch')).toHaveLength(9);
   close();
 });
+
+it('requests a frozen preview only for inspection and never saves over player cosmetics', () => {
+  localStorage.setItem(RACER_KEY, 'kept');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const close = openRacerScreen(host, () => undefined, true);
+  expect(createRacerPreview).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), true);
+  expect(localStorage.getItem(RACER_KEY)).toBe('kept');
+  close();
+  expect(localStorage.getItem(RACER_KEY)).toBe('kept');
+});

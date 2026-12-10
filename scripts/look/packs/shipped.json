@@ -1,0 +1,40 @@
+{
+  "shots": [
+    {
+      "name": "slice-road",
+      "query": "course=slice&at=1200&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "winters-road",
+      "query": "course=winters&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "berkeley-road",
+      "query": "course=berkeley&at=1200&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "pescadero-road",
+      "query": "course=pescadero&at=1200&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-start",
+      "query": "course=early-birds&at=20&field=12",
+      "viewport": "desktop"
+    },
+    {
+      "name": "racer-chase",
+      "query": "course=cats-hill-classic&at=650&pos=7&cam=chase&hud=0",
+      "viewport": "desktop"
+    },
+    {
+      "name": "pinch-mouth",
+      "query": "course=cats-hill-classic&at=825&field=12",
+      "viewport": "desktop",
+      "unavailable": "No width-profile runtime is integrated at this HEAD; set the measured pinch mouth after integration."
+    }
+  ]
+}

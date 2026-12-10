@@ -1160,3 +1160,11 @@ it('rides inspection laps without offering the course on the title', () => {
   game.start('slice');
   expect(game.laps).toBe(10);
 });
+
+it('inspection replaces both race snapshots so the first frame cannot interpolate from the start', () => {
+  const { game } = rig();
+  game.start();
+  game.inspectRace((race) => ({ ...race, time: 7 }));
+  expect(game.race.time).toBe(7);
+  expect(game.shown).toBe(game.race);
+});

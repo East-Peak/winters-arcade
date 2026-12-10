@@ -13,7 +13,11 @@ import { el } from './dom';
 import './racerScreen.css';
 
 /** The title menu owns this screen; all input and preview resources leave with it. */
-export function openRacerScreen(host: HTMLElement, onClose: () => void): () => void {
+export function openRacerScreen(
+  host: HTMLElement,
+  onClose: () => void,
+  frozenPreview = false,
+): () => void {
   let racer = currentRacer();
   let selected = 0;
   let closed = false;
@@ -116,7 +120,7 @@ export function openRacerScreen(host: HTMLElement, onClose: () => void): () => v
   host.append(layer);
   let preview: ReturnType<typeof createRacerPreview> | undefined;
   try {
-    preview = createRacerPreview(canvas);
+    preview = createRacerPreview(canvas, frozenPreview);
   } catch {
     status.textContent = 'Preview unavailable';
   }
@@ -127,7 +131,7 @@ export function openRacerScreen(host: HTMLElement, onClose: () => void): () => v
   function close(save = true): void {
     if (closed) return;
     closed = true;
-    if (save) chooseRacer(racer);
+    if (save && !frozenPreview) chooseRacer(racer);
     observer.disconnect();
     preview?.dispose();
     layer.remove();
@@ -180,7 +184,7 @@ export function openRacerScreen(host: HTMLElement, onClose: () => void): () => v
       });
     });
     preview?.update(racer);
-    const saved = chooseRacer(racer);
+    const saved = frozenPreview || chooseRacer(racer);
     status.textContent = [
       preview ? '' : 'Preview unavailable',
       saved ? '' : 'Saved for this visit only',

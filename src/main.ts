@@ -1,3 +1,6 @@
+import { openRacerScreen } from './ui/racerScreen';
+import { parseLook, setupLookRace, lookReady, lookCost, lookFrame } from './app/look';
+import { inspectRacer } from './render/playerAppearance';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
@@ -112,6 +115,18 @@ const params = new URLSearchParams(location.search);
  * screen with its Register link and its "arcade interpretation" label.
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
+const look = parseLook(params, DEV_AIDS);
+const lookWindow = window as unknown as {
+  __look?: boolean;
+  __lookError?: string;
+  __lookFrame?: { calls: number; triangles: number; ms: number; sequence: number };
+};
+if (look) {
+  lookWindow.__look = false;
+  inspectRacer();
+}
+const store = (key: string) =>
+  look ? { read: () => null, write: () => undefined } : browserStore(key);
 const stage = must<HTMLElement>('#stage');
 /**
  * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
@@ -170,39 +185,35 @@ const bubble = createRefBubble(() => audio.event('uiTap'), {
 const screens = document.createElement('div');
 screens.className = 'screens-layer';
 const mute = createMuteButton(
-  createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
+  createOffChoice(store('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
 );
-const musicChoice = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
-const music = createMusicPick(
-  musicChoice,
-  browserStore('winters-arcade.music-tune'),
-  askedTune(params),
-);
+const musicChoice = createMusicChoice(store('winters-arcade.music-off'), audio);
+const music = createMusicPick(musicChoice, store('winters-arcade.music-tune'), askedTune(params));
 const titleMusic = createTitleMusic(audio, musicChoice);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
-const tracker = createTracker(browserStore('winters-arcade.tally'));
+const tracker = createTracker(store('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
 const bestsSuffix = cooperation ? '.cooperation' : leaderFree ? '.leader-free' : '';
 let racedFieldSize = field.length;
-const normalBests = createBests(browserStore(bestsKey(fieldSize('winters')) + bestsSuffix));
-const packBests = createBests(browserStore(bestsKey(field.length) + bestsSuffix));
+const normalBests = createBests(store(bestsKey(fieldSize('winters')) + bestsSuffix));
+const packBests = createBests(store(bestsKey(field.length) + bestsSuffix));
 const bests = {
   best: (course: string, laps?: number) =>
     (fieldSize(course) > 20 ? packBests : normalBests).best(course, laps),
   record: (course: string, seconds: number, laps?: number) =>
     (racedFieldSize > 20 ? packBests : normalBests).record(course, seconds, laps),
 };
-const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
+const coursePick = createCoursePick(store('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
-const cam = parseCamera(params, DEV_AIDS);
+const cam = look && params.has('cam') ? look.camera : parseCamera(params, DEV_AIDS);
 /** Dev aid: ?motochase=12 parks the ref's moto 12 m ahead of the player to judge its look. */
 const motoChase = parseMotoChase(params, DEV_AIDS);
 if (flyby && !fly) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
-const frozen = DEV_AIDS && params.has('freeze');
+const frozen = look ? look.freeze : DEV_AIDS && params.has('freeze');
 /** Check aid (?probe&attack=2300): the demo rider makes the lone move from that distance. */
 const attackAt = DEV_AIDS && params.has('attack') ? Number(params.get('attack')) : undefined;
 let moveMade = false;
@@ -239,7 +250,7 @@ if (COURSE_IDS.includes(initialCourse)) coursePick.set(initialCourse);
  * How many laps a circuit is raced over: the title's pick, remembered. `?laps=2` picks it too, in
  * any build (it skips nothing). A course that is ridden once stays one lap whatever is picked.
  */
-const lapsPick = createLapsPick(browserStore('winters-arcade.laps'));
+const lapsPick = createLapsPick(store('winters-arcade.laps'));
 const askedLaps = Number(params.get('laps'));
 if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedLaps))) {
   lapsPick.set(askedLaps);
@@ -303,7 +314,7 @@ const loop = createFrameLoop({
   poll: (dt) => input.poll(dt),
   step: (polled) => {
     easing = polled.ease;
-    if (!frozen && !fly?.held()) {
+    if (!frozen && (!look || lookWindow.__look) && !fly?.held()) {
       game.step({
         steer: polled.steer,
         action: polled.actionPressed,
@@ -368,8 +379,8 @@ const game = createGame({
   },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>
-    DEV_AIDS && params.has('seed')
-      ? Number(params.get('seed'))
+    look || (DEV_AIDS && params.has('seed'))
+      ? Number(params.get('seed') ?? 1)
       : Math.floor(Math.random() * 0x100000000),
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
@@ -537,7 +548,7 @@ async function boot(): Promise<void> {
       return ids.map((id) => looks.get(id)!);
     })(),
     kits,
-    deferActors: true,
+    deferActors: !look,
     bales: GAME.bales,
     font: BANNER_FONT,
     // The shipped look is round riders with the toy preset and 540 lines. Dev overrides: ?res=, ?style=,
@@ -568,8 +579,15 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', () => drawn.resize());
 
   // Dev aids: ?s=1300 fast-forwards the demo bunch; ?freeze holds it there; ?play skips the title.
-  if (DEV_AIDS && params.has('play')) game.start();
+  if (DEV_AIDS && (params.has('play') || (look?.at !== null && look?.at !== undefined)))
+    game.start();
   if (DEV_AIDS) game.seek(Number(params.get('s') ?? 0));
+  if (look) {
+    game.inspectRace((race) => setupLookRace(race, world.current.track, look));
+    if (look.lesson) lookWindow.__lookError = 'Tutorial runtime is not integrated in this build';
+    if (look.racer) openRacerScreen(screens, () => undefined, true);
+  }
+  let lookLastFrame = 0;
 
   let drawnFrames = 0;
   const frame = (now: number): void => {
@@ -607,7 +625,8 @@ async function boot(): Promise<void> {
         riderModels: drawn.riderModels,
       };
     }
-    if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));
+    if (!held && !bodyOff)
+      body.frame(look && frozen ? game.race.time * 1000 : clock.now(), bodyModeFor(game.screen));
     const flying = flyby && !fly && game.screen === 'title';
     drawn.flyby = flying;
     drawn.fly = fly ? fly.frame(now, track, world.current.courseId) : null;
@@ -625,8 +644,14 @@ async function boot(): Promise<void> {
     }
     lastFrameAt = now;
     drawn.lookBack = lookBackAmount;
-    stage.classList.toggle('cinematic', drawn.cinematic);
-    const view = frameView(game.shown, game.race, alpha, clock.now() / 1000, track);
+    stage.classList.toggle('cinematic', drawn.cinematic || look?.hud === false);
+    const view = frameView(
+      game.shown,
+      game.race,
+      alpha,
+      look && (!lookWindow.__look || frozen) ? game.race.time : clock.now() / 1000,
+      track,
+    );
     const player = game.race.riders[0];
     if (player)
       view.ref = refDisplay(
@@ -636,12 +661,38 @@ async function boot(): Promise<void> {
         player.d,
         player.s,
       );
-    drawn.render(motoChase === null ? view : placeMotoAhead(view, motoChase));
+    const bakedBeforeDraw = drawn.bakeState.pending === 0;
+    const inspectedView = look ? lookFrame(view, track) : view;
+    drawn.render(motoChase === null ? inspectedView : placeMotoAhead(inspectedView, motoChase));
     fly?.afterRender(must<HTMLCanvasElement>('#view'));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.
+    drawnFrames++;
     if (probing)
-      (window as unknown as { __wintersRendered?: number }).__wintersRendered = ++drawnFrames;
+      (window as unknown as { __wintersRendered?: number }).__wintersRendered = drawnFrames;
+    if (look) {
+      lookWindow.__lookFrame = {
+        ...lookCost(
+          drawn.lastFrame,
+          screens.querySelector<HTMLCanvasElement>('.racer-canvas')?.dataset,
+        ),
+        ms: lookLastFrame ? now - lookLastFrame : 0,
+        sequence: drawnFrames,
+      };
+      lookLastFrame = now;
+      if (
+        look.racer &&
+        screens.querySelector('.racer-status')?.textContent?.includes('unavailable')
+      )
+        lookWindow.__lookError = 'Racer preview unavailable';
+      const previewDrawn =
+        !look.racer ||
+        screens.querySelector<HTMLCanvasElement>('.racer-canvas')?.dataset['drawn'] === '1';
+      if (drawn.contextLost) lookWindow.__lookError = 'WebGL context lost';
+      lookWindow.__look =
+        !lookWindow.__lookError &&
+        lookReady(bakedBeforeDraw && previewDrawn, drawn.bakeState.pending, drawn.contextLost);
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

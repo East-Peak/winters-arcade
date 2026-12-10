@@ -108,3 +108,9 @@ describe('player appearance stays in rendering', () => {
     expect(dressRacer(racer, 'winters').kit).toEqual({ ...KITS[0], helmet: racer.helmet });
   });
 });
+
+it('inspection uses a default visit-only racer without saving over the player choice', async () => {
+  const { inspectRacer, currentRacer } = await import('./playerAppearance');
+  inspectRacer();
+  expect(currentRacer()).toEqual(DEFAULT_RACER);
+});

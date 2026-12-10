@@ -166,6 +166,10 @@ export function saveRacer(racer: Racer, storage?: Pick<Storage, 'setItem'>): boo
 }
 /** Keep choices for this visit even if private browsing refuses persistence. */
 let current: Racer | undefined;
+/** Default appearance for a reproducible inspection; does not write player storage. */
+export function inspectRacer(): void {
+  current = DEFAULT_RACER;
+}
 export const currentRacer = (): Racer => (current ??= loadRacer());
 export function chooseRacer(racer: Racer): boolean {
   current = racer;

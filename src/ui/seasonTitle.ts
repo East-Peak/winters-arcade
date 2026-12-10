@@ -1,3 +1,4 @@
+import { parseLook, lookStorage } from '../app/look';
 import { ownerBlurbCourseIds } from '../seasonPicker/calendar';
 import { courseTune } from '../track/courses';
 import {
@@ -83,8 +84,12 @@ export function seasonTitle(
   helpExtras: readonly HTMLElement[],
 ): HTMLElement {
   const params = new URLSearchParams(location.search);
-  let state = restorePicker(
+  const visitStorage = lookStorage(
+    Boolean(parseLook(params, import.meta.env.DEV || params.has('probe'))),
     storage,
+  );
+  let state = restorePicker(
+    visitStorage,
     handlers.selected(),
     handlers.lapsChosen?.() === false ? undefined : handlers.laps?.(),
     handlers.titleEntry === 'picker' ||
@@ -240,7 +245,7 @@ export function seasonTitle(
     const { start } = reducePicker(state, { type: 'confirm' });
     handlers.onUiSound?.(uiSound('confirm', start !== null)!);
     if (!start) return;
-    savePicker(state, storage);
+    savePicker(state, visitStorage);
     handlers.onLaps?.(selectedShape() === 'point-to-point' ? 1 : start.laps);
     music?.leave();
     handlers.onStart(start.courseId);
@@ -268,7 +273,7 @@ export function seasonTitle(
           )
         : uiSound('move', before !== state.anchorId);
     if (sound) handlers.onUiSound?.(sound);
-    savePicker(state, storage);
+    savePicker(state, visitStorage);
     render(action.type === 'left' ? -1 : 1, true);
     if (focused) {
       const replacement = [...plate.querySelectorAll<HTMLElement>('button, a')].find((b) =>

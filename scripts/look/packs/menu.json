@@ -1,0 +1,24 @@
+{
+  "shots": [
+    {
+      "name": "main-menu",
+      "query": "course=winters",
+      "viewport": "desktop"
+    },
+    {
+      "name": "main-menu-phone",
+      "query": "course=winters",
+      "viewport": "phone"
+    },
+    {
+      "name": "racer",
+      "query": "look=racer&course=winters",
+      "viewport": "desktop"
+    },
+    {
+      "name": "racer-phone",
+      "query": "look=racer&course=winters",
+      "viewport": "phone"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import { createOwnedRider } from './ownedRider';
 import { dressRacer, type Racer } from './playerAppearance';
 import { rigForAspect } from './camera';
 
-export function createRacerPreview(canvas: HTMLCanvasElement) {
+export function createRacerPreview(canvas: HTMLCanvasElement, frozen = false) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
   let observer: ResizeObserver | undefined;
   try {
@@ -47,7 +47,7 @@ export function createRacerPreview(canvas: HTMLCanvasElement) {
     resize();
     const draw = (time: number): void => {
       if (closed) return;
-      phase += Math.min(0.1, last ? (time - last) / 1000 : 0);
+      if (!frozen) phase += Math.min(0.1, last ? (time - last) / 1000 : 0);
       last = time;
       if (owned) {
         const actor = owned.actor;
@@ -88,6 +88,9 @@ export function createRacerPreview(canvas: HTMLCanvasElement) {
         actor.faceCamera?.(camera);
       }
       renderer.render(scene, camera);
+      if (owned) canvas.dataset['drawn'] = '1';
+      canvas.dataset['calls'] = String(renderer.info.render.calls);
+      canvas.dataset['triangles'] = String(renderer.info.render.triangles);
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);

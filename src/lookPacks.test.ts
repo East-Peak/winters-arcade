@@ -1,0 +1,123 @@
+import { expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import {
+  buildUrl,
+  selectPacks,
+  sheetLayout,
+  changedPacks,
+  validatePack,
+} from '../scripts/look/lib.mjs';
+import { COURSE_IDS } from './track/courses';
+const packs = Object.fromEntries(
+  readdirSync('scripts/look/packs')
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => [f.slice(0, -5), JSON.parse(readFileSync(`scripts/look/packs/${f}`, 'utf8'))]),
+);
+it('builds encoded URLs with fixed probe defaults, preserving the preview path', () => {
+  const url = new URL(
+    buildUrl('http://localhost:4173/preview/?old=1', 'course=cats-hill-classic&at=650&pos=7'),
+  );
+  expect(url.pathname).toBe('/preview/');
+  expect(url.searchParams.get('old')).toBeNull();
+  expect(url.searchParams.get('probe')).toBe('');
+  expect(url.searchParams.get('seed')).toBe('1');
+  expect(url.searchParams.get('freeze')).toBe('1');
+  expect(url.searchParams.get('pos')).toBe('7');
+  expect(new URL(buildUrl(url.href, 'seed=42&freeze=0')).searchParams.get('seed')).toBe('42');
+});
+it('selects explicit, all and changed packs, rejects typos and deduplicates', () => {
+  const names = ['menu', 'tutorial', 'cats-hill', 'crits-smoke', 'shipped'];
+  expect(selectPacks(['menu', 'menu'], names, [])).toEqual(['menu']);
+  expect(selectPacks(['all'], names, [])).toEqual(names);
+  expect(selectPacks(['changed'], names, ['src/ui/racerScreen.css'])).toEqual(['menu', 'shipped']);
+  expect(() => selectPacks(['typo'], names, [])).toThrow('Unknown pack');
+  expect(selectPacks(['changed'], names, ['README.md'])).toEqual([]);
+});
+it('maps source areas and both sides of renames conservatively', () => {
+  expect(changedPacks(['src/tutorial/cards.ts'])).toEqual(['tutorial']);
+  expect(changedPacks(['courses-src/cats-hill-classic/course.json'])).toEqual([
+    'cats-hill',
+    'crits-smoke',
+    'shipped',
+  ]);
+  expect(changedPacks(['src/render/scene.ts'])).toEqual([
+    'menu',
+    'tutorial',
+    'cats-hill',
+    'crits-smoke',
+    'shipped',
+  ]);
+  expect(changedPacks(['scripts/look/packs/menu.json'])).toEqual(['menu']);
+  expect(changedPacks(['src/ui/mainMenu.css'])).toEqual(['menu']);
+  expect(changedPacks(['src/track/courses/released.ts'])).toContain('shipped');
+});
+it('paginates into at most 3x3 tiles with caption space, preserving portrait aspect', () => {
+  const sheets = sheetLayout(20);
+  expect(sheets.map((s) => s.tiles.length)).toEqual([9, 9, 2]);
+  expect(sheets[0]!.width).toBe(1680);
+  expect(sheets[0]!.height).toBe(1200);
+  expect(sheets[1]!.tiles[0]!.index).toBe(9);
+  expect(sheets[0]!.tiles[4]).toMatchObject({
+    x: 560,
+    y: 400,
+    width: 560,
+    imageHeight: 315,
+    captionHeight: 85,
+  });
+  expect(sheetLayout(0)).toEqual([]);
+  expect(() => sheetLayout(-1)).toThrow();
+});
+it('validates every pack and covers every released road course and compiled crit', () => {
+  expect(Object.keys(packs).sort()).toEqual([
+    'cats-hill',
+    'crits-smoke',
+    'menu',
+    'shipped',
+    'tutorial',
+  ]);
+  for (const pack of Object.values(packs)) expect(() => validatePack(pack)).not.toThrow();
+  const courses = (name: string) =>
+    packs[name].shots.map((s: { query: string }) => new URLSearchParams(s.query).get('course'));
+  expect(courses('shipped')).toEqual(expect.arrayContaining([...COURSE_IDS]));
+  const crits = readdirSync('courses-src').filter((id) => {
+    try {
+      return JSON.parse(readFileSync(`courses-src/${id}/course.json`, 'utf8')).kind === 'criterium';
+    } catch {
+      return false;
+    }
+  });
+  expect(courses('crits-smoke').sort()).toEqual(crits.sort());
+  expect(() =>
+    validatePack({ shots: [{ name: '../bad', query: '', viewport: 'desktop' }] }),
+  ).toThrow();
+});
+
+it('reports actual frame intervals and draw counts across exactly 120 rendered frames', async () => {
+  const { summarizeFrames } = await import('../scripts/look/lib.mjs');
+  const frames = Array.from({ length: 120 }, (_, i) => ({
+    ms: 20,
+    calls: 100 + (i % 2),
+    triangles: 1000,
+  }));
+  expect(summarizeFrames(frames)).toMatchObject({
+    frames: 120,
+    fps: 50,
+    frameMs: { mean: 20, p95: 20, max: 20 },
+    calls: { mean: 100.5, max: 101 },
+  });
+  expect(() => summarizeFrames(frames.slice(1))).toThrow();
+  expect(() => summarizeFrames(frames.map((f) => ({ ...f, ms: NaN })))).toThrow();
+});
+
+it('selects all affected races for rider rendering and rejects a fallback course', async () => {
+  const { verifyCourse } = await import('../scripts/look/lib.mjs');
+  expect(changedPacks(['src/render/playerAppearance.ts'])).toEqual([
+    'menu',
+    'tutorial',
+    'cats-hill',
+    'crits-smoke',
+    'shipped',
+  ]);
+  expect(() => verifyCourse('course=cats-hill-classic', 'winters')).toThrow('Requested');
+  expect(() => verifyCourse('course=berkeley-hills', 'berkeley')).not.toThrow();
+});

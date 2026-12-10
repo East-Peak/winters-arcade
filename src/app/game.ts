@@ -156,6 +156,8 @@ export interface Game {
   wakeAudio(): void;
   /** Dev aid: ride the demo bunch forward to `s` metres. */
   seek(s: number): void;
+  /** Inspection-only snapshot replacement, with no frame of interpolation from the old state. */
+  inspectRace(setup: (race: Race) => Race): void;
 }
 
 export function createGame(deps: GameDeps): Game {
@@ -459,6 +461,11 @@ export function createGame(deps: GameDeps): Game {
         audioReady = true;
         audio.startMusic();
       });
+    },
+
+    inspectRace(setup) {
+      race = setup(race);
+      shown = race;
     },
 
     seek(s) {
