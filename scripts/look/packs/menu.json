@@ -46,6 +46,86 @@
       "viewport": "desktop",
       "click": ["[data-menu-id=\"single-race\"]"],
       "waitFor": ".race-training .training-badge"
+    },
+    {
+      "name": "intro-winters-0s-front",
+      "query": "course=winters&look=intro&t=0&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-0s-side",
+      "query": "course=winters&look=intro&t=0&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-1s-front",
+      "query": "course=winters&look=intro&t=1&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-1s-side",
+      "query": "course=winters&look=intro&t=1&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-2s-front",
+      "query": "course=winters&look=intro&t=2&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-2s-side",
+      "query": "course=winters&look=intro&t=2&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-3s-front",
+      "query": "course=winters&look=intro&t=3&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-winters-3s-side",
+      "query": "course=winters&look=intro&t=3&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-0s-front",
+      "query": "course=early-birds&look=intro&t=0&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-0s-side",
+      "query": "course=early-birds&look=intro&t=0&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-1s-front",
+      "query": "course=early-birds&look=intro&t=1&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-1s-side",
+      "query": "course=early-birds&look=intro&t=1&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-2s-front",
+      "query": "course=early-birds&look=intro&t=2&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-2s-side",
+      "query": "course=early-birds&look=intro&t=2&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-3s-front",
+      "query": "course=early-birds&look=intro&t=3&cam=front&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "intro-early-birds-3s-side",
+      "query": "course=early-birds&look=intro&t=3&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

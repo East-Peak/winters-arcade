@@ -52,3 +52,40 @@ export function outcome(snapshot, id) {
   if (s.phase === 'retry') return 'retry';
   return null;
 }
+
+/** Use traveled distance, not the speed gauge: a collision can pin s while v stays positive. */
+export function rideMetrics() {
+  let previous = null;
+  let seconds = 0;
+  let distance = 0;
+  let stall = 0;
+  let maxStall = 0;
+  return {
+    sample(snapshot) {
+      if (snapshot.state.phase !== 'live') {
+        previous = null;
+        return;
+      }
+      const now = snapshot.observation;
+      if (previous) {
+        const dt = now.time - previous.time;
+        if (dt > 0) {
+          const ds = Math.max(0, now.s - previous.s);
+          seconds += dt;
+          distance += ds;
+          stall = ds / dt < 0.5 ? stall + dt : 0;
+          maxStall = Math.max(maxStall, stall);
+        }
+      }
+      previous = { ...now };
+    },
+    result() {
+      return {
+        seconds,
+        meanKph: seconds ? (distance / seconds) * 3.6 : 0,
+        maxStall,
+        stalled: maxStall >= 3,
+      };
+    },
+  };
+}

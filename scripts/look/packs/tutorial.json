@@ -276,6 +276,16 @@
       "viewport": "phone",
       "click": [".tutorial-panel [data-command]"],
       "waitFor": ".tutorial-panel[data-phase=\"live\"] .tutorial-hint:not([hidden])"
+    },
+    {
+      "name": "matches-card-keyboard",
+      "query": "tutorial=matches&lesson&step=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "graduation-card-keyboard",
+      "query": "tutorial=graduation&lesson&step=0&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

@@ -48,3 +48,22 @@ it('accepts only real objective completion and diagnoses retry and skipped outco
   s.state.phase = 'done';
   expect(outcome(s, 'line')).toBe('missing completion');
 });
+
+it('measures live speed by simulation time and catches a pinned rider with nonzero reported speed', async () => {
+  // @ts-expect-error Shared Node-only browser-check helper.
+  const { rideMetrics } = await import('../../scripts/lib/tutorial-driver.mjs');
+  const meter = rideMetrics();
+  const s = snapshot('line');
+  Object.assign(s.observation, { time: 0, s: 0, speed: 10 });
+  meter.sample(s);
+  Object.assign(s.observation, { time: 2, s: 20, speed: 10 });
+  meter.sample(s);
+  expect(meter.result().meanKph).toBe(36);
+  Object.assign(s.observation, { time: 6, s: 20, speed: 10 });
+  meter.sample(s);
+  expect(meter.result().stalled).toBe(true);
+  s.state.phase = 'card';
+  Object.assign(s.observation, { time: 100, s: 20 });
+  meter.sample(s);
+  expect(meter.result().seconds).toBe(6);
+});

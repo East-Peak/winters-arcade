@@ -90,3 +90,12 @@ it('draws inspection riders before a loop start on the preceding road without ch
   expect(drawn.riders[0]!.s).toBe(0);
   expect(placed.riders[3]!.s).toBeLessThan(0);
 });
+
+it('inspects the moving title intro with its real autopilot at exact frame times', async () => {
+  const { autopilot } = await import('./autopilot');
+  const look = parseLook(new URLSearchParams('look=intro&t=3&freeze=1'), true)!;
+  expect(look).toMatchObject({ intro: true, at: null, seconds: 3 });
+  let expected = race();
+  for (let i = 0; i < 180; i++) expected = stepRace(expected, autopilot(track, expected), track);
+  expect(setupLookRace(race(), track, look)).toEqual(expected);
+});

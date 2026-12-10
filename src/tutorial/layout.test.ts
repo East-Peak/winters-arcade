@@ -136,7 +136,10 @@ it.each([
       const measure = (w: number) =>
         112 +
         Math.ceil(words.text.length / Math.floor((w - 30) / 9)) * 20 +
-        Math.ceil((words.glyph.length * 9) / (w - 30)) * 34;
+        Math.ceil(
+          (Math.max(words.glyph.keyboard.length, words.glyph.touch.length) * 9) / (w - 30),
+        ) *
+          34;
       const box = briefingBox(width, height, hudBottom, obstacles, measure);
       expect(box.maxHeight, `${lesson.id}/${index}`).toBeGreaterThanOrEqual(measure(box.width));
       expect(box.top).toBeGreaterThanOrEqual(hudBottom + 12);

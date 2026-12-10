@@ -1,3 +1,4 @@
+import { autopilot } from './autopilot';
 import type { FrameView } from '../render/view';
 import { GAME } from '../game/config';
 import { stepRace } from '../game/race';
@@ -13,6 +14,7 @@ export interface Look {
   hud: boolean;
   freeze: boolean;
   racer: boolean;
+  intro: boolean;
   lesson: string | null;
   step: number;
 }
@@ -38,6 +40,7 @@ export function parseLook(params: URLSearchParams, allowed: boolean): Look | nul
     hud: params.get('hud') !== '0',
     freeze: params.has('freeze') && params.get('freeze') !== '0',
     racer: params.get('look') === 'racer',
+    intro: params.get('look') === 'intro',
     lesson: params.has('lesson') ? params.get('tutorial') : null,
     step: Math.floor(number('step', 0, 100)),
   };
@@ -60,7 +63,11 @@ export function setupLookRace(race: Race, track: Track, look: Look): Race {
   }
   const ticks = Math.floor(look.seconds / GAME.dt + 1e-9);
   for (let i = 0; i < ticks && placed.phase === 'racing'; i++) {
-    placed = stepRace(placed, { steer: 0, action: false }, track);
+    placed = stepRace(
+      placed,
+      look.intro ? autopilot(track, placed) : { steer: 0, action: false },
+      track,
+    );
   }
   return placed;
 }

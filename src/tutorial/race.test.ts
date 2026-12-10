@@ -1,3 +1,4 @@
+import { AI } from '../game/ai';
 import { expect, it } from 'vitest';
 import game from '../../courses-src/early-birds/out/game.json';
 import road from '../../courses-src/early-birds/out/road.json';
@@ -44,7 +45,7 @@ it('is deterministic; paced mentor keeps the wheel lesson possible with real dra
   const a = ride();
   expect(a).toEqual(ride());
   expect(a.sheltered).toBeGreaterThan(10);
-  expect(a.maxSpeed).toBeLessThanOrEqual(12.01);
+  expect(a.maxSpeed).toBeLessThanOrEqual(16.01);
   expect(Math.abs(a.r.riders[1]!.s - a.r.riders[0]!.s)).toBeLessThan(10);
 });
 it('observes real shelter, rather than rewarding proximity off-road or alongside', () => {
@@ -115,6 +116,7 @@ it.each(LESSONS.filter((l) => l.id !== 'graduation'))(
   (lesson) => {
     let race = setupLesson(track, lesson, 42);
     const start = race.riders[0]!.s;
+    const stoppingDistance = Math.max(...race.riders.map((r) => r.v ** 2 / (2 * AI.brakeDecel)));
     const initialLead = Math.max(...race.riders.map((r) => r.s - start));
     for (let i = 0; i < 20 / GAME.dt; i++) {
       race = { ...race, riders: [{ ...race.riders[0]!, s: start, v: 0 }, ...race.riders.slice(1)] };
@@ -122,7 +124,7 @@ it.each(LESSONS.filter((l) => l.id !== 'graduation'))(
     }
     expect(race.riders[0]!.s - start).toBeLessThan(0.01);
     expect(Math.max(...race.riders.map((r) => r.s - start))).toBeLessThanOrEqual(
-      Math.max(15, initialLead + 7),
+      Math.max(15, initialLead + stoppingDistance + 0.2),
     );
   },
 );

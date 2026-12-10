@@ -88,7 +88,7 @@ describe('lesson director', () => {
     expect(tickLesson(LESSONS, live, sample({ time: 2, legs: 1, easing: true })).phase).toBe(
       'live',
     );
-    let s = tickLesson(LESSONS, live, sample({ time: 2, legs: 0.85, pushing: true }));
+    let s = tickLesson(LESSONS, live, sample({ time: 2, legs: 0.5, pushing: true }));
     expect(s.memory.drained).toBe(1);
     expect(s.phase).toBe('live');
     expect(tickLesson(LESSONS, s, sample({ time: 3, legs: 1 })).phase).toBe('retry');
@@ -177,4 +177,11 @@ it('skipping NICE preserves the earned completion, and skipping the ending is a 
   expect(next.skipped).not.toContain('wind');
   const done = { ...nice, phase: 'done' as const };
   expect(nextLesson(LESSONS, done, sample(), true)).toBe(done);
+});
+
+it('requires the halfway drain promised by the existing hint', () => {
+  const initial = sample({ legs: 1 });
+  const live = advanceLesson(LESSONS, beginLesson(LESSONS, 'wind', initial), initial);
+  const shallow = tickLesson(LESSONS, live, sample({ time: 1, legs: 0.85, pushing: true }));
+  expect(shallow.memory.drained).toBe(0);
 });

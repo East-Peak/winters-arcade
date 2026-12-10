@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
-import { keysForLesson, outcome } from './lib/tutorial-driver.mjs';
+import { keysForLesson, outcome, rideMetrics } from './lib/tutorial-driver.mjs';
 
 if (process.env.LOOK_WORKER !== '1')
   throw new Error('Run on the claimed worker with LOOK_WORKER=1');
@@ -100,6 +100,7 @@ try {
         const started = Date.now();
         let liveStart = null;
         let status = null;
+        const metrics = rideMetrics();
         // Wall deadline covers slow SwiftShader and frozen clocks, including the guided demo.
         const wallLimit = id === 'graduation' ? 45 * 60_000 : 15 * 60_000;
         while (!status && Date.now() - started < wallLimit) {
@@ -122,16 +123,24 @@ try {
             throw new Error('Graduation is not the public twelve-rider three-lap race');
           if (current.state.phase === 'live' && liveStart === null)
             liveStart = current.observation.time;
-          status = outcome(current, id);
+          metrics.sample(current);
+          status = metrics.result().stalled ? 'stall' : outcome(current, id);
           if (status) break;
           await input(keysForLesson(current));
           await delay(60);
         }
         await release();
         status ??= 'wall deadline';
+        if (
+          status === 'completed' &&
+          ['line', 'draft', 'corners'].includes(id) &&
+          metrics.result().meanKph < 42
+        )
+          status = 'pace below 42 km/h';
         const completed = status === 'completed';
         const result = {
           id,
+          metrics: metrics.result(),
           completed,
           status,
           wallSeconds: (Date.now() - started) / 1000,
@@ -176,12 +185,13 @@ try {
   await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(
     JSON.stringify(
-      report.lessons.map(({ id, completed, status, raceSeconds, wallSeconds }) => ({
+      report.lessons.map(({ id, completed, status, raceSeconds, wallSeconds, metrics }) => ({
         id,
         completed,
         status,
         raceSeconds,
         wallSeconds,
+        metrics,
       })),
       null,
       2,

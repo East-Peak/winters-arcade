@@ -16,7 +16,7 @@ export function markCenterLine(track: Track, from: number): Track {
 }
 type Position = { readonly s: number; readonly d: number };
 /** Swept rider footprint against the continuous cone row, including both end caps.
- * Keep longitudinal motion when sliding down a side; end-on entry stops at the cap.
+ * Deflect to a side even at an end cap, always preserving forward travel.
  * This never changes speed, effort or penalty state. */
 export function sweepLine(line: CenterLine, before: Position, next: Position) {
   const from = line.from - LINE_END_CLEARANCE,
@@ -41,13 +41,7 @@ export function sweepLine(line: CenterLine, before: Position, next: Position) {
   // Departing from contact is free; do not trap a rider already on the boundary.
   if (exit <= 1e-10 && (next.s < from || next.s > to || Math.abs(next.d) > 0.6))
     return { ...next, hit: false };
-  if (Math.abs(before.d) >= 0.6) return { s: next.s, d: Math.sign(before.d) * 0.6, hit: true };
-  const t = Math.max(0, enter - 1e-7);
-  return {
-    s: before.s + (next.s - before.s) * t,
-    d: before.d + (next.d - before.d) * t,
-    hit: true,
-  };
+  return { s: next.s, d: (Math.sign(before.d) || Math.sign(next.d) || 1) * 0.6, hit: true };
 }
 /** Only called by the training adapter, never normal racing. Repeats on later laps. */
 export function constrainCenterLine(before: Race, next: Race, track: Track): Race {

@@ -1,3 +1,4 @@
+import { isTouchDevice } from '../input/touch';
 import type { SpotlightBox } from '../render/spotlight';
 import { el } from '../ui/dom';
 import { TUTORIAL_COPY as COPY } from '../ui/copy';
@@ -190,7 +191,13 @@ export function createPanel(
       if (card.dataset['phase'] !== state.phase) body.scrollTop = 0;
       card.dataset['phase'] = state.phase;
       glyph.replaceChildren(
-        ...(intro?.glyph ?? '')
+        ...(
+          intro?.glyph[
+            isTouchDevice(window) && !window.matchMedia?.('(pointer: fine)').matches
+              ? 'touch'
+              : 'keyboard'
+          ] ?? ''
+        )
           .split(/(\s+|[/·])/)
           .filter(Boolean)
           .map((token) =>

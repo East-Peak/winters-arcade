@@ -1,3 +1,5 @@
+import { toWorld } from '../track/query';
+import type { Track } from '../track/types';
 import { type MeshToonMaterial, Vector2, Vector4 } from 'three';
 import { DEFAULT_STYLE } from './look';
 import { CHEER, CLAP_RATE, WAVE_RATE, REACH, type ReactionWindow } from './reaction';
@@ -144,4 +146,10 @@ export function enableMotion(): void {
   if (enabled) return;
   enabled = true;
   for (const fn of waiting.splice(0)) fn();
+}
+
+/** Crowd reactions follow the approaching rider, never the cinematic camera's heading. */
+export function setRoadMotion(track: Track, s: number, d: number, time: number): void {
+  const p = toWorld(track, s, d);
+  setMotion(time, p.x, p.y, p.z, Math.sin(p.heading), -Math.cos(p.heading));
 }

@@ -63,7 +63,7 @@ import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { beyondReach, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
-import { enableMotion, setMotion } from './motionMaterial';
+import { enableMotion, setRoadMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
 import { Bakery, bakesThisFrame, type BakeJob } from './bakery';
 import {
@@ -982,22 +982,7 @@ export class GameScene {
     // The things that react to the player (spectators, handlers) and the cloth that sways: one set of
     // uniforms from the frame clock, the player's place and the road's direction (no allocation).
     const lead = view.riders[0];
-    if (lead) {
-      const root = this.riders[0]?.root;
-      if (root) {
-        this.camera.getWorldDirection(this.forward);
-        // The cloth and the crowd take the road's direction from the camera: turned round, it points back down the road.
-        const road = this.lookBack > 0.5 ? -1 : 1;
-        setMotion(
-          view.time,
-          root.position.x,
-          root.position.y,
-          root.position.z,
-          this.forward.x * road,
-          this.forward.z * road,
-        );
-      }
-    }
+    if (lead) setRoadMotion(track, lead.s, lead.d, view.time);
     if (lead) this.moments?.update(view.time, lead.s, this.camera);
     // The kilometre kite is put up for the last lap.
     const finalLap = !lead || onFinalLap(track, lead.s);

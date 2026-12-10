@@ -721,7 +721,7 @@ async function boot(): Promise<void> {
     }
     if (!held && !bodyOff)
       body.frame(look && frozen ? game.race.time * 1000 : clock.now(), bodyModeFor(game.screen));
-    const flying = flyby && !fly && game.screen === 'title';
+    const flying = flyby && !fly && game.screen === 'title' && !(look?.intro && cam);
     drawn.flyby = flying;
     drawn.fly = fly ? fly.frame(now, track, world.current.courseId) : null;
     drawn.cinematic = flying || cam !== null || fly !== null;

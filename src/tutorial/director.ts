@@ -142,7 +142,7 @@ export const LESSONS: readonly Lesson[] = [
     hintAfter: 10,
     timeout: 75,
     objective: (s, o) => {
-      const drained = s.memory.drained === 1 || (o.pushing && o.legs <= s.initial.legs - 0.1);
+      const drained = s.memory.drained === 1 || (o.pushing && o.legs <= 0.5);
       const low = Math.min(s.memory.low ?? s.initial.legs, o.legs);
       const recovered =
         (s.memory.recovered ?? 0) +
@@ -151,9 +151,11 @@ export const LESSONS: readonly Lesson[] = [
         memory: { drained: Number(drained), low, legs: o.legs, recovered },
         progress: drained
           ? 0.5 + (0.5 * recovered) / Math.max(0.1, s.initial.legs - low)
-          : (s.initial.legs - o.legs) * 5,
-        retry: drained && o.legs >= 1 - 1e-8 && recovered < s.initial.legs - low - 1e-8,
-        done: drained && o.legs >= 1 - 1e-8 && recovered >= s.initial.legs - low - 1e-8,
+          : s.initial.legs - o.legs,
+        // Match the rounded Legs display. Require real recovery while easing, but
+        // do not demand that every fraction was recovered with the key held.
+        retry: drained && o.legs >= 0.995 && recovered < 0.1,
+        done: drained && o.legs >= 0.995 && recovered >= 0.1,
       };
     },
   },

@@ -77,7 +77,7 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
         ...r,
         s: i === 0 ? s : s + ahead - (i === 1 ? 0 : i * 3.5),
         d,
-        v: 10,
+        v: 12.5,
         effort: {
           ...r.effort,
           legs: i === 0 ? lesson.setup.legs : 1,
@@ -102,10 +102,16 @@ const pacingIntents = (demo: boolean): IntentTable => ({
     think(view) {
       const { me, race, index } = view;
       const player = race.riders[0]!;
-      // Mentor waits ahead of a dropped player; no teleporting or player speed assistance.
+      // Mentor eases for a dropped player, but keeps rolling: stopping ahead of a
+      // blocked player creates a feedback deadlock. Corner safety still applies.
       const target =
         index === 1 ? player.s + (demo ? 12 : 4) : race.riders[1]!.s - (index - 1) * 3.5;
-      const cap = clamp(Math.min(10, player.v) + (target - me.s) * 0.6, 0, 12);
+      let cap = clamp(
+        Math.min(demo ? 10 : 14, player.v) + (target - me.s) * 0.6,
+        0,
+        demo ? 12 : 16,
+      );
+      if (me.s > player.s && me.s - player.s < 8) cap = Math.max(cap, Math.min(8, player.v + 2));
       return { control: { steer: steerToward(view, me.profile.lane), action: false, cap } };
     },
   },

@@ -262,3 +262,40 @@ it('reveals a stuck live lesson hint only after the director timer', () => {
   expect(hint.hidden).toBe(true);
   panel.dispose();
 });
+
+it.each([false, true])('shows only the active input hints (touch=%s)', (touch) => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: touch && query === '(pointer: coarse)',
+  }));
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  panel.paint(state);
+  const glyph = panel.root.querySelector('.tutorial-glyph')!;
+  expect(glyph.textContent).toContain(touch ? 'SWIPE TO STEER' : '←');
+  expect(glyph.textContent).not.toContain(touch ? '←' : 'SWIPE');
+  expect(glyph.textContent).not.toContain('DRAG');
+  panel.paint({ ...state, id: 'wind' });
+  expect(glyph.textContent).toContain(touch ? 'HOLD PUSH' : '↑');
+  expect(glyph.textContent).not.toContain(touch ? '↑' : 'HOLD PUSH');
+  panel.dispose();
+  vi.unstubAllGlobals();
+});
+
+it('prefers keyboard hints on a fine-pointer touchscreen laptop', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: fine)' }));
+  Object.defineProperty(window.navigator, 'maxTouchPoints', { configurable: true, value: 1 });
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  panel.paint(state);
+  expect(panel.root.querySelector('.tutorial-glyph')!.textContent).toContain('←');
+  expect(panel.root.querySelector('.tutorial-glyph')!.textContent).not.toContain('SWIPE');
+  panel.dispose();
+  Object.defineProperty(window.navigator, 'maxTouchPoints', { configurable: true, value: 0 });
+  vi.unstubAllGlobals();
+});

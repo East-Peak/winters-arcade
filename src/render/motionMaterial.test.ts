@@ -19,3 +19,14 @@ describe('the motion material is not compiled for the first frame', () => {
     expect(c.material).toBe(motionMaterial());
   });
 });
+
+it('drives crowd reactions along the road regardless of a roadside or head-on camera', async () => {
+  const { setRoadMotion, motionUniforms } = await import('./motionMaterial');
+  const { loadTrack, toWorld } = await import('../track');
+  const track = loadTrack('slice');
+  const point = toWorld(track, 120, 1);
+  setRoadMotion(track, 120, 1, 3);
+  expect(motionUniforms.uPlayer.value.toArray()).toEqual([point.x, point.y, point.z, 3]);
+  expect(motionUniforms.uForward.value.x).toBeCloseTo(Math.sin(point.heading));
+  expect(motionUniforms.uForward.value.y).toBeCloseTo(-Math.cos(point.heading));
+});

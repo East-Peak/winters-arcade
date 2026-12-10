@@ -356,6 +356,7 @@ export const boostPopup = (alight: number, onPad: boolean): string => {
 };
 
 /** DRAFT — Early Birds training wording; owner approval pending. */
+// TODO: DRAFT for owner approval: touch hint “SWIPE TO STEER”.
 export const TUTORIAL_COPY = {
   title: 'EARLY BIRDS · TRAINING',
   draft: 'DRAFT',
@@ -384,11 +385,11 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Steer left and right. On a phone, drag the steering control left or right.',
-          glyph: '← A / D → · ↔ DRAG',
+          glyph: { keyboard: '← A / D →', touch: 'SWIPE TO STEER' },
         },
         {
           text: 'Hold a line behind Mentor in white. The draft indicator lights when you are on a wheel.',
-          glyph: '← / → · ↔ DRAG',
+          glyph: { keyboard: '← / →', touch: 'SWIPE TO STEER' },
         },
       ],
       goal: 'Steer both ways. Then hold a wheel for 10 seconds.',
@@ -398,11 +399,11 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Sit behind Mentor. Look for DRAFT: the rider ahead shelters you from the wind.',
-          glyph: '← / → · ↔ DRAG',
+          glyph: { keyboard: '← / →', touch: 'SWIPE TO STEER' },
         },
         {
           text: 'Watch your Legs refill in the draft. Release Push and Ease.',
-          glyph: '↑ W / ↓ S · RELEASE',
+          glyph: { keyboard: '↑ W / ↓ S', touch: 'RELEASE' },
         },
       ],
       goal: 'Stay in the draft. Fill your Legs.',
@@ -413,11 +414,11 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Hold forward to Push. Watch the Legs bar drain and your rider lean into the effort.',
-          glyph: '↑ W · HOLD PUSH',
+          glyph: { keyboard: '↑ W', touch: 'HOLD PUSH' },
         },
         {
           text: 'Ease to get your Legs back. Watch the bar refill and your rider relax.',
-          glyph: '↓ S · HOLD EASE',
+          glyph: { keyboard: '↓ S', touch: 'HOLD EASE' },
         },
       ],
       goal: 'Push to drain your Legs. Ease to refill them.',
@@ -428,11 +429,11 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'A match gives you a short burst of speed. Your matches are limited. Each press burns one.',
-          glyph: 'SPACE · TAP MATCH',
+          glyph: { keyboard: 'SPACE', touch: 'TAP MATCH' },
         },
         {
           text: 'Ride through the cup on the left to earn +1 match. Then burn one and feel the acceleration.',
-          glyph: '← / → · ↔ DRAG',
+          glyph: { keyboard: '← / →', touch: 'SWIPE TO STEER' },
         },
       ],
       goal: 'Earn a match. Burn one. Feel the speed.',
@@ -442,11 +443,11 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Find the attack zone on the progress bar. A match lit inside the zone lasts longer.',
-          glyph: 'SPACE · TAP MATCH',
+          glyph: { keyboard: 'SPACE', touch: 'TAP MATCH' },
         },
         {
           text: 'The painted road marks the attack zone. Burn a match here: the same burst lasts half again as long.',
-          glyph: 'SPACE · TAP MATCH',
+          glyph: { keyboard: 'SPACE', touch: 'TAP MATCH' },
         },
       ],
       goal: 'Burn a match inside the attack zone.',
@@ -454,10 +455,13 @@ export const TUTORIAL_COPY = {
     },
     'center-line': {
       cards: [
-        { text: "Don't cross the center line", glyph: '← / → · ↔ DRAG' },
+        {
+          text: "Don't cross the center line",
+          glyph: { keyboard: '← / →', touch: 'SWIPE TO STEER' },
+        },
         {
           text: 'Road races have this rule. Criteriums do not. These cones are only for practice.',
-          glyph: '← / → · ↔ DRAG',
+          glyph: { keyboard: '← / →', touch: 'SWIPE TO STEER' },
         },
       ],
       watch: 'Watch Mentor stay right of the cones.',
@@ -467,13 +471,23 @@ export const TUTORIAL_COPY = {
       retry: 'Stay right. Try that line again.',
     },
     corners: {
-      cards: [{ text: 'Follow Mentor. Ease before the turn.', glyph: '↓ S · HOLD EASE' }],
+      cards: [
+        {
+          text: 'Follow Mentor. Ease before the turn.',
+          glyph: { keyboard: '↓ S', touch: 'HOLD EASE' },
+        },
+      ],
       goal: 'Hold the wheel through two corners.',
       hint: 'Stay on the road and on the wheel from entry to exit. Ease before the turn.',
       retry: 'Reset the group. Hold the wheel through two corners.',
     },
     sprint: {
-      cards: [{ text: 'Save a match. Push for the line.', glyph: '↑ W / SPACE · PUSH / MATCH' }],
+      cards: [
+        {
+          text: 'Save a match. Push for the line.',
+          glyph: { keyboard: '↑ W / SPACE', touch: 'PUSH / MATCH' },
+        },
+      ],
       goal: 'Finish this lap in the top three.',
       hint: 'Save a match. Push for the line.',
       retry: 'Outside the top three. Try that lap again.',
@@ -482,7 +496,7 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Put it together. Race your race.',
-          glyph: '← / ↑ / → / SPACE · DRAG / PUSH / MATCH',
+          glyph: { keyboard: '← / ↑ / → / SPACE', touch: 'SWIPE TO STEER / PUSH / MATCH' },
         },
       ],
       goal: 'Graduation race. Three laps.',
@@ -493,7 +507,7 @@ export const TUTORIAL_COPY = {
       cards: [
         {
           text: 'Steer around the group and Push. Reach the front three before the bend.',
-          glyph: '← / ↑ / → · PUSH',
+          glyph: { keyboard: '← / ↑ / →', touch: 'PUSH' },
         },
       ],
       goal: 'Reach the front three before the corner.',
