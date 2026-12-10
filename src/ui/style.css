@@ -308,11 +308,11 @@ body {
   right: var(--strip-inset);
   max-width: 600px;
   margin-inline: auto;
-  height: 32px;
+  height: 56px;
   padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 12px;
   font-family: var(--text);
   font-weight: 700;
   pointer-events: none;
@@ -334,15 +334,10 @@ body {
 }
 .hud-effort .hud-boosts {
   flex: none;
-  gap: 10px;
+  gap: 6px;
 }
 .hud-effort .hud-pipcell {
   flex: none;
-}
-.hud-effort .hud-pips u {
-  flex: none;
-  width: 20px;
-  height: 14px;
 }
 .hud-effort .hud-hint {
   display: flex;
@@ -480,9 +475,10 @@ body {
   gap: 3px;
 }
 .hud-pips {
+  --wood: 24px;
   flex: none;
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
 /* Time left on the burning boost: full at light-up, draining to the left edge. Its height is
    always reserved so the plate does not jump. */
@@ -505,22 +501,73 @@ body {
     opacity: 0.2;
   }
 }
+/* Each slot reserves the flame envelope. Only the wood/head lean, around the foot. */
 .hud-pips u {
-  flex: 1;
-  height: 18px;
-  background: var(--gold);
-  border: 2px solid var(--ink);
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 44px;
+  text-decoration: none;
+  transform: rotate(15deg);
+  transform-origin: 50% 100%;
+  --shaft: var(--wood);
+}
+.hud-pips u::before,
+.hud-pips u::after,
+.hud-pips .match-flame {
+  content: '';
+  position: absolute;
+  left: 50%;
+}
+.hud-pips u::before {
+  bottom: 0;
+  margin-left: -2px;
+  width: 4px;
+  height: var(--shaft);
+  border-radius: 1px;
+  background: #edc58b;
+}
+.hud-pips u::after {
+  bottom: calc(var(--shaft) - 2px);
+  margin-left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50% 50% 40% 40%;
+  background: #f35341;
 }
 .hud-pips u.spent {
-  background: #3a3742;
+  --shaft: 6px;
+}
+.hud-pips u.spent::before {
+  background: #82787b;
+}
+.hud-pips u.spent::after {
+  width: 4px;
+  height: 3px;
+  margin-left: -2px;
+  background: #51474b;
 }
 .hud-pips u.lit {
-  background: var(--hot);
-  animation: lit 0.4s steps(2) infinite;
+  --shaft: calc(6px + (var(--wood) - 6px) * var(--match-left, 1));
 }
-@keyframes lit {
-  50% {
-    background: var(--paper);
+.hud-pips .match-flame {
+  display: none;
+  bottom: calc(var(--shaft) + 4px);
+  margin-left: -5px;
+  width: 10px;
+  height: 12px;
+  border-radius: 70% 20% 55% 45%;
+  background: radial-gradient(ellipse at 50% 85%, #fff6dd 0 25%, #ffd34e 30% 55%, #ff6a1f 65%);
+  box-shadow: 0 0 4px #ff6a1f;
+  transform-origin: center bottom;
+}
+.hud-pips u.lit .match-flame {
+  display: block;
+  animation: match-flame 0.35s alternate infinite;
+}
+@keyframes match-flame {
+  to {
+    transform: rotate(-12deg) scale(0.9, 0.85);
   }
 }
 .hud-stack {
@@ -712,14 +759,14 @@ body {
  * paints over the controls and lets every touch through, so a tap on the pips is a tap on BOOST.
  */
 .touch .hud-pad {
-  --pad-w: calc(var(--ctl-ring-action, 64px) * 0.72);
+  --pad-w: 88px;
   position: absolute;
   left: calc((var(--ctl-action-l) + var(--ctl-action-r)) / 2 - var(--pad-w) / 2);
-  top: calc((var(--ctl-action-t) + var(--ctl-action-b)) / 2 + var(--ctl-ring-action, 64px) * 0.1);
+  top: calc((var(--ctl-action-t) + var(--ctl-action-b)) / 2 - 4px);
   width: var(--pad-w);
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -732,13 +779,14 @@ body {
   visibility: hidden;
 }
 .touch .hud-pad .hud-pips {
+  --wood: 14px;
   gap: 2px;
 }
 .touch .hud-pad .hud-pips u {
   box-sizing: border-box;
-  width: 7px;
-  height: 7px;
-  border-width: 1.5px;
+  width: 12px;
+  height: 30px;
+  border: 0;
   flex: none;
 }
 .touch .hud-pad .hud-stack {
@@ -1480,7 +1528,7 @@ body {
   }
   .popup,
   .hud-boostleft.ending,
-  .hud-pips u.lit {
+  .hud-pips u.lit .match-flame {
     animation: none;
   }
 }
@@ -1489,7 +1537,7 @@ body {
 /* Placed by src/input/touch.ts from the shared layout. The action's label rides high in its
    ring, so its pips (.hud-pad) have the lower part. */
 #touch .wa-action .wa-ring {
-  padding-bottom: calc(var(--ctl-ring-action, 64px) * 0.22);
+  padding-bottom: 30px;
 }
 
 /* ---------- Sound toggle ---------- */
@@ -2018,4 +2066,21 @@ body {
     grid-column: 1 / -1;
     justify-self: center;
   }
+}
+
+/* Keep the longer action in the old key/button footprint. */
+.hud-hint > span {
+  max-width: 44px;
+  white-space: normal;
+  font-size: 10px;
+  line-height: 1;
+}
+#touch .wa-action.wa-match .wa-ring {
+  /* The shared ring layout sets an inline font size for its short labels. */
+  font-size: 10px !important;
+  white-space: normal;
+  letter-spacing: 0;
+  line-height: 1.05;
+  padding-left: 10px;
+  padding-right: 10px;
 }

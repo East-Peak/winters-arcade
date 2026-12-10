@@ -202,7 +202,7 @@
   box-sizing: border-box;
 }
 .howto-picture *,
-.howto-picture .hud-pips u.lit {
+.howto-picture .hud-pips u.lit .match-flame {
   animation: none !important;
   transition: none !important;
 }
@@ -303,10 +303,10 @@
   background: var(--prime);
 }
 .howto-reward-icons .hud-pips {
-  width: 12px;
+  width: 16px;
 }
 .howto-picture .hud-pips {
-  gap: 3px;
+  gap: 2px;
 }
 .howto-yellow-line {
   position: absolute;
@@ -480,6 +480,7 @@
 
 .howto-inventory {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px;
 }

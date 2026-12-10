@@ -114,7 +114,7 @@ describe('structure', () => {
     expect(q('.wa-push').textContent).toBe('PUSH');
     expect(q('.wa-ease').textContent).toBe('EASE');
     c.setAction('BOOST');
-    expect(q('.wa-action').textContent).toBe('BOOST');
+    expect(q('.wa-action').textContent).toBe('BURN A MATCH');
     c.setAction(null);
     expect(q('.wa-action').textContent).toBe('—');
     expect(q('.wa-action').classList.contains('wa-disabled')).toBe(true);

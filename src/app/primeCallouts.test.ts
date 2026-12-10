@@ -47,7 +47,7 @@ describe('a prime won', () => {
     expect(r.popups).toMatchObject([
       { key: 'prime', rider: 0, text: primePopup(true), tone: 'good' },
     ]);
-    expect(primePopup(true)).toBe('PRIME! +1 boost');
+    expect(primePopup(true)).toBe('PRIME! +1 match');
     expect(fx().react(won(0, false), raceAt(prime.at + 1)).popups).toMatchObject([
       { text: 'PRIME!' },
     ]);

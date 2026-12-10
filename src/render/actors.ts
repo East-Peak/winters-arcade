@@ -16,6 +16,7 @@ import {
   TorusGeometry,
   type Material,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NO_SHELTER, type Shelter } from '../sim';
 import type { CupLook } from './cupGhost';
 import type { Kit } from './kits';
@@ -440,15 +441,15 @@ export function createMoto(): MotoActor {
   return { root, lean, ref, beacon };
 }
 
-/** A cup on the road and the parts of it that change with how it is shown (`cupLook`). */
+/** A matchbook on the road and the parts of it that change with how it is shown (`cupLook`). */
 export interface PickupActor {
   readonly root: Group;
-  /** The cup itself, which bobs. */
+  /** The matchbook itself, which bobs. */
   readonly cup: Group;
   /** Its body: all that is drawn, as an outline, while the cup is away. */
-  readonly body: Mesh<CylinderGeometry, MeshLambertMaterial>;
-  /** The coffee, the handle and the saucer. */
-  readonly rest: readonly Mesh<BoxGeometry | CylinderGeometry, MeshLambertMaterial>[];
+  readonly body: Mesh<BufferGeometry, MeshLambertMaterial>;
+  /** The striker and the five matches. */
+  readonly rest: readonly Mesh<BufferGeometry, MeshLambertMaterial>[];
   readonly ring: Mesh<CircleGeometry, MeshBasicMaterial>;
 }
 
@@ -456,7 +457,7 @@ const CUP_HEIGHT = 1.15;
 const CUP_BOB = 0.12;
 
 /**
- * A boost waiting on the road: an espresso cup the size of a helmet, floating at chest
+ * A match waiting on the road: an oversized open matchbook, floating at chest
  * height over a gold ring on the tarmac. Ride through it. Its materials are its own and can fade,
  * so it can be shown as a ghost or coming back with the same few meshes.
  */
@@ -468,14 +469,34 @@ export function createPickup(): PickupActor {
     material.transparent = true;
     return material;
   };
-  const body = new Mesh(new CylinderGeometry(0.42, 0.3, 0.6, 8), fades(PALETTE.tentWhite));
-  const coffee = new Mesh(new CylinderGeometry(0.36, 0.36, 0.06, 8), fades(PALETTE.trunk));
-  coffee.position.y = 0.3;
-  const handle = new Mesh(new BoxGeometry(0.12, 0.3, 0.26), fades(PALETTE.tentWhite));
-  handle.position.set(0.5, 0, 0);
-  const saucer = new Mesh(new CylinderGeometry(0.62, 0.62, 0.06, 8), fades(PALETTE.yellowLine));
-  saucer.position.y = -0.36;
-  cup.add(body, coffee, handle, saucer);
+  // One batched cover: tall back, folded front lip, and the bottom crease.
+  const covers = [
+    new BoxGeometry(1.8, 1.5, 0.16).translate(0, 0, -0.2),
+    new BoxGeometry(1.8, 0.58, 0.16).rotateX(-0.12).translate(0, -0.46, 0.25),
+    new BoxGeometry(1.8, 0.16, 0.6).translate(0, -0.71, 0),
+  ];
+  const body = new Mesh(mergeGeometries(covers), fades(0xff3d6e));
+  for (const geometry of covers) geometry.dispose();
+  const striker = new Mesh(new BoxGeometry(1.64, 0.2, 0.04), fades(PALETTE.trunk));
+  striker.position.set(0, -0.48, 0.37);
+  // Batch each material: four meshes plus the existing road ring, independent of head count.
+  const shafts: BoxGeometry[] = [];
+  const heads: BoxGeometry[] = [];
+  for (const x of [-0.64, -0.32, 0, 0.32, 0.64]) {
+    shafts.push(new BoxGeometry(0.09, 0.85, 0.12).rotateZ(-0.18).translate(x, 0.12, 0.02));
+    heads.push(
+      new BoxGeometry(0.19, 0.23, 0.2)
+        .rotateZ(-0.18)
+        .translate(x + Math.sin(0.18) * 0.425, 0.12 + Math.cos(0.18) * 0.425, 0.02),
+    );
+  }
+  const shaft = new Mesh(mergeGeometries(shafts), fades(0xedc58b));
+  const head = new Mesh(mergeGeometries(heads), fades(0xd8432e));
+  shaft.name = 'match-shafts';
+  head.name = 'match-heads';
+  for (const geometry of [...shafts, ...heads]) geometry.dispose();
+  const rest = [striker, shaft, head];
+  cup.add(body, ...rest);
   cup.position.y = CUP_HEIGHT;
   cup.scale.setScalar(ACTOR_SCALE);
   const ring = new Mesh(
@@ -490,7 +511,7 @@ export function createPickup(): PickupActor {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   root.add(cup, ring);
-  return { root, cup, body, rest: [coffee, handle, saucer], ring };
+  return { root, cup, body, rest, ring };
 }
 
 /**
