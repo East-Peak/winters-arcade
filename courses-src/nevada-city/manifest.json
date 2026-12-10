@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "nevada-city",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/nevada-city/aerial-source.json": "a9d0d60cbd6193b5bfb655aad9e2127b3672ddbe6d220ccbb273c98f96d0895c",
+        "courses-src/nevada-city/course.json": "3803aff96ebaf376bc07c820014eb7e15b2483eade2409b2dc911e62c1c4ddf6",
+        "courses-src/nevada-city/route.gpx": "ef0cb44cd3d4c4de1ad1ca6dc253d960d3c12c543e2fe3796df0f48d421fa142",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/nevada-city/out/aerial-width.json": "d3957cb15452037650b45c9165392dc4433e140911ad072ae807449c5dd0378e"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -88,6 +109,66 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "7e52234bcf7e84043fe56bd27a267ebf3a19eb09c5499f2da0b5a05fff2174f5",
+      "records": [
+        {
+          "OBJECTID": 23250,
+          "Name": "m_3912148_se_10_060_20220709",
+          "Year": 2022,
+          "acquisition_date": 1657324800000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-07-09"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22453_7932",
+          "bbox": [-13471877.493668776, 4759122.506331223, -13471121.930398205, 4759878.069601794],
+          "size": 975,
+          "resolution": 0.7749366877651258,
+          "groundPixelM": 0.6,
+          "sha256": "14b1dbebf09f727dffe29de491ec665b7813bfa786c39475d281968e793450fd",
+          "bytes": 2705604,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/nevada-city/tile--22453_7932-14b1dbebf09f.tif"
+        },
+        {
+          "id": "-22454_7932",
+          "bbox": [-13472477.493668776, 4759122.506331223, -13471721.930398205, 4759878.069601794],
+          "size": 975,
+          "resolution": 0.7749366877651258,
+          "groundPixelM": 0.6,
+          "sha256": "36bcf790a6ab63b94b7b6af96f5fcba1a487802dd8f558bf3a98e67967bee2e6",
+          "bytes": 2835316,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/nevada-city/tile--22454_7932-36bcf790a6ab.tif"
+        }
+      ]
     }
   }
 }

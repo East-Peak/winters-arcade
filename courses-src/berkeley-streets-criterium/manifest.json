@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "berkeley-streets-criterium",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/berkeley-streets-criterium/aerial-source.json": "1b04f6b241b7eb27749716618dac7a966fefdbf88aad435ae46450c84bd96b2e",
+        "courses-src/berkeley-streets-criterium/course.json": "1612426df4657516eb1a6e24313a78d405c736f8e165e22b98826ff35fb47933",
+        "courses-src/berkeley-streets-criterium/route.gpx": "fa592ef6c441b6a28e77944a391a8ef6ac6677126bdf06937b4b5eebe148764b",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/berkeley-streets-criterium/out/aerial-width.json": "ca5f306c9d9474571a29b1378cf94aab2954d19b602e765e81ed4acd6d991a02"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -88,6 +109,67 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "546c9aea5cf81cfa69064c28e0ff1a40ac0f6971223952bd5b0d125eb0e956f0",
+      "records": [
+        {
+          "OBJECTID": 21621,
+          "Name": "m_3712206_se_10_060_20220518",
+          "Year": 2022,
+          "acquisition_date": 1652832000000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        },
+        {
+          "OBJECTID": 21638,
+          "Name": "m_3712214_ne_10_060_20220518",
+          "Year": 2022,
+          "acquisition_date": 1652832000000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-18"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22687_7602",
+          "bbox": [-13612276.00953996, 4561123.99046004, -13611523.515094358, 4561876.4849056415],
+          "size": 990,
+          "resolution": 0.7600953995972394,
+          "groundPixelM": 0.6,
+          "sha256": "ce1e1403cf55a247b59a1bc80ab89fca9436b4acda2231355b80481445b7c5c5",
+          "bytes": 3018985,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/berkeley-streets-criterium/tile--22687_7602-ce1e1403cf55.tif"
+        }
+      ]
     }
   }
 }

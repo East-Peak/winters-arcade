@@ -1,0 +1,64 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "7455b0f6d21e0c74df132198513572718576f0cd2cda718296a533aad0b47367",
+  "records": [
+    {
+      "OBJECTID": 138440,
+      "Name": "m_3911926_se_11_060_20220614",
+      "Year": 2022,
+      "acquisition_date": 1655164800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 138441,
+      "Name": "m_3911926_sw_11_060_20220614",
+      "Year": 2022,
+      "acquisition_date": 1655164800000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-06-14"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22230_7994",
+      "bbox": [-13338077.784992412, 4796322.215007589, -13337321.714866178, 4797078.285133823],
+      "size": 972,
+      "resolution": 0.7778499241083418,
+      "groundPixelM": 0.6,
+      "sha256": "635df36642a3158304e9dc84704f7ef8dee309bca10052af0e7130b0a7cb7caf",
+      "bytes": 2770451,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/tour-de-nez/tile--22230_7994-635df36642a3.tif"
+    },
+    {
+      "id": "-22230_7995",
+      "bbox": [-13338077.784992412, 4796922.215007589, -13337321.714866178, 4797678.285133823],
+      "size": 972,
+      "resolution": 0.7778499241083418,
+      "groundPixelM": 0.6,
+      "sha256": "5d5c1666686184545b8f5e0eada68dd3b2cd0968dae4073dad27eff5abd6dfb8",
+      "bytes": 2697635,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/tour-de-nez/tile--22230_7995-5d5c16666861.tif"
+    }
+  ]
+}

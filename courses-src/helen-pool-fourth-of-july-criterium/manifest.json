@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "helen-pool-fourth-of-july-criterium",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/helen-pool-fourth-of-july-criterium/aerial-source.json": "cb66bf6ad7c4d2d2c1bf7029253f9ce9d30b2ba8fbf95da8c9faf71b1d7b092b",
+        "courses-src/helen-pool-fourth-of-july-criterium/course.json": "78f66fe23d467c463025b095a78ff841396f9ece2c25e3a24de69f62203c6a6a",
+        "courses-src/helen-pool-fourth-of-july-criterium/route.gpx": "0a3a7f5a5344f14e54159606adb7eaeb603dd320f4bea9229708babfcef921e8",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/helen-pool-fourth-of-july-criterium/out/aerial-width.json": "186eb3cce4197d43c0210ae65ea3295ca9087efb3635817344cacbee0912d7e8"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "frontage": {
       "verified": false,
       "inputs": {
@@ -88,6 +109,76 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "f940302ffdfd636e789e2ca04b265484cdbcf612c3c49ffc36e111c743096ccd",
+      "records": [
+        {
+          "OBJECTID": 22308,
+          "Name": "m_3812127_sw_10_060_20220520",
+          "Year": 2022,
+          "acquisition_date": 1653004800000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-05-20"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22587_7761",
+          "bbox": [-13552276.715736132, 4656523.284263868, -13551522.600049948, 4657277.399950051],
+          "size": 983,
+          "resolution": 0.7671573613255446,
+          "groundPixelM": 0.6,
+          "sha256": "8738f37863325ea962500ade94c3a73caab363783b9408637a2ad24eef0bc652",
+          "bytes": 3122464,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22587_7761-8738f3786332.tif"
+        },
+        {
+          "id": "-22588_7760",
+          "bbox": [-13552876.715736132, 4655923.284263868, -13552122.600049948, 4656677.399950051],
+          "size": 983,
+          "resolution": 0.7671573613255446,
+          "groundPixelM": 0.6,
+          "sha256": "54371f8337b69a3da5a4c138365338f898d97c626091f507eb473142a736cf83",
+          "bytes": 3202930,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22588_7760-54371f8337b6.tif"
+        },
+        {
+          "id": "-22588_7761",
+          "bbox": [-13552876.715736132, 4656523.284263868, -13552122.600049948, 4657277.399950051],
+          "size": 983,
+          "resolution": 0.7671573613255446,
+          "groundPixelM": 0.6,
+          "sha256": "13153e02daf4f960b65358933422e91dd07b4ae9c7ff393afb7d68df15795c2d",
+          "bytes": 3270377,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/helen-pool-fourth-of-july-criterium/tile--22588_7761-13153e02daf4.tif"
+        }
+      ]
     }
   }
 }

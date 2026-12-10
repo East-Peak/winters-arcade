@@ -128,6 +128,28 @@ export function courseStages(id, read = courseReader()) {
       dependsOn: ['geometry', 'frontage', 'look'],
     });
 
+  if (existsSync(resolve(root, `${out}/aerial-width.json`)))
+    stages.push({
+      id: 'aerial-width',
+      inputs: [
+        route,
+        `${dir}/course.json`,
+        `${dir}/aerial-source.json`,
+        ...code('src/aerialWidth'),
+        'src/courseDraft/gpx.ts',
+        'src/courseSheet/geo.ts',
+        'scripts/courses-aerial.mjs',
+        'scripts/aerial-image.py',
+        ...(id === 'cats-hill-classic' ? ['@lap/cats-hill-lap-reference-2026-12-10.md'] : []),
+        ...(existsSync(resolve(root, `${dir}/width-corrections.json`))
+          ? [`${dir}/width-corrections.json`]
+          : []),
+      ],
+      outputs: [`${out}/aerial-width.json`],
+      versions: { schema: 'aerial-width/1', compiler: 'aerial-width/1' },
+      dependsOn: [],
+    });
+
   for (const s of stages)
     s.inputs.push(
       'package-lock.json',

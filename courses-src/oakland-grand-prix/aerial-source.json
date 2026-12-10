@@ -1,0 +1,64 @@
+{
+  "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+  "credit": "USGS, USDA, The National Map: Orthoimagery",
+  "license": "public domain",
+  "serviceVersion": 11.3,
+  "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+  "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+  "catalogSha256": "f2036e279d3ae47dc0d0f71888c2e87bbda38426161e6a2a3de6926bf96fef06",
+  "records": [
+    {
+      "OBJECTID": 21638,
+      "Name": "m_3712214_ne_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    },
+    {
+      "OBJECTID": 21640,
+      "Name": "m_3712214_se_10_060_20220518",
+      "Year": 2022,
+      "acquisition_date": 1652832000000,
+      "resolution_value": 0.6,
+      "resolution_units": "METER",
+      "band_count": 4,
+      "datum": "NAD83",
+      "projection_name": "UTM"
+    }
+  ],
+  "crs": "EPSG:3857",
+  "bands": ["red", "green", "blue", "NIR (TIFF extra sample retained, not used as display alpha)"],
+  "nativeResolutionsM": [0.6],
+  "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+  "alignmentUncertaintyM": null,
+  "widthQuantizationUncertaintyM": 1.2,
+  "acquisitionDates": ["2022-05-18"],
+  "retrievalDates": ["2026-12-10"],
+  "nativeM": 0.6,
+  "tiles": [
+    {
+      "id": "-22685_7586",
+      "bbox": [-13611075.945525564, 4551524.054474436, -13610323.32536722, 4552276.67463278],
+      "size": 991,
+      "resolution": 0.7594552556455771,
+      "groundPixelM": 0.6,
+      "sha256": "86a1a24570416f05fdd7b2aeac2253ae475092343118b846ede5c9f91999c831",
+      "bytes": 2710501,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/oakland-grand-prix/tile--22685_7586-86a1a2457041.tif"
+    },
+    {
+      "id": "-22685_7587",
+      "bbox": [-13611075.945525564, 4552124.054474436, -13610323.32536722, 4552876.67463278],
+      "size": 991,
+      "resolution": 0.7594552556455771,
+      "groundPixelM": 0.6,
+      "sha256": "99dae387d85a827f7a739a545412dd938cbd0917d88c51a6785be6e4851b2f8c",
+      "bytes": 2666225,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/oakland-grand-prix/tile--22685_7587-99dae387d85a.tif"
+    }
+  ]
+}

@@ -2,6 +2,27 @@
   "schema": 1,
   "course": "golden-state-circuit-race",
   "stages": {
+    "aerial-width": {
+      "verified": true,
+      "inputs": {
+        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
+        "courses-src/golden-state-circuit-race/aerial-source.json": "d46a8d70c4c994c41cd3d9a23f34fb243bcaa04b304f11c8c9268d36a380a60d",
+        "courses-src/golden-state-circuit-race/course.json": "63dc976b7fab52d867449799bee28f892f2d4a21c7f461df09f07800a4c57aa1",
+        "courses-src/golden-state-circuit-race/route.gpx": "081b70d0fddb91ac3ca8b351ecc177400f0bb662c6fe75ba3e223c21b6f01603",
+        "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
+        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
+        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
+        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
+        "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
+        "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
+      },
+      "outputs": {
+        "courses-src/golden-state-circuit-race/out/aerial-width.json": "9d163688c45df0435073beb11bfea54992a85d563dff05165cc9ff624f58f999"
+      },
+      "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
+      "dependsOn": []
+    },
     "geometry": {
       "verified": false,
       "inputs": {
@@ -82,6 +103,116 @@
       },
       "versions": { "compiler": "sheet/1", "schema": "sheet/1" },
       "dependsOn": ["geometry"]
+    }
+  },
+  "sources": {
+    "aerial": {
+      "source": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
+      "credit": "USGS, USDA, The National Map: Orthoimagery",
+      "license": "public domain",
+      "serviceVersion": 11.3,
+      "serviceDate": "USGS, USDA, The National Map: Orthoimagery. January 09, 2025.",
+      "serviceMetadataSha256": "750f4e8ca6a525091876440712c40c85c953c67c5d0bebcc28e5fbeed52c40be",
+      "catalogSha256": "2c186db4a18437ad4c9651e106c0162b05b5a29828423b17c44c7d2aa3b9c11c",
+      "records": [
+        {
+          "OBJECTID": 22317,
+          "Name": "m_3812130_ne_10_060_20220621",
+          "Year": 2022,
+          "acquisition_date": 1655769600000,
+          "resolution_value": 0.6,
+          "resolution_units": "METER",
+          "band_count": 4,
+          "datum": "NAD83",
+          "projection_name": "UTM"
+        }
+      ],
+      "crs": "EPSG:3857",
+      "bands": [
+        "red",
+        "green",
+        "blue",
+        "NIR (TIFF extra sample retained, not used as display alpha)"
+      ],
+      "nativeResolutionsM": [0.6],
+      "pixelConvention": "top-left pixel center = (xmin+resolution/2, ymax-resolution/2)",
+      "alignmentUncertaintyM": null,
+      "widthQuantizationUncertaintyM": 1.2,
+      "acquisitionDates": ["2022-06-21"],
+      "retrievalDates": ["2026-12-10"],
+      "nativeM": 0.6,
+      "tiles": [
+        {
+          "id": "-22500_7773",
+          "bbox": [-13500076.76635669, 4663723.23364331, -13499322.920734, 4664477.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "1e120400664d02f2028928516b142eef12d957e7eedceac057e1f1dd83caa32f",
+          "bytes": 2808484,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22500_7773-1e120400664d.tif"
+        },
+        {
+          "id": "-22501_7772",
+          "bbox": [-13500676.76635669, 4663123.23364331, -13499922.920734, 4663877.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "76ef64860f919a14e528429feb215c3543f725b2da40dd8a738c75c5dc87e0e6",
+          "bytes": 2825171,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22501_7772-76ef64860f91.tif"
+        },
+        {
+          "id": "-22501_7773",
+          "bbox": [-13500676.76635669, 4663723.23364331, -13499922.920734, 4664477.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "e32cbbcccb598cbf1c5a0483c4cb7ad5bb69bff753f5bb72e1a79ce3816dbff8",
+          "bytes": 2906487,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22501_7773-e32cbbcccb59.tif"
+        },
+        {
+          "id": "-22501_7774",
+          "bbox": [-13500676.76635669, 4664323.23364331, -13499922.920734, 4665077.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "45acb13cbe98b2d56cc9efc4d368c3d072565271a7ae0fe3ab630b81fc5d77f1",
+          "bytes": 2827902,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22501_7774-45acb13cbe98.tif"
+        },
+        {
+          "id": "-22502_7772",
+          "bbox": [-13501276.76635669, 4663123.23364331, -13500522.920734, 4663877.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "fdbcca7645de2d50610a70554c03d2936749ad560f124e9965ee0e28ae93660b",
+          "bytes": 3006395,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22502_7772-fdbcca7645de.tif"
+        },
+        {
+          "id": "-22502_7773",
+          "bbox": [-13501276.76635669, 4663723.23364331, -13500522.920734, 4664477.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "71b3dbe2a9d4907ea640ae7dca13f821e23a24df103ada72d6af4a219a9ab429",
+          "bytes": 2988602,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22502_7773-71b3dbe2a9d4.tif"
+        },
+        {
+          "id": "-22503_7772",
+          "bbox": [-13501876.76635669, 4663123.23364331, -13501122.920734, 4663877.079266001],
+          "size": 982,
+          "resolution": 0.7676635668948166,
+          "groundPixelM": 0.6,
+          "sha256": "52e110da08ef271144db267691aa5ec270b5535b858a3ee004eb0af016137a9c",
+          "bytes": 2903948,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/golden-state-circuit-race/tile--22503_7772-52e110da08ef.tif"
+        }
+      ]
     }
   }
 }
