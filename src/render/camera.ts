@@ -1,4 +1,4 @@
-import { sampleAt, toWorld } from '../track/query';
+import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 
 export interface CameraRig {
@@ -80,7 +80,7 @@ export interface CameraPose {
  * No temporal smoothing means no lag, no drift and nothing to go wrong on a slow phone.
  */
 export function cameraPose(track: Track, s: number, lateral: number, rig: CameraRig): CameraPose {
-  const yaw = sampleAt(track, s + rig.yawLead).heading;
+  const yaw = toWorld(track, s + rig.yawLead, 0).heading;
   const rider = toWorld(track, s, lateral * rig.lateralFollow);
   const ahead = toWorld(track, s + rig.lookAhead, lateral * rig.lateralFollow * 0.5);
   return {
