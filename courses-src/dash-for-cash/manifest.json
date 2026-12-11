@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/dash-for-cash/course.json": "fef2ca60bcc67ce63335fba8a04fdc3b396b9faddc1fbcf6345d49090243b603",
         "courses-src/dash-for-cash/route.gpx": "7ac1fb3764d6000d743af569cdd794d043fd66b16cbfc3f4561f10e2825242bf",

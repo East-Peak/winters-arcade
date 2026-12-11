@@ -1,3 +1,4 @@
+import { realToGame } from '../courseDraft/mapping';
 import { lapLength, type CourseDefinition, type Lake } from '../track/course';
 import { lookForCourse, type CourseLook, type LookStretch } from './courseLook';
 import { makeTable, type SceneryTable, type ZoneRecipe } from './sceneryZones';
@@ -47,13 +48,7 @@ export function registeredLook(id: string): CourseLook | undefined {
 
 /** The compiler compresses sectors independently. Clamp outside its sampled route. */
 export function gameAt(course: CourseDefinition, real: number): number {
-  const sectors = course.sectors;
-  const z = sectors.find((s) => real < s.realEndM) ?? sectors[sectors.length - 1]!;
-  const k = Math.min(
-    1,
-    Math.max(0, (real - z.realStartM) / Math.max(1, z.realEndM - z.realStartM)),
-  );
-  return z.gameStart + k * (z.gameEnd - z.gameStart);
+  return realToGame(course.sectors, real);
 }
 
 function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {

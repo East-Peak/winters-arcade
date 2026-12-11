@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/uc-davis-flatlands-circuit/course.json": "d2d7f6dcd4e6d0e30c5a52b6a09ec3d282068816f4b8e9219f5d003f1ca42928",
         "courses-src/uc-davis-flatlands-circuit/route.gpx": "1d7b3e142893f39fdb8ad4e1f942d3e8f8db9879ba0097826517cbde1b7bdec2",

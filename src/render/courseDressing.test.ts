@@ -112,8 +112,8 @@ it('pins the revised Cats Hill placement including upper residential coverage', 
     typeof value === 'number' ? Math.round(value * 1e8) / 1e8 : value,
   );
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-    // Unreleased course: placement follows the local fitted-distance mapping.
-    'd7f26ba56aeb6da3360301a686b8febc78249a2c473b48381be419c9b1347f49',
+    // Unreleased course: 462 heights follow mapped survey elevations; all 552 placements retained.
+    'b3d5aa51b73d0e0e9247c0bca99813f8b5b702b7df27003146999e70691d95a6',
   );
 });
 

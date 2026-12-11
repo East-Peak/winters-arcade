@@ -144,3 +144,51 @@ describe('start line offset from route seam', () => {
     ).toEqual([]);
   });
 });
+
+it('keeps all findings when a turn is split into fragments below the angular threshold', () => {
+  const arc = { length: 20, curvature: (-94.3 * Math.PI) / 180 / 20 };
+  const input = {
+    closed: true,
+    points: [
+      { lat: 0, lon: -0.001 },
+      { lat: 0, lon: 0.001 },
+    ],
+    landXml:
+      '<osm><node id="1" lat="-0.0001" lon="-0.0001"/><node id="2" lat="0.0001" lon="-0.0001"/><node id="3" lat="0.0001" lon="0.0001"/><node id="4" lat="-0.0001" lon="0.0001"/><way id="5"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="landuse" v="grass"/></way></osm>',
+    alignmentFindings: [{ startM: 20, endM: 40, notes: 'alignment hold' }],
+  };
+  const before = [{ length: 20, curvature: (89.9 * Math.PI) / 180 / 20 }];
+  const after = [{ length: 200, curvature: 0 }];
+  const expected = lintGeometry({ ...input, pieces: [...before, arc, ...after] });
+  expect(expected.findings.map((f) => f.kind)).toEqual([
+    'opposing-turns',
+    'alignment-hold',
+    'non-road-corridor',
+  ]);
+  expect(
+    lintGeometry({
+      ...input,
+      pieces: [...before, { ...arc, length: 10 }, { ...arc, length: 10 }, ...after],
+    }),
+  ).toEqual(expected);
+});
+
+it('reassembles a turn crossing the lap seam before applying angular thresholds', () => {
+  const arc = { length: 10, curvature: (-94.3 * Math.PI) / 180 / 20 };
+  const rest = [
+    { length: 200, curvature: 0 },
+    { length: 20, curvature: (89.9 * Math.PI) / 180 / 20 },
+  ];
+  const pieces = [arc, ...rest, arc];
+  const result = lintGeometry({ pieces, closed: true, points: [] });
+  expect(result.findings).toEqual([
+    {
+      kind: 'opposing-turns',
+      startM: 210,
+      endM: 10,
+      detail: '89.9 / -94.3 degrees, 0.0 m between turns',
+    },
+  ]);
+  expect(lintGeometry({ pieces, closed: false, points: [] }).findings).toEqual([]);
+  expect(lintGeometry({ pieces: [arc, arc], closed: true, points: [] }).findings).toEqual([]);
+});

@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
         "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",

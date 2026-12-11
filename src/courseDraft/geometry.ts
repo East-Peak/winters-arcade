@@ -1,4 +1,5 @@
-import type { CoursePoint, TrackSample } from '../track/types';
+import { gameToReal } from './mapping';
+import type { CoursePoint, TrackSample, SectorConfig } from '../track/types';
 import type { Corner } from './corners';
 import type { RoadFile } from './types';
 import { turnGroups } from './conditioning';
@@ -427,6 +428,7 @@ export function sampleGeometry(
   geometry: CompiledGeometry,
   road: readonly CoursePoint[],
   step: number,
+  sectors?: readonly SectorConfig[],
 ): TrackSample[] {
   if (!(step > 0) || Math.abs(geometry.length / step - Math.round(geometry.length / step)) > 1e-8)
     throw new RangeError('compiled geometry length must be a multiple of a positive step');
@@ -448,7 +450,7 @@ export function sampleGeometry(
     const heading = previous + wrapAngle(rawHeading - previous);
     const x = piece.x + (k ? (Math.cos(h) - Math.cos(heading)) / k : Math.sin(h) * d);
     const z = piece.z - (k ? (Math.sin(heading) - Math.sin(h)) / k : Math.cos(h) * d);
-    const realM = (s / geometry.length) * road.at(-1)!.m;
+    const realM = sectors ? gameToReal(sectors, s) : (s / geometry.length) * road.at(-1)!.m;
     while (heightIndex < road.length - 1 && realM > road[heightIndex]!.m) heightIndex++;
     const a = road[heightIndex - 1]!;
     const b = road[heightIndex]!;

@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/sand-city-criterium/course.json": "752702339f5e6ed2e49741b730c1503c636203cdc929d5915faca40f4382cf07",
         "courses-src/sand-city-criterium/route.gpx": "0dbb5223ba66bd74dc6b3fd9d662b037fb5aa348da0fb0f96151962b0a57a2a1",

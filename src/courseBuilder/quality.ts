@@ -115,14 +115,39 @@ export function lintGeometry(input: LintInput) {
   const findings: { kind: string; startM: number; endM: number; detail: string }[] = [],
     missing: string[] = [];
   let at = 0;
-  const turns = input.pieces.flatMap((p) => {
+  // A turn may be split at mapping knots or at the lap seam. Keep continuous
+  // same-direction fragments together before applying the angular threshold.
+  const groups: { startM: number; endM: number; angle: number }[] = [];
+  for (const p of input.pieces) {
     if (!Number.isFinite(p.length) || p.length <= 0 || !Number.isFinite(p.curvature))
       throw Error('Invalid geometry piece');
     const startM = at;
     at += p.length;
     const angle = (p.length * p.curvature * 180) / Math.PI;
-    return Math.abs(angle) >= 50 ? [{ startM, endM: at, angle }] : [];
-  });
+    const previous = groups.at(-1);
+    if (previous && previous.endM === startM && previous.angle * angle > 0) {
+      previous.endM = at;
+      previous.angle += angle;
+    } else if (angle !== 0) groups.push({ startM, endM: at, angle });
+  }
+  const first = groups[0];
+  const last = groups.at(-1);
+  if (
+    input.closed &&
+    groups.length > 1 &&
+    first &&
+    last &&
+    first.startM === 0 &&
+    last.endM === at &&
+    first.angle * last.angle > 0
+  ) {
+    // Keep the wrapped turn first, with a negative start, so gaps still use
+    // the ordinary ordered lap coordinates. Findings below wrap it for display.
+    first.startM = last.startM - at;
+    first.angle += last.angle;
+    groups.pop();
+  }
+  const turns = groups.filter((p) => Math.abs(p.angle) >= 50);
   for (let i = 0; i < turns.length; i++) {
     const a = turns[i]!,
       b = turns[(i + 1) % turns.length]!;
@@ -131,7 +156,7 @@ export function lintGeometry(input: LintInput) {
     if (a.angle * b.angle < 0 && gap <= 30)
       findings.push({
         kind: 'opposing-turns',
-        startM: a.startM,
+        startM: (a.startM + at) % at,
         endM: b.endM,
         detail: `${a.angle.toFixed(1)} / ${b.angle.toFixed(1)} degrees, ${gap.toFixed(1)} m between turns`,
       });

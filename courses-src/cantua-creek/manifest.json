@@ -5,7 +5,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/cantua-creek/course.json": "4f828ae77a2984b43ba266b570e8f5232cdf9381e894b3e3c2b51e1dcdbf9c90",
         "courses-src/cantua-creek/route.gpx": "05c57f1da6561deb8c1c065755df3954a9e5f50fff2b846b14d2d39dbf80958b",

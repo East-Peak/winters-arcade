@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/winchester-circuit-race/course.json": "467421c397648aaa8bec3057479ce8925ee37845932bf62dc9eab416ba689269",
         "courses-src/winchester-circuit-race/route.gpx": "5b44552f9d4b8fbab4cd3ec78f744e23571e15e3f5eae06658dcc88214120857",
