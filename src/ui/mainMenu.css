@@ -573,13 +573,15 @@
 }
 @media (max-width: 600px) and (orientation: portrait) {
   .menu-visible .season-heading {
-    padding-top: 6px;
+    /* The tilted title's corner lifts above its box: with a notch (an inset), 8 px more keeps it
+       inside the safe area; the same 8 px come back from the presenter's gap below. */
+    padding-top: calc(6px + min(8px, env(safe-area-inset-top, 0px)));
   }
   .menu-visible .season-heading h1 {
     font-size: clamp(26px, 8vw, 32px);
   }
   .menu-visible .season-heading .presenter {
-    margin-top: 12px;
+    margin-top: calc(12px - min(8px, env(safe-area-inset-top, 0px)));
     margin-right: -96px;
   }
   .menu-visible .presenter-link {

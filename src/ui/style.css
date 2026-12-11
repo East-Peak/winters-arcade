@@ -1131,6 +1131,20 @@ body {
   display: inline-block;
   padding: 6px 2px;
 }
+/* Results fold the credits: the summary is the one 44 px target, the list opens below it. */
+.fine details.course-credits > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.fine details.course-credits[open] > summary {
+  margin-bottom: 4px;
+}
 
 .btn {
   font-family: var(--display);

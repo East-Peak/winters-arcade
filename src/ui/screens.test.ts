@@ -766,6 +766,25 @@ describe('course source credits beyond the public picker', () => {
   );
 });
 
+describe('course source credits keep the results card short', () => {
+  it('folds the credits behind a Course sources summary on results, open on the title', () => {
+    const h = { ...handlers(), selected: () => 'berkeley' };
+    const results = resultsScreen(table, h).querySelector('.course-credits')!;
+    expect(results.tagName).toBe('DETAILS');
+    expect((results as HTMLDetailsElement).open).toBe(false);
+    expect(results.querySelector(':scope > summary')!.textContent).toBe('Course sources');
+    expect(results.textContent).toContain('Map data © OpenStreetMap contributors');
+    const title = titleScreen(h).querySelector('.course-credits')!;
+    expect(title.tagName).not.toBe('DETAILS');
+  });
+
+  it('keeps the fold when the course changes', () => {
+    const h = { ...handlers(), selected: () => 'berkeley' };
+    const screen = resultsScreen(table, h);
+    expect(screen.querySelectorAll('details.course-credits')).toHaveLength(1);
+  });
+});
+
 it('uses registered inspection event details outside the picker', async () => {
   const compiled = (await compiledRegistry.load('early-birds'))!;
   registerCompiledCourse(compiled);

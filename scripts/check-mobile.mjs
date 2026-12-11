@@ -1610,6 +1610,19 @@ async function boostSequence(page, scope, press, nap = sleep) {
     `lit ${before.lit} -> ${one.lit}, in hand ${before.hand} -> ${one.hand}`,
   );
   await nap(250);
+  // The press answers the player's own button, but behind a warning or a bigger BIG it waits out
+  // one banner (calloutPolicy.ts): as before the first press, let any other BIG clear first so the
+  // 1 s bound below is about the director, not about which warning the race happened to raise.
+  await page
+    .waitForFunction(
+      (own) =>
+        [...document.querySelectorAll('.popup.big')].every((p) =>
+          new RegExp(own).test(p.textContent.trim()),
+        ),
+      MATCH_POPUP.source,
+      { timeout: 4000 },
+    )
+    .catch(() => undefined);
   await press();
   const dbl = await page
     .locator('.popup', { hasText: DOUBLE_MATCH_POPUP })

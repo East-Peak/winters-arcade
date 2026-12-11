@@ -42,7 +42,11 @@ const SOURCES = [
   },
 ] as const;
 
-export function courseCredits(id: string): HTMLElement {
+/**
+ * `folded` puts the list behind a Course sources summary (a native details control, closed), for
+ * cards with no height to spare; the credits stay in the page and one tap away.
+ */
+export function courseCredits(id: string, folded = false): HTMLElement {
   const folder = sourceFolder(id);
   const hasSheet = Object.hasOwn(sheets, `../../courses-src/${folder}/out/sheet.json`);
   const hasAerial = Object.hasOwn(
@@ -52,7 +56,9 @@ export function courseCredits(id: string): HTMLElement {
   const entries = SOURCES.filter((source) =>
     source.scope === 'aerial' ? hasAerial || hasSheet : hasSheet,
   );
-  const root = el('section', 'course-credits', el('h3', '', 'Course sources'));
+  const root = folded
+    ? el('details', 'course-credits', el('summary', '', 'Course sources'))
+    : el('section', 'course-credits', el('h3', '', 'Course sources'));
   for (const source of entries) {
     const link = el('a', '', source.credit);
     link.href = source.url;

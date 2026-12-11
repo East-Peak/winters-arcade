@@ -86,7 +86,10 @@ function shareUrl(): string {
  * and the arcade-interpretation line. Both follow the course on offer (`paint`): the game's own
  * words and the Winters links, or the event's own page and the club that puts it on.
  */
-function realRaceNodes(handlers: ScreenHandlers): {
+function realRaceNodes(
+  handlers: ScreenHandlers,
+  foldCredits = false,
+): {
   readonly register: HTMLAnchorElement;
   /** The quiet link to the picked race's own page; hidden when it is the Winters Road Race itself. */
   readonly about: HTMLElement;
@@ -127,7 +130,7 @@ function realRaceNodes(handlers: ScreenHandlers): {
     }
     link.href = real.course;
     text.data = real.fine;
-    credits.replaceChildren(courseCredits(id));
+    credits.replaceChildren(courseCredits(id, foldCredits));
   };
   paint(handlers.selected());
   return { register, about, fine, paint };
@@ -392,7 +395,7 @@ export function resultsScreen(
   const replay = button(COPY.replay, () => {
     if (gate.open()) handlers.onReplay();
   });
-  const real = realRaceNodes(handlers);
+  const real = realRaceNodes(handlers, true);
   const screen = el(
     'section',
     'screen',
