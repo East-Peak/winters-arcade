@@ -26,21 +26,21 @@
       "dependsOn": []
     },
     "frontage": {
-      "verified": false,
+      "verified": true,
       "inputs": {
         "@built/early-birds.osm": "ed116c20af8b339d9173d9ddab7926302faf8557f613ebcc42585073be2e3f1b",
-        "@code/src/courseSheet": "5d404881adbbd3f5b0d64f511172bc7f6e63387fe7a6a84419c9dac2b42389dd",
+        "@code/src/courseSheet": "1c76fb31474335ed58531cbf61938d87534c4b3e14a2766ab27c844e186810d6",
         "@map/early-birds.osm": "aa7a8b4025b4d1b8087ec415f96e68336da65ce5fffd22ebbbd3d21962d374bd",
-        "courses-src/early-birds/out/sheet.json": "0e4ee73e77b0301760db7c2bcc0e923898ca9d5d9e679a5ecb48d667dbae0c65",
-        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "courses-src/early-birds/out/sheet.json": "fe8de5d256aaedf77c33bb24e2fd0c7390d4a73a4743429357f8debcde5899f7",
+        "courses-src/early-birds/route.gpx": "6a419fe172ddadb86f2abcb1c366b645d2fdb2bda624c351fd9bdb9cf228d8c2",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-frontage.mjs": "28153689adabd51ef8c4a340c060efa1812c1f5fead514d6761b32acce3e568a",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-frontage.mjs": "6a3d6edcbba8c1082721d1535d28ca5165c639661de5446da4806febf2d5a371",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/render/frontageLook.ts": "299e2b7ff1bfc6b2b728fb3fc45f7cf8991fae762d4e2ff51cbfb31166b1649e"
       },
       "outputs": {
-        "courses-src/early-birds/out/frontage.json": "2ad6235615d72a5bec7ca1d73a486da41868a9df0ef91751e31393ea960abeb6"
+        "courses-src/early-birds/out/frontage.json": "3cf520b3382a1a1392bce2acc772674bc67c9cea0620b0f55dd86f1a73487727"
       },
       "versions": { "compiler": "frontage/1", "kit": "frontage/1" },
       "dependsOn": ["sheet"]
@@ -72,19 +72,19 @@
       "dependsOn": []
     },
     "look": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
-        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
-        "courses-src/early-birds/out/game.json": "2ed0a1cc0bfa7dfe9b2fa6dade67836ec08afe728c79935864789a387d25f0de",
-        "courses-src/early-birds/out/sheet.json": "0e4ee73e77b0301760db7c2bcc0e923898ca9d5d9e679a5ecb48d667dbae0c65",
+        "@code/src/render": "95d537539f9f4f6ece19d616c36629cff90513f9107b6d0a2ca8007b096927aa",
+        "courses-src/early-birds/course.json": "e280b3879ad2dc8cb40976dcea1e00bf3f24a44e8db38b8ebc3d1c393e5433b1",
+        "courses-src/early-birds/out/game.json": "a480425dd8479ff07a3fbdef4ba233c504d0070bb16150b338a3baa4e62614bb",
+        "courses-src/early-birds/out/sheet.json": "fe8de5d256aaedf77c33bb24e2fd0c7390d4a73a4743429357f8debcde5899f7",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-looks.mjs": "9d86b2912fab4281a2d0ce7189b6616bde668b7cb659d4c8a827e9e93f47f090",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
       },
       "outputs": {
-        "courses-src/early-birds/out/look.json": "05cd0d524f358a7a596e0ec303f6c0e9b0af3523bc630ada571bebfb7c89b17c"
+        "courses-src/early-birds/out/look.json": "56514fe16eacbd45fc67afe5dcd59148d41f93bfc0a9c562ecd088161a7bfd25"
       },
       "versions": { "compiler": "look/1", "kit": "scenery/1" },
       "dependsOn": ["sheet"]
