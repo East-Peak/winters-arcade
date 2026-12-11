@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { toGpx } from '../courseRoute/route';
+import type { GameCourseData } from './adapt';
+import type { Draft } from './compile';
+import { runDraft } from './run';
+import type { RoadFile } from './types';
 import { compileShape, draftShape, shapeInput } from '../test/courseShapes';
 import { compileGeometry, sampleGeometry } from './geometry';
 import { buildCompiledTrack } from './build';
@@ -212,4 +217,75 @@ it('does not stretch the mapped streets to conceal the distance lost while round
     geometry.pieces.reduce((sum, p) => sum + p.length, 0),
     8,
   );
+});
+
+describe('a closed loop whose seam lies in the middle of a straight', () => {
+  // A 300 x 200 m rectangle, counter-clockwise, starting 0.8 m off the middle of the bottom edge:
+  // the surveyed seam is never a perfectly straight vertex, so it carries a sliver of turn.
+  const seamLoop = () => {
+    const { source, route } = shapeInput('criterium');
+    const xy = [
+      [150, 0.8],
+      [300, 0],
+      [300, 200],
+      [0, 200],
+      [0, 0],
+    ] as const;
+    const degree = (Math.PI * 6371008.8) / 180;
+    const points = [...xy, xy[0]].map(([x, y]) => ({ lat: y / degree, lon: x / degree, ele: 0 }));
+    const length = 300 + 200 + 300 + 200 + 2 * 0.8;
+    const course = {
+      ...source,
+      route: { ...source.route, lapLength: length },
+      finish: { ...source.finish, at: length },
+      feedZone: { ...source.feedZone, at: length / 4 },
+      sections: [{ ...source.sections[0]!, from: 0, to: length }],
+    };
+    void route;
+    const output = runDraft({
+      courseJson: course,
+      route: { kind: 'gpx', text: toGpx(points) },
+      hashes: { route: 'synthetic', course: 'synthetic' },
+    });
+    return {
+      game: JSON.parse(output['game.json']!) as GameCourseData,
+      draft: JSON.parse(output['draft.json']!) as Draft,
+      road: JSON.parse(output['road.json']!) as RoadFile,
+    };
+  };
+
+  it('starts game meter 0 at the route seam, not at the exit of the previous corner', () => {
+    const { game, road } = seamLoop();
+    const samples = sampleGeometry(
+      game.geometry!,
+      road.points,
+      game.geometry!.length / Math.ceil(game.geometry!.length),
+    );
+    const xs = samples.map((p) => p.x);
+    // The lane offset is symmetric, so the middle of the bottom straight is the middle of the loop.
+    expect(samples[0]!.x).toBeCloseTo((Math.min(...xs) + Math.max(...xs)) / 2, 0);
+    expect(Math.abs(samples[0]!.heading - Math.PI / 2)).toBeLessThan(0.02);
+  });
+
+  it('puts every corner where the sector mapping puts its real meter', () => {
+    const { draft, game } = seamLoop();
+    const scale = draft.lapGameM / draft.lapRealM;
+    expect(draft.corners).toHaveLength(4);
+    for (const corner of game.corners!)
+      expect(Math.abs(corner.gameM - corner.realM * scale)).toBeLessThan(4);
+  });
+
+  it('keeps the loop closed, heading-continuous and the same length', () => {
+    const { game, road } = seamLoop();
+    const length = game.geometry!.length;
+    expect(game.geometry!.pieces.reduce((sum, p) => sum + p.length, 0)).toBeCloseTo(length, 8);
+    const samples = sampleGeometry(game.geometry!, road.points, length / Math.ceil(length));
+    for (let i = 1; i < samples.length; i++) {
+      expect(
+        Math.hypot(samples[i]!.x - samples[i - 1]!.x, samples[i]!.z - samples[i - 1]!.z),
+      ).toBeLessThanOrEqual(1.00001);
+      expect(Math.abs(samples[i]!.heading - samples[i - 1]!.heading)).toBeLessThan(0.1);
+    }
+    expect(samples.at(-1)!.x).toBeCloseTo(samples[0]!.x, 6);
+  });
 });
