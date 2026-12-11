@@ -44,25 +44,25 @@
       "dependsOn": ["sheet"]
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/cal-aggie-criterium/course.json": "7d424376234c29a29369c6f6dcced9cb7d685e0a907c1434d0c6fc6c3bc4d431",
         "courses-src/cal-aggie-criterium/route.gpx": "3bbd6f5f69eef7aebfbbd6797dce02ee495101c608b1e2b02b63712c5202f6ea",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/cal-aggie-criterium/out/draft.json": "f77d3850a7927ae923c9c6413434867f123447cd4c36ab7fdf7ca066b45bef4f",
-        "courses-src/cal-aggie-criterium/out/game.json": "562888301da816bd65d1c0988760e0e323075e41f93bc673440d60ae7302e764",
-        "courses-src/cal-aggie-criterium/out/report.md": "de52a02d89351871d34b1d50e3a9b6354702f88841d726349272811453da20a8",
-        "courses-src/cal-aggie-criterium/out/review.html": "d704b89b1666f14c033c6e01caaf2aef8e3bb6ac9da14b308d35ad1ce71c8586",
+        "courses-src/cal-aggie-criterium/out/draft.json": "cc527db772783d69be124f168a8cdafe1ea6c101d8c4e1d1262a3a44a49e6767",
+        "courses-src/cal-aggie-criterium/out/game.json": "a24d6ad3523d4b6d0f86326c2bf32c88c9457564c2e33d599eb74e6f7fd1733b",
+        "courses-src/cal-aggie-criterium/out/report.md": "e271bc2f96b7682edb6b1e84cf40c77f244477c0d383744daa6a4280de37c400",
+        "courses-src/cal-aggie-criterium/out/review.html": "9ca24bfd2b7c3dfb00d19f96c9831477f0beb969c7b78b038e33c66bb7a8cc8f",
         "courses-src/cal-aggie-criterium/out/ring.json": "1e658005853564f759898ee135768505bb289a1a065a24c1e6c880dd2f27ce56",
         "courses-src/cal-aggie-criterium/out/road.json": "d6ee051a228f2d7af15a1a3ff09972f597cff108733dff0f5e377ee58e589320"
       },

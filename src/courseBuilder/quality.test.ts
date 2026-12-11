@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { smoothElevation, lintGeometry } from './quality';
 const samples = () =>
   Array.from({ length: 9 }, (_, i) => ({ s: i * 25, ele: i === 4 ? 11.3 : 10 }));
@@ -119,4 +119,28 @@ it('derives turn pieces from a polyline for courses without compiled pieces', ()
     }).findings.filter((f) => f.kind === 'opposing-turns'),
   ).toHaveLength(0);
   expect(pieces.reduce((n, p) => n + p.length, 0)).toBeCloseTo(220, 0);
+});
+
+describe('start line offset from route seam', () => {
+  const sectors = [{ realStartM: 0, realEndM: 1000, gameStart: 0, gameEnd: 990 }];
+  const lint = (gameM: number) =>
+    lintGeometry({
+      pieces,
+      closed: true,
+      points: [],
+      seam: { sectors, corners: [{ realM: 400, gameM }] },
+    }).findings.filter((f) => f.kind === 'seam-offset');
+  it('blocks a corner whose game meter is far from the sector mapping of its real meter', () => {
+    const [finding] = lint(396 + 110);
+    expect(finding?.detail).toMatch(/start line offset from route seam/);
+    expect(finding?.detail).toMatch(/110\.0 m/);
+  });
+  it('accepts corners within a few meters of the mapping, and courses with no corner table', () => {
+    expect(lint(396 + 3)).toEqual([]);
+    expect(
+      lintGeometry({ pieces, closed: true, points: [] }).findings.filter(
+        (f) => f.kind === 'seam-offset',
+      ),
+    ).toEqual([]);
+  });
 });

@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
         "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/il-giro-di-san-francisco/out/draft.json": "10c1470a865d0c1fc1efd18a1950e5b75fb8215199195fd3de6c874ffa8913c3",
-        "courses-src/il-giro-di-san-francisco/out/game.json": "518806294cc9697e242e31d096bfd4084d2b0193c743d47df80b296233f7a607",
-        "courses-src/il-giro-di-san-francisco/out/report.md": "b9cb7122f8a57186f3db1667538a7319b8229fe22ce394002788e9540420385a",
-        "courses-src/il-giro-di-san-francisco/out/review.html": "41b6a0ce7941e2bd3290d224dd0f32f18304c8e46825426791e2e3989d0b461e",
+        "courses-src/il-giro-di-san-francisco/out/draft.json": "9a4dd302ff53cd634c6c412ee001a191fa35094014bfa8f61a34d4c144c339e5",
+        "courses-src/il-giro-di-san-francisco/out/game.json": "91f6ee75008ad542cc77b80485aa638813f295244ea49756b45c956ef3ad7942",
+        "courses-src/il-giro-di-san-francisco/out/report.md": "5419bc46be7d15643648d24ca5229c813752646dcb644c1474b1b301cc8688d7",
+        "courses-src/il-giro-di-san-francisco/out/review.html": "81b339dec9f4220241a5e2991c67b362e85b16fc4b83f24647a9b3ea6751143f",
         "courses-src/il-giro-di-san-francisco/out/ring.json": "03662c5a80cc2495ab69e308bf0c063a55e8525a93f4a81b84dd721d584a7f08",
         "courses-src/il-giro-di-san-francisco/out/road.json": "5b3e2bd8675261878ef12c9afa9a47d2ddd9cf64e0634ac7c6f9048d49e266be"
       },

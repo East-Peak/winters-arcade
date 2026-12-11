@@ -44,25 +44,25 @@
       "dependsOn": ["sheet"]
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/berkeley-streets-criterium/course.json": "1612426df4657516eb1a6e24313a78d405c736f8e165e22b98826ff35fb47933",
         "courses-src/berkeley-streets-criterium/route.gpx": "fa592ef6c441b6a28e77944a391a8ef6ac6677126bdf06937b4b5eebe148764b",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/berkeley-streets-criterium/out/draft.json": "14e6424e6f00d4548c6449fd8484e889596315427150593e3d5ed4bdd11e8348",
-        "courses-src/berkeley-streets-criterium/out/game.json": "9dde927475518e7ff9796852bb723a00ec4654016643950caf0eee6220ae876e",
-        "courses-src/berkeley-streets-criterium/out/report.md": "c3585aaf703bb8ca5644a88a4047b602c5517b278ef271ac22c354391f0e4831",
-        "courses-src/berkeley-streets-criterium/out/review.html": "0439eb24e68f4bb65380dcc926da53d97adfb090fb0f34e7df95344606975723",
+        "courses-src/berkeley-streets-criterium/out/draft.json": "55b400253c536c0d1f19a04af3040434bb4356ee3674ea49f5c0330e4742d19d",
+        "courses-src/berkeley-streets-criterium/out/game.json": "ba83c70f9d2941f9d3a21243e39cfd58da388c93b4991b1c66cee6408672e44b",
+        "courses-src/berkeley-streets-criterium/out/report.md": "6c717ebc0be7be082484308269a4a1c13f9591580c69206cf0cee743862d3394",
+        "courses-src/berkeley-streets-criterium/out/review.html": "3504214507c2e15b97a42e3a1fe113a53770d5d96015d0e381494d47afcbedd8",
         "courses-src/berkeley-streets-criterium/out/ring.json": "fca6e95dd78ef33981eea567fe91fb522135c7956bc1dcc598af829707122d37",
         "courses-src/berkeley-streets-criterium/out/road.json": "ab26bae62553e3f14dd25426f11432ca74ffb8b87c47605e9b64ef6355f9c696"
       },

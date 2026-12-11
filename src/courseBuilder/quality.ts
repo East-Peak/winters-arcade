@@ -98,7 +98,19 @@ interface LintInput {
   points: readonly LatLon[];
   landXml?: string;
   alignmentFindings?: readonly Alignment[];
+  /** The corner table and sector map of the compiled course, to check that game meter 0 is the route seam. */
+  seam?: {
+    corners: readonly { realM: number; gameM: number }[];
+    sectors: readonly {
+      realStartM: number;
+      realEndM: number;
+      gameStart: number;
+      gameEnd: number;
+    }[];
+  };
 }
+/** Most a corner's game meter may differ from the sector mapping of its real meter. */
+const SEAM_TOLERANCE_M = 5;
 export function lintGeometry(input: LintInput) {
   const findings: { kind: string; startM: number; endM: number; detail: string }[] = [],
     missing: string[] = [];
@@ -122,6 +134,24 @@ export function lintGeometry(input: LintInput) {
         startM: a.startM,
         endM: b.endM,
         detail: `${a.angle.toFixed(1)} / ${b.angle.toFixed(1)} degrees, ${gap.toFixed(1)} m between turns`,
+      });
+  }
+  for (const corner of input.seam?.corners ?? []) {
+    const sector = input.seam!.sectors.find(
+      (s) => corner.realM >= s.realStartM && corner.realM <= s.realEndM,
+    );
+    if (!sector) continue;
+    const mapped =
+      sector.gameStart +
+      ((corner.realM - sector.realStartM) / (sector.realEndM - sector.realStartM)) *
+        (sector.gameEnd - sector.gameStart);
+    const offset = corner.gameM - mapped;
+    if (Math.abs(offset) > SEAM_TOLERANCE_M)
+      findings.push({
+        kind: 'seam-offset',
+        startM: corner.gameM,
+        endM: corner.gameM,
+        detail: `start line offset from route seam: the corner at real ${corner.realM.toFixed(1)} m sits at game ${corner.gameM.toFixed(1)} m, ${Math.abs(offset).toFixed(1)} m ${offset > 0 ? 'after' : 'before'} its sector mapping (${mapped.toFixed(1)} m)`,
       });
   }
   if (input.alignmentFindings === undefined) missing.push('alignment review');

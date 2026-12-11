@@ -3,16 +3,16 @@
   "kind": "criterium",
   "shape": "loop",
   "geometry": {
-    "length": 1292.075016328544,
+    "length": 1292.0750163285443,
     "closed": true,
     "pieces": [
       {
         "realM": 0,
-        "x": 39.133930131911384,
-        "z": -14.172637147820593,
-        "heading": -2.0243254639039248,
+        "x": 2.070927974915672,
+        "z": 4.1366550154031465,
+        "heading": -2.034946721403386,
         "curvature": -0.00025693072401935797,
-        "length": 82.67798676082727
+        "length": 41.33899338041363
       },
       {
         "x": -34.79551959214298,
@@ -315,6 +315,13 @@
         "heading": -1.9800573039994611,
         "curvature": -0.0004762294411898478,
         "length": 92.95552957385598
+      },
+      {
+        "x": 39.133930131911384,
+        "z": -14.172637147820593,
+        "heading": -2.0243254639039248,
+        "curvature": -0.00025693072401935797,
+        "length": 41.33899338041363
       }
     ]
   },
@@ -333,12 +340,12 @@
   },
   "direction": "Derived from one-way tags (not stated by the organizer)",
   "lapRealM": 1305,
-  "lapGameM": 1292.075016328544,
+  "lapGameM": 1292.0750163285443,
   "sectors": [
     {
       "name": "third-street-down",
       "gameStart": 0,
-      "gameEnd": 232.60536668799926,
+      "gameEnd": 232.6053666879993,
       "realStartM": 0,
       "realEndM": 234.93218249075213,
       "turnScale": 1,
@@ -349,7 +356,7 @@
     },
     {
       "name": "front-street",
-      "gameStart": 232.60536668799926,
+      "gameStart": 232.6053666879993,
       "gameEnd": 669.1387260887651,
       "realStartM": 234.93218249075213,
       "realEndM": 675.8323057953144,
@@ -362,7 +369,7 @@
     {
       "name": "spruce-laurel",
       "gameStart": 669.1387260887651,
-      "gameEnd": 981.4034649301888,
+      "gameEnd": 981.4034649301889,
       "realStartM": 675.8323057953144,
       "realEndM": 991.2207151664611,
       "turnScale": 1,
@@ -373,8 +380,8 @@
     },
     {
       "name": "back-up-beach-hill",
-      "gameStart": 981.4034649301888,
-      "gameEnd": 1292.075016328544,
+      "gameStart": 981.4034649301889,
+      "gameEnd": 1292.0750163285443,
       "realStartM": 991.2207151664611,
       "realEndM": 1305,
       "turnScale": 1,
@@ -389,7 +396,7 @@
     {
       "kind": "finish",
       "id": "finish",
-      "at": 1292.075016328544
+      "at": 1292.0750163285443
     }
   ],
   "water": [],
@@ -429,31 +436,31 @@
   "notes": [],
   "finish": {
     "realM": 1305,
-    "gameM": 1292.075016328544,
-    "lapLineGameM": 1292.075016328544
+    "gameM": 1292.0750163285443,
+    "lapLineGameM": 1292.0750163285443
   },
   "corners": [
     {
       "realM": 209.3874159761022,
-      "gameM": 250.74402832130608,
+      "gameM": 209.40503494089245,
       "turnDeg": 175,
       "targetSpeed": 3.5
     },
     {
       "realM": 453.5783301714917,
-      "gameM": 494.2222968706145,
+      "gameM": 452.8833034902009,
       "turnDeg": -60,
       "targetSpeed": 7
     },
     {
       "realM": 653.222295716331,
-      "gameM": 687.0623476946796,
+      "gameM": 645.723354314266,
       "turnDeg": 141,
       "targetSpeed": 6.355194500132816
     },
     {
       "realM": 991.8976466595724,
-      "gameM": 1023.6147795367538,
+      "gameM": 982.2757861563401,
       "turnDeg": 133,
       "targetSpeed": 4.034190367787318
     }
@@ -465,7 +472,7 @@
     },
     "finish": {
       "realM": 1305,
-      "gameM": 1292.075016328544
+      "gameM": 1292.0750163285443
     },
     "feed": {
       "realM": 0,
@@ -477,11 +484,11 @@
     },
     "section:third-street-down:end": {
       "realM": 234.93218249075213,
-      "gameM": 232.60536668799926
+      "gameM": 232.6053666879993
     },
     "section:front-street:start": {
       "realM": 234.93218249075213,
-      "gameM": 232.60536668799926
+      "gameM": 232.6053666879993
     },
     "section:front-street:end": {
       "realM": 675.8323057953144,
@@ -493,23 +500,23 @@
     },
     "section:spruce-laurel:end": {
       "realM": 991.2207151664611,
-      "gameM": 981.4034649301888
+      "gameM": 981.4034649301889
     },
     "section:back-up-beach-hill:start": {
       "realM": 991.2207151664611,
-      "gameM": 981.4034649301888
+      "gameM": 981.4034649301889
     },
     "section:back-up-beach-hill:end": {
       "realM": 1305,
-      "gameM": 1292.075016328544
+      "gameM": 1292.0750163285443
     },
     "climb:beach-hill:foot": {
       "realM": 991.2207151664611,
-      "gameM": 981.4034649301888
+      "gameM": 981.4034649301889
     },
     "climb:beach-hill:summit": {
       "realM": 1305,
-      "gameM": 1292.075016328544
+      "gameM": 1292.0750163285443
     }
   }
 }

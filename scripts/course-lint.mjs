@@ -33,6 +33,8 @@ for (const id of ids) {
     closed: game.geometry?.closed ?? game.shape === 'loop',
     points: track?.points ?? [],
     landXml: existsSync(mapPath) ? readFileSync(mapPath, 'utf8') : undefined,
+    seam:
+      game.corners && game.sectors ? { corners: game.corners, sectors: game.sectors } : undefined,
     alignmentFindings: existsSync(readPath) ? (json(readPath).alignmentFindings ?? []) : undefined,
   });
   const count = (kind) => result.findings.filter((f) => f.kind === kind).length;
@@ -41,6 +43,7 @@ for (const id of ids) {
     opposing: count('opposing-turns'),
     corridor: count('non-road-corridor'),
     holds: count('alignment-hold'),
+    seam: count('seam-offset'),
     missing: result.missing,
     promotable: result.promotable,
     findings: result.findings,
@@ -48,10 +51,10 @@ for (const id of ids) {
 }
 if (asJson) console.log(JSON.stringify(rows, null, 2));
 else {
-  console.log('Course'.padEnd(38) + 'Opposing  Corridor  Holds  Missing evidence');
+  console.log('Course'.padEnd(38) + 'Opposing  Corridor  Holds  Seam  Missing evidence');
   for (const r of rows)
     console.log(
-      `${r.id.padEnd(38)}${String(r.opposing).padEnd(10)}${String(r.corridor).padEnd(10)}${String(r.holds).padEnd(7)}${r.missing.join('; ') || '-'}`,
+      `${r.id.padEnd(38)}${String(r.opposing).padEnd(10)}${String(r.corridor).padEnd(10)}${String(r.holds).padEnd(7)}${String(r.seam).padEnd(6)}${r.missing.join('; ') || '-'}`,
     );
   console.log(`\nPromotable: ${rows.filter((r) => r.promotable).length} of ${rows.length}`);
 }

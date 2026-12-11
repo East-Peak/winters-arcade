@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/cherry-pie/course.json": "2f7a5eb3bca345d5cf015a85fabefa63adbe8ccb2ba9bc6d1fbf40964bb92151",
         "courses-src/cherry-pie/route.gpx": "e0fdb7e3a540a78c1771e76da8e9d5e7eed8f12e6ef08d9a8e8a624989713423",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/cherry-pie/out/draft.json": "f4f93ea346a507de3ebf7914d771e8d1175bf9ef7ed8aafa148864961554ea21",
-        "courses-src/cherry-pie/out/game.json": "fd8fdb8bb4dcceb81875a2fdf161a7278787ef775846039f07a791bdeac0ef06",
-        "courses-src/cherry-pie/out/report.md": "e5c99007c36ca5984c591f8eee7a8900c650f7830cd91ed483d28f130ba112c4",
-        "courses-src/cherry-pie/out/review.html": "09278d6090053db36e10deb92c576fa4217e2fa215b1cc78a3b1f457526f7a99",
+        "courses-src/cherry-pie/out/draft.json": "20e4a29b9bdc27bd18b9b7067f75b7dc13892e0fe925a293dc795473b11f49f4",
+        "courses-src/cherry-pie/out/game.json": "5f58f8911fa1ca618f69bbc3d23bc5c0988f118ea5ac59810df4b192a47173bc",
+        "courses-src/cherry-pie/out/report.md": "65d2a205a4328888c113438453fd7c9eb9d3fd47697a822ca824aa875a1db277",
+        "courses-src/cherry-pie/out/review.html": "3554388dd7ec184c69fed498395a70565e06eb213655e7213d3f5a37b19fc0fd",
         "courses-src/cherry-pie/out/ring.json": "feb775a67e924b4906fad440d1eca3e4a727c84eb83d2d57af853e3af27853d0",
         "courses-src/cherry-pie/out/road.json": "020c00f44841e9c5b12a563e566ac0379cbb3bb2349d5d9281a96b5472b50bd0"
       },

@@ -44,25 +44,25 @@
       "dependsOn": ["sheet"]
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/sand-city-criterium/course.json": "752702339f5e6ed2e49741b730c1503c636203cdc929d5915faca40f4382cf07",
         "courses-src/sand-city-criterium/route.gpx": "0dbb5223ba66bd74dc6b3fd9d662b037fb5aa348da0fb0f96151962b0a57a2a1",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/sand-city-criterium/out/draft.json": "4921e9ab4c0dbe9fb2d4deafde5162efd7c5c7da91a8443c543b5dc24b810db4",
-        "courses-src/sand-city-criterium/out/game.json": "f31092963d7cbc8c2a921dfad64122dee0244f691d71d9e2b4b8429531a2cb22",
-        "courses-src/sand-city-criterium/out/report.md": "dc4dfac38d2e42c9f7d13e15f04ee43e4086c1bbd1a8781e2f0ba91b988bd4e3",
-        "courses-src/sand-city-criterium/out/review.html": "abcc4248f4bbe92c8ba32c5004fa40465d2d8045c005510b4c0ac12a5c6adbdd",
+        "courses-src/sand-city-criterium/out/draft.json": "c46235621bb4489d66d3a89bfe73f69dae27354e63ba392e622fe15521e71644",
+        "courses-src/sand-city-criterium/out/game.json": "dbb56af28acb1f80bfa6da20172ad8b4b3ff20ecca4ffe473ddc50225f19af53",
+        "courses-src/sand-city-criterium/out/report.md": "88a8141e2b6989e57546796ace44d67e2637dfef0149bd213a3e30b6214962ec",
+        "courses-src/sand-city-criterium/out/review.html": "e2edec24c51ef0cda34512e04f7aaf65b6eae2edbe8f1c467ea27e4bb7f9e4ee",
         "courses-src/sand-city-criterium/out/ring.json": "8ec5c46cb6998427e4df2952978f72c83b9d24f73ef73c5c9e2dc39576e75fb4",
         "courses-src/sand-city-criterium/out/road.json": "a01f7cbd0c1e045d8692d75729f928d18a3e7ff7caaa861510cac85bbb0f4e31"
       },

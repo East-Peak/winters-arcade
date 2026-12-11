@@ -363,6 +363,25 @@ function compileGeometryInternal(
       });
   }
   if (closed) line(joints.at(-1)!.end, joints[0]!.start);
+  // The route seam is a surveyed vertex, rarely perfectly straight. Its sliver of turn becomes an
+  // arc that begins before the seam, which would make game meter 0 the arc's start while the
+  // sectors count from the seam. Split that arc at the seam so meter 0 is the seam itself.
+  const seam = pieces[0];
+  if (closed && seam?.realM === p[0]!.m && Math.abs(joints[0]!.turn) < Math.PI / 3) {
+    const before = seam.length / 2;
+    const k = seam.curvature;
+    const heading = seam.heading + k * before;
+    const { realM, ...head } = seam;
+    pieces[0] = {
+      realM,
+      x: seam.x + (Math.cos(seam.heading) - Math.cos(heading)) / k,
+      z: seam.z - (Math.sin(heading) - Math.sin(seam.heading)) / k,
+      heading,
+      curvature: k,
+      length: seam.length - before,
+    };
+    pieces.push({ ...head, length: before });
+  }
   const total = pieces.reduce((sum, piece) => sum + piece.length, 0);
   if (!(total > 0)) throw new RangeError('course geometry needs a positive length');
   const scale = conditioned ? 1 : length / total;

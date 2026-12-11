@@ -4,18 +4,18 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 | Figure | Winters Criterium (draft) | Winters (as shipped) |
 |---|---|---|
-| Lap length, game metres | 936.8019718888385 | 6000 |
+| Lap length, game metres | 936.8019718888386 | 6000 |
 | Lap length, real metres | 915 | 40100 |
 | Estimated lap time (distance over a fixed 25 m/s) | 0:37 | 4:00 |
 | Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
 | Climbing, real metres | 2 | 427.2 |
-| Longest stretch with no decision, game metres | 936.8019718888385 | 1300 |
+| Longest stretch with no decision, game metres | 936.8019718888386 | 1300 |
 | Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
 
-- The lap length is 0.16 times the baseline's (936.8019718888385 against 6000 game metres).
+- The lap length is 0.16 times the baseline's (936.8019718888386 against 6000 game metres).
 
 ## Race lengths
 
@@ -23,9 +23,9 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 lap | 936.8019718888385 | 0:37 |
-| 2 laps | 1873.603943777677 | 1:15 |
-| 3 laps | 2810.4059156665153 | 1:52 |
+| 1 lap | 936.8019718888386 | 0:37 |
+| 2 laps | 1873.6039437776772 | 1:15 |
+| 3 laps | 2810.4059156665157 | 1:52 |
 
 ## How sector lengths are set
 
@@ -38,4 +38,4 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 | Start straight | 109.34973637961338 | 111.95524444365735 | 0.5 % | 0.0 % | 0.0 % |
 | Downtown streets, first part | 366.6432337434095 | 375.3793490169687 | -0.2 % | 0.0 % | 0.0 % |
 | Downtown streets, second part | 358.6028119507909 | 367.1473457490527 | 0.0 % | 0.0 % | 0.0 % |
-| Finish straight | 80.40421792618622 | 82.32003267915968 | 0.1 % | 0.0 % | 0.0 % |
+| Finish straight | 80.40421792618622 | 82.3200326791598 | 0.1 % | 0.0 % | 0.0 % |
