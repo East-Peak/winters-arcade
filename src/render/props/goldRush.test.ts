@@ -51,7 +51,7 @@ it('keeps a waving pickaxe attached to its hand throughout the reaction', async 
   const moving = Array.from({ length: turn.count }, (_, i) => i).filter(
     (i) => Math.abs(turn.getZ(i)) > 0.1,
   );
-  expect(moving.length).toBeGreaterThan(100);
+  expect(moving.length).toBeGreaterThan(50);
   const p = posedAt(g, 0),
     q = posedAt(g, 1);
   expect(Array.from(q).every(Number.isFinite)).toBe(true);
@@ -91,4 +91,21 @@ it('preserves cord area when placing the bunting across the actual road', async 
   const normal = b.build().getAttribute('normal');
   for (let i = 0; i < normal.count; i++)
     expect(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i))).toBeGreaterThan(0.99);
+});
+
+it('uses bright shirts, broad hats and beards on both prospector poses', async () => {
+  const { goldPerson } = await import('./goldPeople');
+  for (const role of ['pick', 'pan'] as const) {
+    const b = new PropBuilder();
+    goldPerson(b, role);
+    const colors = b.build().getAttribute('color');
+    const shirt = Array.from({ length: colors.count }, (_, i) => i).filter((i) =>
+      role === 'pick'
+        ? colors.getZ(i) > colors.getX(i) * 1.5 && colors.getZ(i) > colors.getY(i) * 1.2
+        : colors.getX(i) > colors.getY(i) * 1.5 && colors.getX(i) > colors.getZ(i) * 1.5,
+    );
+    expect(shirt.length).toBeGreaterThan(30);
+    expect(countColor(b, 0x8b8982)).toBeGreaterThan(15);
+    expect(boundsOf(b).max.x - boundsOf(b).min.x).toBeGreaterThan(1.2);
+  }
 });

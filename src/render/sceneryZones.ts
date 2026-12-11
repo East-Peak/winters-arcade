@@ -8,6 +8,7 @@ export const TREE_KINDS = [
   'valleyOak',
   'foothillOak',
   'grayPine',
+  'sierraConifer',
   'redwood',
   'riparian',
   'windbreak',

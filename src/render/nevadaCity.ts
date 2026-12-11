@@ -34,7 +34,7 @@ export function planNevadaCity(
       ? {
           ...p,
           hx: size[0] / 2 + 0.02,
-          hz: prop === 'hillTownBarrier' ? 1.25 : size[2] / 2 + 0.02,
+          hz: prop === 'hillTownBarrier' ? 1.45 : size[2] / 2 + 0.02,
         }
       : p;
   };
@@ -147,18 +147,35 @@ export function planNevadaCity(
   const placeOne = (prop: string, stations: readonly number[], lateral: number) => {
     for (const s of stations)
       for (const side of [-1, 1]) {
-        const p = box(prop, s, side, lateral);
+        const p = {
+          ...box(prop, s, side, lateral),
+          ...(prop === 'goldPanning' ? { variant: side > 0 ? 1 : 0 } : {}),
+        };
         if (add(p, true)) return p;
       }
     return undefined;
   };
-  const fire = placeOne('hillTownFirehouse', townLots, 13);
+  let fire: StreetBox | undefined;
+  for (const s of townLots.filter((s) => downtown(s - 24) && downtown(s + 24))) {
+    for (const side of [-1, 1]) {
+      const row = [
+        box('hillTownFirehouse', s, side, 13),
+        ...[-11.5, 11.5].map((d) => box('hillTownStore', s + d, side, 13)),
+      ];
+      const trial = new PlacementLedger(track, [...occupied]);
+      if (!row.every((p) => trial.reserve(p, 'downtown', 0.15))) continue;
+      row.forEach((p) => add(p, true));
+      fire = row[0];
+      break;
+    }
+    if (fire) break;
+  }
   placeOne(
     'goldPanning',
     [...homeLots].sort(
       (a, b) => Math.abs(sampleAt(track, a).grade) - Math.abs(sampleAt(track, b).grade),
     ),
-    13,
+    9.5,
   );
   placeOne(
     'goldMine',
@@ -171,8 +188,27 @@ export function planNevadaCity(
     const offset = Math.floor((homeLots.length * (i + 1)) / 4);
     placeOne(prop, [...homeLots.slice(offset), ...homeLots.slice(0, offset)], 12);
   }
-  // One extra costumed watcher on the residential road; town costumes replace barrier spectators.
-  for (const s of homeLots) if (add(box('goldProspector', s, 1, 8))) break;
+  // Two compact groups: first corner and highest point of the climbing road.
+  const summit = homeLots.reduce(
+    (best, s) => (sampleAt(track, s).y > sampleAt(track, best).y ? s : best),
+    homeLots[0]!,
+  );
+  for (const anchor of [corners[0]!.gameM, summit]) {
+    let count = 0;
+    for (const offset of [8, 11, 14, 17, 20, -8, -11, -14, -17, -20]) {
+      if (count === 5) break;
+      for (const side of [-1, 1]) {
+        if (
+          [6.5, 8.5, 10.5].some((lateral) =>
+            add({ ...box('goldProspector', anchor + offset, side, lateral), variant: count % 2 }),
+          )
+        ) {
+          count++;
+          break;
+        }
+      }
+    }
+  }
   for (const s of lots.filter(downtown))
     for (const side of [-1, 1]) add(box('hillTownLamp', s + 7, side, 7.4));
   // A tiered conifer belt above the upper end of the street, rooted later on drawn terrain.
@@ -180,23 +216,26 @@ export function planNevadaCity(
     for (const distance of [28, 37, 46])
       for (let d = -32; d <= 32; d += 8)
         for (const side of [-1, 1]) add(box('hillTownPine', fire.s + d, side, distance));
-  for (let s = 20; s < track.length; s += 64)
-    if (!downtown(s)) for (const side of [-1, 1]) add(box('dressingUtility', s, side, 10));
-  // Canopies fill the gaps between houses; full envelopes stay clear of returning legs.
-  for (let s = 0; s < track.length; s += 32)
-    for (const side of [-1, 1]) {
-      if (downtown(s)) continue;
-      const pine = Math.floor(s / 32) % 2 === 0;
-      add(box(pine ? 'hillTownPine' : 'dressingTree', s, side, 11));
-    }
+  // Reserve cottage yards before trees; the previous tree-first pass displaced many homes.
   for (let s = 8; s < track.length; s += 16)
     for (const side of [-1, 1]) {
       const town = downtown(s);
-      const p = box(town ? 'hillTownStore' : 'hillTownCottage', s, side, town ? 13 : 17);
-      if (add(p, true) && !town) {
-        add(box('dressingPicket', s, side, 7.8));
-      }
+      (town ? [13] : [11, 13, 15]).some((lateral) =>
+        add(box(town ? 'hillTownStore' : 'hillTownCottage', s, side, lateral), true),
+      );
     }
+  // Repeated white fence panels follow the road, independent of sparse cottage centers.
+  for (let s = 4; s < track.length; s += 12.4)
+    if (!downtown(s)) for (const side of [-1, 1]) add(box('hillTownPicket', s, side, 5.2));
+  // Leafy shade remains in town; conifers fill close gaps behind the buildings.
+  for (let s = 0; s < track.length; s += 24)
+    for (const side of [-1, 1]) {
+      add(box(downtown(s) ? 'dressingTree' : 'hillTownPine', s, side, downtown(s) ? 21 : 20));
+    }
+  for (let s = 20; s < track.length; s += 64)
+    if (!downtown(s))
+      for (const side of [-1, 1])
+        [6.5, 17, 24].some((lateral) => add(box('dressingUtility', s, side, lateral)));
   // Touching barrier panels need the road tangent, already supplied by dressingBox (+x along facade).
   return { placements, buildings, occupied, ledger };
 }

@@ -27,6 +27,7 @@ function build(
 describe('the tree shapes', () => {
   /** Triangle budget by kind: round crowns have three rings now, the oaks pay with up to 80. */
   const BUDGET: Record<TreeKind, [number, number]> = {
+    sierraConifer: [40, 80],
     orchard: [30, 60],
     almond: [30, 60],
     valleyOak: [30, 80],

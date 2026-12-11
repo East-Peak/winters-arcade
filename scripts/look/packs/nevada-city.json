@@ -32,7 +32,7 @@
     },
     {
       "name": "firehouse",
-      "query": "course=nevada-city&atLap=0.134809&pos=7&t=0&cam=street-right&hud=0&freeze=1",
+      "query": "course=nevada-city&atLap=0.106917&pos=7&t=0&cam=street-left&hud=0&freeze=1",
       "viewport": "desktop"
     },
     {
@@ -48,6 +48,16 @@
     {
       "name": "mine-portal",
       "query": "course=nevada-city&atLap=0.46021&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "panning-approach",
+      "query": "course=nevada-city&atLap=0.213&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "summit-prospectors",
+      "query": "course=nevada-city&atLap=0.797&pos=7&t=0&cam=chase&hud=0&freeze=1",
       "viewport": "desktop"
     }
   ]

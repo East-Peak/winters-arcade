@@ -1136,7 +1136,8 @@ export function planRoadside(
         town.buildings.includes(p as (typeof town.buildings)[number]) ||
         (p.prop === 'yardTree' && Math.abs(p.lateral) > 8) ||
         p.prop === 'officeParking' ||
-        (track.course.id === 'nevada-city' && ['hillTownPine', 'popupTent:2'].includes(p.prop)) ||
+        (track.course.id === 'nevada-city' &&
+          ['hillTownPine', 'hillTownPicket', 'popupTent:2'].includes(p.prop)) ||
         p.prop === 'residentialYard' ||
         p.prop === 'parkLawn' ||
         (p.prop.startsWith('dressing') &&

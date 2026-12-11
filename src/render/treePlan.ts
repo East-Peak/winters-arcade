@@ -86,16 +86,17 @@ export function planScatter(
 ): PlannedTree[] {
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const out: PlannedTree[] = [];
-  for (let gz = minZ; gz < maxZ; gz += SCATTER_SPACING) {
-    for (let gx = minX; gx < maxX; gx += SCATTER_SPACING) {
-      const i = Math.round(gx / SCATTER_SPACING);
-      const j = Math.round(gz / SCATTER_SPACING);
+  const spacing = track.course.id === 'nevada-city' ? 10 : SCATTER_SPACING;
+  for (let gz = minZ; gz < maxZ; gz += spacing) {
+    for (let gx = minX; gx < maxX; gx += spacing) {
+      const i = Math.round(gx / spacing);
+      const j = Math.round(gz / spacing);
       const patch = valueNoise(gx / 210, gz / 210, 9);
       if (patch < 0.42 - 0.3) continue;
       // Density 1 skips 40 percent of the places, as the oaks always did; none skips all.
       const skip = hash2(i, j, 3);
-      const x = gx + (hash2(i, j, 1) - 0.5) * SCATTER_SPACING;
-      const z = gz + (hash2(i, j, 2) - 0.5) * SCATTER_SPACING;
+      const x = gx + (hash2(i, j, 1) - 0.5) * spacing;
+      const z = gz + (hash2(i, j, 2) - 0.5) * spacing;
       const probe = field.probe(x, z);
       if (probe.distance < SCATTER_KEEP_OUT || probe.distance > 300) continue;
       const density = blendedDensity(table, probe.s);

@@ -18,6 +18,7 @@ export interface TreeShape {
 }
 
 export const TREE_SHAPES: Readonly<Record<TreeKind, TreeShape>> = {
+  sierraConifer: { scale: [0.85, 1.25], height: [17, 25], crown: 4.4 },
   orchard: { scale: [0.95, 1.1], height: [5.0, 5.85], crown: 3.4 },
   almond: { scale: [0.95, 1.1], height: [4.55, 5.3], crown: 2.2 },
   valleyOak: { scale: [0.97, 1.45], height: [10.3, 15.4], crown: 7.5 },
@@ -49,6 +50,13 @@ export interface Look {
 const SAME: Tint = { top: 0, under: 0 };
 
 export const LOOKS: Readonly<Record<TreeKind, Look>> = {
+  sierraConifer: {
+    trunk: 0x594c39,
+    tints: [
+      { top: 0x315b42, under: 0x182f26 },
+      { top: 0x3c654d, under: 0x203c2b },
+    ],
+  },
   // Walnut: a wide round crown, lit green over a shaded olive lower third, on a short pale trunk.
   orchard: {
     trunk: 0x9a8b74,
@@ -204,6 +212,14 @@ interface Plan {
 }
 
 const PLANS: Readonly<Record<TreeKind, Plan>> = {
+  sierraConifer: {
+    trunk: [0.35, 14, 6],
+    lumps: [
+      lump([0, 10, 0], 4.1, 6, 7, [[-0.5, 1]], 0.12),
+      lump([0, 14, 0], 3.2, 5, 7, [[-0.5, 1]], 0.12),
+      lump([0, 17, 0], 2, 3, 7, [[-0.5, 1]], 0.12),
+    ],
+  },
   redwood: { trunk: [0.85, 24, 6], lumps: [lump([0, 22, 0], 4, 10, 7, SPINDLE, 0.1)] },
   // A walnut: round, wide and a little flattened, on a short stout trunk.
   orchard: { trunk: [0.35, 2.4, 4], lumps: [lump([0, 3.4, 0], 3, 1.9, 7, ROUND3, 0.12)] },

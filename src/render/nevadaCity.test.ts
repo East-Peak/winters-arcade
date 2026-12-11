@@ -22,13 +22,13 @@ const of = (prop: string) => plan.placements.filter((p) => p.prop === prop);
 it('pins the render-only Nevada City summary without rewriting compiler output', () => {
   const look = registeredLook('nevada-city')!;
   expect({ season: look.season, crowd: look.crowd, sky: look.sky.sun }).toEqual({
-    season: 'gold',
+    season: 'green',
     crowd: { beforeM: 60, afterM: 40 },
     sky: 1,
   });
   const recipe = sceneryFor(track.course).zones[0]!.recipe;
-  expect(recipe.ground).toBe('dryGold');
-  expect(recipe.trees.mix).toEqual({ grayPine: 3, valleyOak: 2 });
+  expect(recipe.ground).toBe('redwoodFloor');
+  expect(recipe.trees.mix).toEqual({ sierraConifer: 1 });
   expect(
     [...new Set(plan.placements.map((p) => p.prop))]
       .filter((p) => p.startsWith('hillTown') || p.startsWith('gold'))
@@ -45,6 +45,7 @@ it('pins the render-only Nevada City summary without rewriting compiler output',
     'hillTownFirehouse',
     'hillTownLamp',
     'hillTownMesh',
+    'hillTownPicket',
     'hillTownPine',
     'hillTownStore',
   ]);
@@ -54,7 +55,7 @@ it('gives downtown balcony shops and the hill blocks pale porch cottages', () =>
   expect(of('hillTownCottage').length).toBeGreaterThan(12);
   for (const p of [...of('hillTownStore'), ...of('hillTownCottage')])
     expect(p.lotPad).toBeDefined();
-  expect(of('dressingPicket').length).toBeGreaterThan(12);
+  expect(of('hillTownPicket').length).toBeGreaterThan(12);
   expect(of('dressingUtility').length).toBeGreaterThan(6);
   expect(of('hillTownPine').length).toBeGreaterThan(6);
   expect(of('dressingTree').length).toBeGreaterThan(6);
@@ -163,7 +164,7 @@ it('mixes period spectators at one in six downtown with fewer on the hill', () =
   expect(costumed.length / barriers.length).toBeLessThanOrEqual(0.2);
   expect(costumed.filter((p) => p.variant === 2)).toHaveLength(2);
   expect(costumed.filter((p) => p.variant === 3)).toHaveLength(2);
-  expect(of('goldProspector')).toHaveLength(1);
+  expect(of('goldProspector').length).toBeGreaterThanOrEqual(8);
 });
 it('chooses flatter residential panning and a climbing mine from the current road', async () => {
   const { sampleAt } = await import('../track/query');
@@ -200,4 +201,64 @@ it('sets the mine threshold into the bank without a raised building pedestal', a
     mine.z + Math.cos(mine.yaw) * 0.55,
   );
   expect(mine.y).toBeCloseTo(y - 0.03, 6);
+});
+
+it('keeps residential curbs thin and cottages fenced close to both road edges', async () => {
+  const { sidewalkOuter } = await import('./urbanPlan');
+  const { edgeAt } = await import('./widthPlacement');
+  for (const fraction of [0.28, 0.55])
+    for (const side of [-1, 1]) {
+      const s = track.length * fraction;
+      expect(sidewalkOuter(track, s, side) - edgeAt(track, s, side)).toBeLessThanOrEqual(0.75);
+    }
+  for (const side of [-1, 1]) {
+    expect(
+      of('hillTownPicket').filter((p) => Math.sign(p.lateral) === side).length,
+    ).toBeGreaterThan(45);
+    expect(
+      of('hillTownCottage').filter((p) => Math.sign(p.lateral) === side).length,
+    ).toBeGreaterThan(18);
+  }
+});
+it('embeds the firehouse between close downtown neighbors', () => {
+  const fire = of('hillTownFirehouse')[0]!;
+  for (const direction of [-1, 1])
+    expect(
+      of('hillTownStore').some(
+        (p) =>
+          Math.sign(p.lateral) === Math.sign(fire.lateral) &&
+          (p.s - fire.s) * direction > 0 &&
+          (p.s - fire.s) * direction < 16,
+      ),
+    ).toBe(true);
+});
+it('plants dense conifer forest through the existing instanced tree planner', async () => {
+  const { planScatter } = await import('./treePlan');
+  const trees = planScatter(field, sceneryFor(track.course), track);
+  expect(trees.length).toBeGreaterThan(2500);
+  expect(new Set(trees.map((t) => t.kind))).toEqual(new Set(['sierraConifer']));
+});
+
+it('faces the enlarged panning lettering toward the actual incoming road tangent', async () => {
+  const { PropBuilder } = await import('./props/propKit');
+  const { PROP_LIBRARY } = await import('./props/index');
+  const { toWorld } = await import('../track/query');
+  const p = of('goldPanning')[0]!;
+  const b = new PropBuilder();
+  b.at([0, 0, 0], p.yaw, () => PROP_LIBRARY.find((v) => v.id === p.prop)!.build(b, p.variant));
+  const g = b.buildBase(),
+    positions = g.getAttribute('position'),
+    normals = g.getAttribute('normal');
+  const before = toWorld(track, p.s - 1, 0),
+    after = toWorld(track, p.s + 1, 0);
+  const dx = before.x - after.x,
+    dz = before.z - after.z,
+    length = Math.hypot(dx, dz);
+  // Text sits above the board baseline; its face points at riders still approaching the scene.
+  const faces = Array.from({ length: positions.count }, (_, i) => i).filter(
+    (i) => positions.getY(i) > 2.8 && positions.getY(i) < 3.4 && Math.abs(normals.getY(i)) < 0.01,
+  );
+  expect(faces.length).toBeGreaterThan(100);
+  const toward = faces.filter((i) => (normals.getX(i) * dx + normals.getZ(i) * dz) / length > 0.9);
+  expect(toward.length / faces.length).toBeGreaterThan(0.9);
 });

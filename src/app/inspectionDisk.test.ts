@@ -27,7 +27,7 @@ for (const mode of ['ride', 'fly']) {
       ...generated,
       ...(id === 'nevada-city'
         ? {
-            season: 'gold',
+            season: 'green',
             crowd: { beforeM: 60, afterM: 40 },
             sky: { ...generated.sky, haze: 0.05, sun: 1 },
           }

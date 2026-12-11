@@ -45,7 +45,7 @@ export function registerCourseLook(
       id === 'nevada-city'
         ? {
             ...look,
-            season: 'gold',
+            season: 'green',
             crowd: { beforeM: 60, afterM: 40 },
             sky: { ...look.sky, haze: 0.05, sun: 1 },
           }
@@ -72,12 +72,14 @@ function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {
   if (look.id === 'nevada-city')
     return {
       id: 'nevada-city-hill-town',
-      ground: 'dryGold',
-      trees: { density: 0.65, mix: { grayPine: 3, valleyOak: 2 } },
+      ground: 'redwoodFloor',
+      trees: { density: 1.6, mix: { sierraConifer: 1 } },
+      shoulder: { color: 0x56624a, out: 4.25 },
+      scrub: 0.5,
       rows: {},
       roadside: [],
       backdrop: 'hills',
-      relief: { mult: 0.3, reach: 100 },
+      relief: { mult: 1.4, reach: 85 },
     };
   const b =
     look.id === 'uc-davis-flatlands-circuit'

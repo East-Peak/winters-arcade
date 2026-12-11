@@ -17,16 +17,19 @@ export function storeGoods(b: PropBuilder) {
   slab(b, [-0.4, 0.9, -0.3], [0.4, 1.6, 0.4], 0xb68a57, true);
   for (const x of [-0.32, 0.32]) slab(b, [x - 0.04, 0.9, 0.41], [x + 0.04, 1.6, 0.45], dark, true);
 }
-function panning(b: PropBuilder) {
+function panning(b: PropBuilder, variant = 0) {
   slab(b, [-2.3, 0, -0.6], [2.3, 0.62, 0.6], wood, true);
   slab(b, [-2.15, 0.63, -0.45], [2.15, 0.65, 0.45], 0x408eae, true);
   for (const z of [-0.58, 0.5]) slab(b, [-2.35, 0.6, z], [2.35, 0.85, z + 0.08], dark, true);
   for (const x of [-1.6, -0.8, 0, 0.8, 1.6])
     slab(b, [x, 0.66, -0.44], [x + 0.06, 0.72, 0.44], wood, true);
   for (const x of [-1.6, 0, 1.6]) b.at([x, 0, 1.6], Math.PI, () => goldPerson(b, 'crouch'));
-  for (const x of [-1.8, 1.8]) tube(b, [x, 0, -1.2], [x, 2.65, -1.2], 0.09, dark);
-  slab(b, [-2.2, 1.9, -1.3], [2.2, 2.65, -1.15], wood, true);
-  pixelText(b, 'PAN FOR GOLD', 0, 2.07, 0.06, 0xf6df9b, -1.14);
+  // Broad board turns toward approaching riders on either side of the road.
+  b.at([0, 0, -0.8], variant ? Math.PI / 2 : -Math.PI / 2, () => {
+    for (const x of [-2.7, 2.7]) tube(b, [x, 0, 0], [x, 3.8, 0], 0.1, dark);
+    slab(b, [-3, 2.55, -0.08], [3, 3.8, 0.08], dark, true);
+    pixelText(b, 'PAN FOR GOLD', 0, 2.83, 0.08, 0xffdf57, 0.09);
+  });
 }
 function cart(b: PropBuilder) {
   for (const x of [-0.65, 0.65]) slab(b, [x - 0.045, 0, -2.2], [x + 0.045, 0.13, 2.2], iron, true);
@@ -106,7 +109,7 @@ const builders = {
   goldWagon: wagon,
   goldMule: mule,
   goldMine: mine,
-  goldProspector: (b: PropBuilder) => goldPerson(b, 'pan'),
+  goldProspector: (b: PropBuilder, variant = 0) => goldPerson(b, variant % 2 ? 'pick' : 'pan'),
 };
 export const goldRushProps: PropSpec[] = Object.entries(builders).map(([id, build]) => ({
   id,

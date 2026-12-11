@@ -9,9 +9,9 @@ import type { Vec3 } from '../meshBuilder';
 export type GoldRole = 'pan' | 'pick' | 'dress' | 'crouch';
 const cache = new Map<string, BufferGeometry>();
 export const GOLD = 0xffc83d;
-export function goldPan(b: PropBuilder, x: number, y: number, z: number, radius = 0.27) {
+export function goldPan(b: PropBuilder, x: number, y: number, z: number, radius = 0.36) {
   b.cone([x, y, z], radius * 0.8, radius, 0.07, 10, 0x44494b);
-  b.cone([x, y + 0.071, z], radius * 0.85, radius * 0.85, 0.01, 10, 0x547f88);
+  b.cone([x, y + 0.071, z], radius * 0.85, radius * 0.85, 0.01, 10, 0xffdf57);
   for (const [dx, dz] of [
     [-0.07, 0.02],
     [0.08, 0.06],
@@ -44,7 +44,7 @@ export function goldFigure(role: GoldRole, far = false): BufferGeometry {
     pose,
     {
       ...look,
-      jersey: dress ? 0x8b5774 : 0xc6ac7b,
+      jersey: dress ? 0x8b5774 : pick ? 0x247ed1 : 0xe43d2f,
       trousers: 0x574532,
       long: true,
       shoe: 0x352a24,
@@ -52,7 +52,8 @@ export function goldFigure(role: GoldRole, far = false): BufferGeometry {
       sunglasses: false,
       hoodie: false,
     },
-    { far },
+    // Chase-scale costumes carry the silhouette; keep their underlying bodies economical.
+    { far: far || !dress },
   );
   const b = new PropBuilder(),
     h = body.joints.head;
@@ -63,9 +64,9 @@ export function goldFigure(role: GoldRole, far = false): BufferGeometry {
     tube(b, [0.22, h.y - 0.05, h.z - 0.12], [0, h.y - 0.24, h.z - 0.17], 0.025, 0xf2e4c8);
     b.cone([0, 0.07, 0], 0.4, 0.19, h.y - 0.65, 10, 0x8b5774);
   } else {
-    b.cone([h.x, h.y + 0.13, h.z], 0.35, 0.34, 0.035, 10, 0x82623c);
+    b.cone([h.x, h.y + 0.13, h.z], 0.48, 0.46, 0.045, 10, 0x82623c);
     b.cone([h.x, h.y + 0.16, h.z], 0.2, 0.14, 0.2, 7, 0x82623c);
-    if (role !== 'pick') b.cone([h.x, h.y - 0.28, h.z - 0.15], 0.03, 0.18, 0.28, 7, 0x65432c);
+    b.cone([h.x, h.y - 0.34, h.z - 0.19], 0.09, 0.23, 0.37, 7, 0x8b8982);
     const shoulders = body.joints.shoulders;
     for (const side of [-1, 1]) {
       const shoulder = shoulders[side < 0 ? 0 : 1];
@@ -73,8 +74,8 @@ export function goldFigure(role: GoldRole, far = false): BufferGeometry {
         b,
         [side * 0.12, shoulder!.y - 0.42, -0.18],
         [side * 0.13, shoulder!.y, -0.17],
-        0.025,
-        0x473629,
+        0.045,
+        0x292c2b,
       );
     }
   }

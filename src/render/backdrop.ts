@@ -8,6 +8,10 @@ import { PACIFIC_HAZE } from './pescaderoLook';
 /** Radius of the sky dome, metres: the backdrop and the clouds stand inside it. */
 export const SKY_RADIUS = 900;
 
+/** Mountain-town horizon rides at eye elevation; lowland courses retain their existing parallax. */
+export const backdropBaseHeight = (cameraY: number, forest = false): number =>
+  cameraY * (forest ? 1 : 0.7);
+
 export interface RidgeLayer {
   /** Metres from the camera. */
   readonly radius: number;
@@ -188,14 +192,49 @@ function addCloud(b: MeshBuilder, plan: CloudPlan): void {
   lump(width * 0.3, width * 0.04, width * 0.28);
 }
 
+/** Dense conifer silhouettes and shaded ridges share the existing single backdrop mesh. */
+function addForestRidges(b: MeshBuilder): void {
+  for (let layer = 2; layer >= 0; layer--) {
+    const radius = 650 + layer * 65;
+    const color = [0x254536, 0x3d5a4c, 0x60766b][layer]!;
+    const at = (angle: number, y: number): Vec3 => [
+      radius * Math.sin(angle),
+      y,
+      -radius * Math.cos(angle),
+    ];
+    const height = (angle: number) =>
+      110 + layer * 25 + 35 * Math.sin(angle * 3 + layer) + 20 * Math.sin(angle * 7 + layer);
+    for (let i = 0; i < 384; i++) {
+      const a = (i / 384) * Math.PI * 2,
+        c = ((i + 1) / 384) * Math.PI * 2;
+      const y0 = height(a),
+        y1 = height(c);
+      b.quad(at(a, FOOT), at(c, FOOT), at(c, y1), at(a, y0), color);
+      b.tri(
+        at(a, y0 - 3),
+        at(c, y1 - 3),
+        at((a + c) / 2, (y0 + y1) / 2 + 8 + hash2(i, layer, 72) * 14),
+        color,
+      );
+    }
+  }
+}
+
 /** The geometry of the far country at `blend` (0 valley, 1 hills): the ridges, the horizon landmarks and the clouds. */
-export function backdropGeometry(blend: number, coast?: CoastalHorizon): BufferGeometry {
+export function backdropGeometry(
+  blend: number,
+  coast?: CoastalHorizon,
+  forest = false,
+): BufferGeometry {
   const b = new MeshBuilder();
-  addRidge(b, 2, blend, coast);
-  addRidge(b, 1, blend, coast);
-  addRidge(b, 0, blend, coast);
-  if (!coast)
-    addHorizonLandmarks(b, (bearing) => crestAt(0, bearing, blend), layerAt(0, blend).radius);
+  if (forest) addForestRidges(b);
+  else {
+    addRidge(b, 2, blend, coast);
+    addRidge(b, 1, blend, coast);
+    addRidge(b, 0, blend, coast);
+    if (!coast)
+      addHorizonLandmarks(b, (bearing) => crestAt(0, bearing, blend), layerAt(0, blend).radius);
+  }
   for (const cloud of cloudPlan()) addCloud(b, cloud);
   return b.build();
 }

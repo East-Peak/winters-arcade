@@ -1,3 +1,4 @@
+import { buildNevadaForest } from './nevadaForest';
 import { goldFinishBunting } from './props/goldBunting';
 import { paintAt, setbackAt } from './widthPlacement';
 import { roadWidthAt } from '../track/roadWidth';
@@ -475,7 +476,18 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
   }
-  for (const trees of treeLists) plant(tileOf, trees, field, zones);
+  for (const trees of treeLists) {
+    if (course.id === 'nevada-city') {
+      const forest = trees.filter((t) => t.kind === 'sierraConifer');
+      if (forest.length) group.add(buildNevadaForest(forest, field));
+      plant(
+        tileOf,
+        trees.filter((t) => t.kind !== 'sierraConifer'),
+        field,
+        zones,
+      );
+    } else plant(tileOf, trees, field, zones);
+  }
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.

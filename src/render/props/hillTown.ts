@@ -95,12 +95,13 @@ function firehouse(b: PropBuilder) {
   slab(b, [-3.3, 7.15, 3], [3.3, 7.35, 5], white, true);
   gable(b, 0, 3.35, 8.1, 1.9, -5, 3.05, white, white);
   // An open bell cupola: four posts around a visible brass bell.
-  slab(b, [-0.85, 9.55, -0.85], [0.85, 9.75, 0.85], white, true);
-  for (const x of [-0.7, 0.7])
-    for (const z of [-0.7, 0.7]) tube(b, [x, 9.75, z], [x, 11.35, z], 0.07, white);
+  slab(b, [-1, 9.55, -1], [1, 9.95, 1], 0xffffff, true);
+  for (const x of [-0.85, 0.85])
+    for (const z of [-0.85, 0.85]) tube(b, [x, 9.95, z], [x, 11.35, z], 0.12, 0xffffff);
   b.cone([0, 10, 0], 0.46, 0.22, 0.65, 8, 0xc2a05d);
   tube(b, [0, 10.65, 0], [0, 11.3, 0], 0.04, iron);
-  gable(b, 0, 1, 11.35, 0.7, -1, 1, white, white);
+  slab(b, [-1.05, 11.2, -1.05], [1.05, 11.4, 1.05], 0xffffff, true);
+  gable(b, 0, 1.15, 11.4, 0.55, -1.15, 1.15, 0xffffff, 0xffffff);
 }
 function lamp(b: PropBuilder) {
   b.cone([0, 0, 0], 0.23, 0.12, 0.45, 6, iron);
@@ -131,6 +132,13 @@ function mesh(b: PropBuilder) {
     slab(b, [x, 0.25, -0.025], [x + 0.04, 1.45, 0.025], 0xe87728, true);
 }
 export const hillTownProps: PropSpec[] = [
+  {
+    id: 'hillTownPicket',
+    family: 'town',
+    budget: 600,
+    size: HILL_TOWN_SIZES.hillTownPicket!,
+    build: (b) => b.at([0, 0, 0], 0, () => kit('dressingPicket').build(b), 1.5),
+  },
   {
     id: 'hillTownFirehouse',
     family: 'town',

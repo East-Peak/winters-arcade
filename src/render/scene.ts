@@ -50,7 +50,7 @@ import type { Kit } from './kits';
 import { poseRider, setCinematic } from './riderPose';
 import { rigForAspect } from './camera';
 import { lookBackPose } from './lookBack';
-import { backdropGeometry, buildBackdrop } from './backdrop';
+import { backdropGeometry, buildBackdrop, backdropBaseHeight } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { HEMISPHERE, SUN } from './lighting';
@@ -61,7 +61,7 @@ import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
-import { beyondReach, FOG_FAR, fogHides } from './cull';
+import { beyondReach, cullingSphere, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setRoadMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
@@ -438,8 +438,7 @@ export class GameScene {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
       // A mesh the bakery has yet to fill carries the sphere it will fill; each frame reads the geometry's current one,
       // so a mesh that is baked is culled by its own tight bound from then on.
-      if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
-      if (node.geometry.boundingSphere) {
+      if (cullingSphere(node)) {
         const reach = node.userData.reach as number | undefined;
         tiles.push({ mesh: node, reach });
       }
@@ -829,10 +828,11 @@ export class GameScene {
       h,
     );
     this.sky.position.copy(this.camera.position);
-    this.setBackdrop(0);
+    const forest = this.track.course.id === 'nevada-city';
+    this.setBackdrop(forest ? 1 : 0, 0, undefined, forest);
     this.backdrop.position.set(
       this.camera.position.x,
-      this.camera.position.y * 0.7,
+      backdropBaseHeight(this.camera.position.y, forest),
       this.camera.position.z,
     );
   }
@@ -1040,7 +1040,11 @@ export class GameScene {
       }
       this.sky.position.copy(this.camera.position);
       this.setAtmosphere(track, locate(track, this.fly.x, this.fly.z).s);
-      this.backdrop.position.set(this.fly.x, this.fly.y * 0.7, this.fly.z);
+      this.backdrop.position.set(
+        this.fly.x,
+        backdropBaseHeight(this.fly.y, track.course.id === 'nevada-city'),
+        this.fly.z,
+      );
     } else if (player) {
       const cam = this.options.look?.cam;
       const pose = this.flyby
@@ -1076,7 +1080,7 @@ export class GameScene {
       // The ridges keep their distance but not all the camera's height: climbing still shows the world fall away.
       this.backdrop.position.set(
         this.camera.position.x,
-        this.camera.position.y * 0.7,
+        backdropBaseHeight(this.camera.position.y, track.course.id === 'nevada-city'),
         this.camera.position.z,
       );
     }
@@ -1086,7 +1090,7 @@ export class GameScene {
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
-      const sphere = tile.mesh.geometry.boundingSphere;
+      const sphere = cullingSphere(tile.mesh);
       if (!sphere) continue;
       // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
       const centre = this.tileCentre.copy(sphere.center).add(tile.mesh.position);
@@ -1215,14 +1219,15 @@ export class GameScene {
       hillsShare(this.zones, s),
       air.coast,
       track.course.id === 'pescadero' ? toWorld(track, 2500, 0).heading - Math.PI / 2 : undefined,
+      track.course.id === 'nevada-city',
     );
   }
 
   /** Cache the horizon in small steps; only the seaward half lowers into a flat blue horizon. */
-  private setBackdrop(share: number, sea = 0, bearing?: number): void {
+  private setBackdrop(share: number, sea = 0, bearing?: number, forest = false): void {
     const step = Math.round(share * 16);
     const coast = Math.round(sea * 32);
-    const key = `${step}|${coast}|${bearing ?? ''}`;
+    const key = `${step}|${coast}|${bearing ?? ''}|${forest}`;
     if (key === this.backdropStep) return;
     this.backdropStep = key;
     const mesh = this.backdrop.children[0] as Mesh;
@@ -1230,6 +1235,7 @@ export class GameScene {
     mesh.geometry = backdropGeometry(
       step / 16,
       bearing === undefined ? undefined : { amount: coast / 32, bearing },
+      forest,
     );
   }
 

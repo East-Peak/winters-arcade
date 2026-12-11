@@ -71,8 +71,8 @@ it('pins Nevada City per-view frontage call deltas against the previous recipe',
   const data = read(id, 'frontage'),
     game = read(id, 'game');
   registerCourseLook(id, read(id, 'look'));
-  // Pass 1 (038c67f), same six conservative view envelopes and batching helper.
-  const baseline = [48, 35, 32, 14, 10, 31];
+  // HEAD f219efe, reproduced in an isolated archive with this same batching helper.
+  const baseline = [47, 35, 33, 16, 12, 32];
   const after = batches(
     planFrontage(track, data, 'city-streets', game.corners, PERSON_SCALE).placements,
   );

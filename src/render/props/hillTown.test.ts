@@ -26,7 +26,7 @@ it('keeps costume barrier variants within the reserved footprint at both LODs', 
     const b = new PropBuilder();
     hillTownProps.find((p) => p.id === 'hillTownBarrier')!.build(b, variant);
     const bounds = boundsOf(b);
-    expect(Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z))).toBeLessThanOrEqual(1.25);
+    expect(Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z))).toBeLessThanOrEqual(1.45);
     expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThanOrEqual(2.5);
   }
 });
@@ -38,7 +38,7 @@ it('keeps the waving pickaxe in the panel footprint throughout its motion', asyn
     const positions = posedAt(goldFigure('pick'), weight);
     for (let i = 0; i < positions.length; i += 3) {
       expect(Math.abs(positions[i]! * PERSON_SCALE)).toBeLessThan(2.5);
-      expect(Math.abs(-positions[i + 2]! * PERSON_SCALE - 0.55)).toBeLessThan(1.25);
+      expect(Math.abs(-positions[i + 2]! * PERSON_SCALE - 0.55)).toBeLessThan(1.45);
     }
   }
 });
