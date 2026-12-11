@@ -70,19 +70,19 @@
       "dependsOn": []
     },
     "look": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "@code/src/render": "2d8065c86cb4a9a2ec2e7fd5835ee3023fbe61285a2cbbe6644657c6e38735c8",
         "courses-src/oakland-grand-prix/course.json": "0bcb06f123aa05d01e7aa955d419a5f1a615921b533554c5ed24474fdadb8857",
-        "courses-src/oakland-grand-prix/out/game.json": "e7661f03f65aac3e71442a990d8c1c6e199e73a7d42664bb1038b04b5c76ace6",
+        "courses-src/oakland-grand-prix/out/game.json": "c88e0f7b97302ff7f3e378c066a1489665abc39445f391a71ab67b3205dbf4ab",
         "courses-src/oakland-grand-prix/out/sheet.json": "9cdff0bf711d8c0b96cdc700c36db12abee83d1f9c835de554a4358ccbe7c192",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-looks.mjs": "9d86b2912fab4281a2d0ce7189b6616bde668b7cb659d4c8a827e9e93f47f090",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
       },
       "outputs": {
-        "courses-src/oakland-grand-prix/out/look.json": "af902977b53ccdc4bdf606d484d7948fe202f0b3912665e56a98974e8f31d622"
+        "courses-src/oakland-grand-prix/out/look.json": "f9af1f6ddffd6342122c60126f8b9c8c5e40b7fba35ef9c37ad0b694fb7ca03d"
       },
       "versions": { "compiler": "look/1", "kit": "scenery/1" },
       "dependsOn": ["sheet"]

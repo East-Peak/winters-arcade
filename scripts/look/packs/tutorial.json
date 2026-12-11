@@ -291,6 +291,21 @@
       "name": "draft-refill-start-keyboard",
       "query": "tutorial=draft&lesson&step=1&freeze=1",
       "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-finish-approach",
+      "query": "course=early-birds&at=1015&field=12&cam=high&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-first-corner",
+      "query": "course=early-birds&at=130&field=12&cam=high&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-finish-phone",
+      "query": "course=early-birds&at=1015&field=12&hud=0&freeze=1",
+      "viewport": "phone"
     }
   ]
 }

@@ -1,3 +1,5 @@
+import { registeredLook } from './defaultLook';
+import { inFinishCrowd } from './finishCrowd';
 import { roadRibbonClear } from './roadRibbon';
 import { edgeAt, setbackAt, maximumEdge } from './widthPlacement';
 import { ARCH_POST, archPosts } from './archPosts';
@@ -103,6 +105,9 @@ export function planUrban(
   if (!style) return { buildings, placements };
   const city = style === 'city-streets';
   const airport = style === 'airport-flat-open';
+  // Measured campus looks get parking setbacks; preserve legacy frontage recipes.
+  const campus =
+    style === 'business-park' && registeredLook(track.course.id)?.biome === 'business-park';
   const wrap = (s: number) => ((s % track.length) + track.length) % track.length;
   const distance = (a: number, b: number) => {
     const d = Math.abs(wrap(a) - wrap(b));
@@ -141,7 +146,7 @@ export function planUrban(
             : 'officeBlock',
           s,
           side,
-          city ? 18.5 : 30,
+          city ? 18.5 : campus ? 40 : 30,
         ),
         hx,
         hz,
@@ -206,20 +211,28 @@ export function planUrban(
   };
   for (let s = 20; s < track.length; s += city ? 48 : airport ? 150 : 42) {
     if (!clearCorner(s, 1)) continue;
-    if (city)
+    if (city || campus)
       for (const side of [-1, 1])
         furniture('lampPost', s, side, 6.5, 0.35 * actorScale, 0.35 * actorScale);
     if (clearCorner(s + 12, 3))
       for (const side of city || airport ? [1] : [-1, 1])
         furniture('yardTree', s + 12, side, city ? 6.8 : 11, city ? 0.8 : 3, city ? 0.8 : 3);
   }
+  if (campus)
+    for (const building of buildings)
+      furniture('officeParking', building.s, Math.sign(building.lateral), 19, 15, 4);
   const finish = wrap(pieces(track.course, 'finish')[0]!.at);
+  const crowd = registeredLook(track.course.id)?.crowd;
   for (let s = 0; s < track.length; s += 5 * actorScale + (city ? 0.4 : 0)) {
     const corner = corners.find((c) => distance(s, c.gameM) < 20);
     const bend = city ? bends.find((c) => distance(s, c.s) < 10) : undefined;
     for (const side of [-1, 1]) {
       const outside = corner ? -Math.sign(corner.turnDeg) : bend ? -Math.sign(bend.curvature) : 0;
-      if (distance(s, finish) < 65 || side === outside)
+      if (
+        crowd
+          ? inFinishCrowd(track.length, finish, s, crowd)
+          : distance(s, finish) < 65 || side === outside
+      )
         furniture('crowdBarrier', s, side, 4.5, 2.5, 0.45);
     }
   }

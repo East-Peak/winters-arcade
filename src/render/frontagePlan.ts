@@ -238,13 +238,15 @@ export function planFrontage(
       if (p.prop === 'crowdBarrier' ? recipe !== style : want !== recipe) continue;
       const b = legacy.buildings.find((b) => b === p);
       const [hx, hz] =
-        p.prop === 'yardTree'
-          ? [4.5, 4.5]
-          : p.prop === 'crowdBarrier'
-            ? [0.35 * actorScale, 2.57 * actorScale]
-            : p.prop === 'lampPost'
-              ? [0.6 * actorScale, 0.6 * actorScale]
-              : [2.8, 1.2];
+        p.prop === 'officeParking'
+          ? [15, 4]
+          : p.prop === 'yardTree'
+            ? [4.5, 4.5]
+            : p.prop === 'crowdBarrier'
+              ? [0.35 * actorScale, 2.57 * actorScale]
+              : p.prop === 'lampPost'
+                ? [0.6 * actorScale, 0.6 * actorScale]
+                : [2.8, 1.2];
       const box =
         b && cls === 'industrial/warehouse'
           ? { ...b, prop: 'mappedBuilding' }

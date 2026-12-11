@@ -11,6 +11,7 @@ import { toWorld } from '../track/query';
 const read = (id: string, file: string) =>
   JSON.parse(readFileSync(`courses-src/${id}/out/${file}.json`, 'utf8'));
 const ids = [
+  'early-birds',
   'golden-state-circuit-race',
   'golden-state-criterium',
   'dash-for-cash',
@@ -22,6 +23,7 @@ it.each(ids)('%s has daylight grounds and visible, road-clear campus blocks', (i
   const track = buildCompiledCourse(id, game, read(id, 'road')).build(1);
   registerCourseLook(id, read(id, 'look'));
   const style = urbanStyle(track.course);
+  const campus = read(id, 'look').biome === 'business-park';
   const plan = planUrban(track, style, game.corners);
   expect(style).toBe(id === 'uc-davis-flatlands-circuit' ? 'airport-flat-open' : 'business-park');
   expect(plan.buildings.length).toBeGreaterThan(2);
@@ -30,11 +32,16 @@ it.each(ids)('%s has daylight grounds and visible, road-clear campus blocks', (i
       (z) => !['parkingPaving', 'cityPaving'].includes(z.recipe.ground),
     ),
   ).toBe(true);
-  expect(plan.placements.some((p) => p.prop === 'lampPost')).toBe(false);
+  expect(plan.placements.some((p) => p.prop === 'lampPost')).toBe(campus);
+  if (campus) {
+    const lots = plan.placements.filter((p) => p.prop === 'officeParking');
+    expect(lots.length).toBeGreaterThan(0);
+    for (const p of lots) expect(roadClear(track, { ...p, hx: 15, hz: 4 }, 0.3)).toBe(true);
+  }
   expect(plan.placements.filter((p) => p.prop === 'yardTree').length).toBeGreaterThan(4);
   for (const p of plan.buildings) {
     expect(roadClear(track, p, 1)).toBe(true);
-    expect(Math.abs(p.lateral)).toBeLessThanOrEqual(30);
+    expect(Math.abs(p.lateral)).toBeLessThanOrEqual(campus ? 40 : 30);
     for (const q of plan.buildings) if (p !== q) expect(boxesOverlap(p, q)).toBe(false);
   }
   if (style === 'airport-flat-open') expect(plan.buildings.length).toBeLessThan(12);

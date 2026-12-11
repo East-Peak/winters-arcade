@@ -50,19 +50,19 @@
       "dependsOn": []
     },
     "look": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "@code/src/render": "2d8065c86cb4a9a2ec2e7fd5835ee3023fbe61285a2cbbe6644657c6e38735c8",
         "courses-src/dash-for-cash/course.json": "fef2ca60bcc67ce63335fba8a04fdc3b396b9faddc1fbcf6345d49090243b603",
-        "courses-src/dash-for-cash/out/game.json": "ec3ed99fc50c8d7b84f186ad847612a6e060775e91bc1dbfaa9902e587fe6e0b",
+        "courses-src/dash-for-cash/out/game.json": "d568e2193f5d785696e8b7f482f9e6e69726326c662b004dfb8ed2e0145853de",
         "courses-src/dash-for-cash/out/sheet.json": "d158a2784a262557fb3849b5e541abebd82946492ce1ddbd90362387d0f09603",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-looks.mjs": "9d86b2912fab4281a2d0ce7189b6616bde668b7cb659d4c8a827e9e93f47f090",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
       },
       "outputs": {
-        "courses-src/dash-for-cash/out/look.json": "92f6680cf48c69c8634ea7d91404ed784ddce438aeeeee2168af3c9f3f1e9625"
+        "courses-src/dash-for-cash/out/look.json": "7dfb7e7b3ca2bc7ae49a635cef6d04276f30759504450d5589b589957d4ce5b3"
       },
       "versions": { "compiler": "look/1", "kit": "scenery/1" },
       "dependsOn": ["sheet"]
