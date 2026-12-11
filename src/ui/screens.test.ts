@@ -767,21 +767,78 @@ describe('course source credits beyond the public picker', () => {
 });
 
 describe('course source credits keep the results card short', () => {
-  it('folds the credits behind a Course sources summary on results, open on the title', () => {
-    const h = { ...handlers(), selected: () => 'berkeley' };
-    const results = resultsScreen(table, h).querySelector('.course-credits')!;
-    expect(results.tagName).toBe('DETAILS');
-    expect((results as HTMLDetailsElement).open).toBe(false);
-    expect(results.querySelector(':scope > summary')!.textContent).toBe('Course sources');
-    expect(results.textContent).toContain('Map data © OpenStreetMap contributors');
-    const title = titleScreen(h).querySelector('.course-credits')!;
-    expect(title.tagName).not.toBe('DETAILS');
+  const berkeley = () => ({ ...handlers(), selected: () => 'berkeley' as const });
+  beforeEach(() => {
+    // jsdom has no native modal implementation: emulate only the browser API.
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    });
   });
 
-  it('keeps the fold when the course changes', () => {
-    const h = { ...handlers(), selected: () => 'berkeley' };
-    const screen = resultsScreen(table, h);
-    expect(screen.querySelectorAll('details.course-credits')).toHaveLength(1);
+  it('puts no credits list in the results card, only a Course sources button in the footer row', () => {
+    const screen = resultsScreen(table, berkeley());
+    const card = screen.querySelector('.card')!;
+    const trigger = card.querySelector<HTMLButtonElement>('.row button.course-sources-btn')!;
+    expect(trigger.textContent).toBe('Course sources');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(card.querySelector('details')).toBeNull();
+    // Whatever is outside the dialog is what takes room: no credit text there.
+    const clone = card.cloneNode(true) as HTMLElement;
+    clone.querySelector('dialog')!.remove();
+    expect(clone.querySelector('.course-credits')).toBeNull();
+    expect(clone.textContent).not.toContain('OpenStreetMap');
+  });
+
+  it('opens the credits in a modal one tap away, and closes them returning focus', () => {
+    const screen = resultsScreen(table, berkeley());
+    document.body.append(screen);
+    const dialog = screen.querySelector<HTMLDialogElement>('dialog.credits-panel')!;
+    const trigger = screen.querySelector<HTMLButtonElement>('.course-sources-btn')!;
+    expect(dialog.open).toBe(false);
+    trigger.click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('h2')!.textContent).toBe('Course sources');
+    expect(dialog.querySelectorAll('h3')).toHaveLength(0);
+    expect(dialog.textContent).toContain('Map data © OpenStreetMap contributors');
+    expect(
+      dialog.querySelector(
+        'a[href="https://github.com/East-Peak/winters-arcade/tree/main/courses-src"]',
+      ),
+    ).not.toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.credits-close')!.click();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(dialog.open).toBe(false);
+    document.body.replaceChildren();
+  });
+
+  it('keeps the dialog out of the game keys while it is open', () => {
+    const screen = resultsScreen(table, berkeley());
+    document.body.append(screen);
+    screen.querySelector<HTMLButtonElement>('.course-sources-btn')!.click();
+    const heard = vi.fn();
+    window.addEventListener('keydown', heard);
+    screen
+      .querySelector('dialog.credits-panel')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    window.removeEventListener('keydown', heard);
+    expect(heard).not.toHaveBeenCalled();
+    document.body.replaceChildren();
+  });
+
+  it('keeps the credits inline, with a heading and no dialog, on the title', () => {
+    const title = titleScreen(berkeley());
+    const credits = title.querySelector('.course-credits')!;
+    expect(credits.tagName).toBe('SECTION');
+    expect(credits.querySelector('h3')!.textContent).toBe('Course sources');
+    expect(title.querySelector('dialog.credits-panel')).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import { courseDefinition } from '../track/courses';
-import { courseCredits } from './courseCredits';
+import { courseCredits, courseSourcesDialog } from './courseCredits';
 import { riderName } from './riderName';
 import type { TitleMusic } from '../audio/titleMusic';
 import { overlayOpen } from './overlay';
@@ -88,12 +88,14 @@ function shareUrl(): string {
  */
 function realRaceNodes(
   handlers: ScreenHandlers,
-  foldCredits = false,
+  creditsInDialog = false,
 ): {
   readonly register: HTMLAnchorElement;
   /** The quiet link to the picked race's own page; hidden when it is the Winters Road Race itself. */
   readonly about: HTMLElement;
   readonly fine: HTMLElement;
+  /** Results only: the Course sources button and the dialog it opens; the title lists them inline. */
+  readonly sources: ReturnType<typeof courseSourcesDialog> | null;
   paint(id: CourseId): void;
 } {
   const register = el('a', 'btn link', COPY.registerCta);
@@ -109,8 +111,9 @@ function realRaceNodes(
   link.target = '_blank';
   link.rel = 'noopener';
   const text = document.createTextNode('');
+  const sources = creditsInDialog ? courseSourcesDialog() : null;
   const credits = el('div');
-  const fine = el('div', 'fine', el('p', '', text, ' ', link, '.'), credits);
+  const fine = el('div', 'fine', el('p', '', text, ' ', link, '.'), ...(sources ? [] : [credits]));
   const paint = (id: CourseId): void => {
     let event = handlers.courses.find((c) => c.id === id)?.labels.about;
     if (!event) {
@@ -130,10 +133,11 @@ function realRaceNodes(
     }
     link.href = real.course;
     text.data = real.fine;
-    credits.replaceChildren(courseCredits(id, foldCredits));
+    if (sources) sources.paint(id);
+    else credits.replaceChildren(courseCredits(id));
   };
   paint(handlers.selected());
-  return { register, about, fine, paint };
+  return { register, about, fine, sources, paint };
 }
 
 function copyLinkButton(): HTMLButtonElement {
@@ -420,7 +424,14 @@ export function resultsScreen(
             : null,
         ),
       ),
-      el('div', 'row', real.register, copyLinkButton(), ...optional(feedbackLink(handlers))),
+      el(
+        'div',
+        'row',
+        real.register,
+        copyLinkButton(),
+        ...optional(feedbackLink(handlers)),
+        ...(real.sources ? [real.sources.trigger, real.sources.dialog] : []),
+      ),
       real.about,
       real.fine,
     ),

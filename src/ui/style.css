@@ -1131,19 +1131,84 @@ body {
   display: inline-block;
   padding: 6px 2px;
 }
-/* Results fold the credits: the summary is the one 44 px target, the list opens below it. */
-.fine details.course-credits > summary {
+/*
+ * Results keep the credits out of the card: a Course sources button in the footer row opens them in a
+ * native modal (top layer, bounded by the viewport and safe areas, the body scrolls), so no phone's
+ * card can overflow because of them.
+ */
+.course-sources-btn {
+  white-space: nowrap;
+}
+dialog.credits-panel {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: none;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.3 var(--text);
+  text-align: left;
+  text-shadow: none;
+  overflow: hidden;
+}
+dialog.credits-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+.credits-panel::backdrop {
+  background: rgb(29 27 34 / 72%);
+}
+.credits-header {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 6px 12px;
+  background: var(--gold);
+  border-bottom: 3px solid var(--ink);
+}
+.credits-panel h2 {
+  margin: 0;
+  font: 22px/1.15 var(--display);
+  color: var(--ink);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.credits-panel .credits-close {
+  flex: none;
   min-height: 44px;
-  cursor: pointer;
-  color: var(--gold);
-  font-weight: 700;
+  box-sizing: border-box;
+  padding: 6px 16px;
+  font-size: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.credits-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 14px 10px;
+}
+.credits-body p {
+  margin: 0;
+}
+.credits-body a {
+  display: inline-block;
+  padding: 13px 2px;
+  color: inherit;
+  font-weight: 600;
   text-decoration: underline;
 }
-.fine details.course-credits[open] > summary {
-  margin-bottom: 4px;
+.credits-panel :focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
 }
 
 .btn {

@@ -1,4 +1,6 @@
+import { COPY } from './copy';
 import { el } from './dom';
+import { dismissOutside } from './overlay';
 
 // Attribution and applicability from docs/course-sources.md. Only filenames are
 // needed: do not eagerly bundle course payloads just to display their credits.
@@ -43,10 +45,10 @@ const SOURCES = [
 ] as const;
 
 /**
- * `folded` puts the list behind a Course sources summary (a native details control, closed), for
- * cards with no height to spare; the credits stay in the page and one tap away.
+ * The credits of a course, as a list. `headed` titles it (the title screen's inline section); the
+ * results show it in a dialog with a heading of its own, so no card has to make room for it.
  */
-export function courseCredits(id: string, folded = false): HTMLElement {
+export function courseCredits(id: string, headed = true): HTMLElement {
   const folder = sourceFolder(id);
   const hasSheet = Object.hasOwn(sheets, `../../courses-src/${folder}/out/sheet.json`);
   const hasAerial = Object.hasOwn(
@@ -56,9 +58,9 @@ export function courseCredits(id: string, folded = false): HTMLElement {
   const entries = SOURCES.filter((source) =>
     source.scope === 'aerial' ? hasAerial || hasSheet : hasSheet,
   );
-  const root = folded
-    ? el('details', 'course-credits', el('summary', '', 'Course sources'))
-    : el('section', 'course-credits', el('h3', '', 'Course sources'));
+  const root = headed
+    ? el('section', 'course-credits', el('h3', '', 'Course sources'))
+    : el('div', 'course-credits');
   for (const source of entries) {
     const link = el('a', '', source.credit);
     link.href = source.url;
@@ -74,4 +76,49 @@ export function courseCredits(id: string, folded = false): HTMLElement {
   data.href = 'https://github.com/East-Peak/winters-arcade/tree/main/courses-src';
   root.append(el('p', '', data));
   return root;
+}
+
+/**
+ * The results' way to the credits: a Course sources button for the footer row and a native modal
+ * (closed, so out of the card's layout) holding the list. `paint` follows the course on offer.
+ */
+export function courseSourcesDialog(): {
+  readonly trigger: HTMLButtonElement;
+  readonly dialog: HTMLDialogElement;
+  paint(id: string): void;
+} {
+  const trigger = el('button', 'btn ghost course-sources-btn', 'Course sources');
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  const heading = el('h2', '', 'Course sources');
+  heading.id = 'course-sources-heading';
+  heading.tabIndex = -1;
+  const close = el('button', 'btn credits-close', COPY.close);
+  close.type = 'button';
+  const body = el('div', 'credits-body');
+  const dialog = el(
+    'dialog',
+    'credits-panel',
+    el('header', 'credits-header', heading, close),
+    body,
+  );
+  dialog.setAttribute('aria-labelledby', heading.id);
+  const dismiss = () => dialog.close();
+  trigger.addEventListener('click', () => {
+    dialog.showModal();
+    heading.focus({ preventScroll: true });
+  });
+  close.addEventListener('click', dismiss);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dismiss();
+  });
+  dialog.addEventListener('close', () => {
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  });
+  // The keys are the dialog's while it is open: the results behind never hear them.
+  dialog.addEventListener('keydown', (event) => event.stopPropagation());
+  dialog.addEventListener('keyup', (event) => event.stopPropagation());
+  dismissOutside(dialog, dismiss);
+  return { trigger, dialog, paint: (id) => body.replaceChildren(courseCredits(id, false)) };
 }
