@@ -229,7 +229,7 @@ describe('fractional precise laps', () => {
   it('preserves the lap line and fractional section anchors without rounding past the lap', () => {
     const d = compileDraft({ source: early, road: earlyRoad, hashes });
     expect(d.pieces).toContainEqual({ kind: 'finish', id: 'finish', at: d.geometry!.length });
-    expect(Math.abs(d.lapGameM / 971.9 - 1)).toBeLessThan(0.01);
+    expect(Math.abs(d.lapGameM / 1056.8 - 1)).toBeLessThan(0.01);
     expect(d.finish.gameM).toBe(d.lapGameM);
     for (const section of early.sections) {
       expect(d.anchors[`section:${section.id}:end`]!.gameM).toBeCloseTo(

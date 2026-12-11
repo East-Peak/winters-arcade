@@ -6,28 +6,28 @@
   "id": "early-birds",
   "units": "meters",
   "sources": {
-    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data \u00a9 OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain); built 2026-12-08 from the Livermore course (Constitution Drive and Collier Canyon, 0.65 mi clockwise per the 2025 and 2026 flyers). The overlapping access tail was removed on 2026-12-09; see SOURCES.md.",
+    "gpx": "route.gpx, one lap traced from the owner's own recording of the race (median of 13 clean laps, counter-clockwise) and snapped to OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0); heights come from that recording (see SOURCES.md)",
     "recon": "research notes recon-early-birds.md (winters-arcade-calendar), 2026-12-08: Velo Promo and Golden Chain Cyclists training series, five Sundays in January and early February; no 2027 dates found"
   },
   "route": {
     "file": "route.gpx",
     "track": "lap",
-    "lapLength": 971.9,
-    "direction": "clockwise",
+    "lapLength": 1056.8,
+    "direction": "counterclockwise",
     "closed": true,
     "source": "gpx"
   },
   "start": {
-    "name": "Constitution Drive, Livermore",
+    "name": "Gateway Avenue, Livermore",
     "at": 0,
-    "source": "recon",
-    "note": "The flyers give the area (Constitution Drive and Collier Canyon); where the line stands is unconfirmed."
+    "source": "gpx",
+    "note": "The lap starts where the traced file's lap starts, partway along Gateway Avenue. The recording has no timestamps, so where the real start and finish line stands is unconfirmed."
   },
   "finish": {
     "name": "Start and finish line",
-    "at": 971.9,
+    "at": 1056.8,
     "source": "recon",
-    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed."
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed (the recording has no timestamps, so no sprint pattern can be read)."
   },
   "feedZone": {
     "name": "None on a criterium",
@@ -37,34 +37,42 @@
   },
   "sections": [
     {
-      "id": "start-and-first-turns",
-      "name": "Start and first turns",
+      "id": "gateway-avenue",
+      "name": "Gateway Avenue",
       "from": 0,
-      "to": 199.4,
+      "to": 215.4,
       "kind": "rolling",
       "source": "gpx"
     },
     {
-      "id": "long-straight",
-      "name": "Long straight",
-      "from": 199.4,
-      "to": 470.4,
+      "id": "collier-canyon-road",
+      "name": "Collier Canyon Road",
+      "from": 215.4,
+      "to": 483.9,
       "kind": "rolling",
       "source": "gpx"
     },
     {
-      "id": "back-turns",
-      "name": "Back turns",
-      "from": 470.4,
-      "to": 709.4,
+      "id": "constitution-drive",
+      "name": "Constitution Drive",
+      "from": 483.9,
+      "to": 751.1,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "shea-center-drive",
+      "name": "Shea Center Drive",
+      "from": 751.1,
+      "to": 1003.8,
       "kind": "rolling",
       "source": "gpx"
     },
     {
       "id": "last-leg",
       "name": "Last leg to the line",
-      "from": 709.4,
-      "to": 971.9,
+      "from": 1003.8,
+      "to": 1056.8,
       "kind": "rolling",
       "source": "gpx"
     }

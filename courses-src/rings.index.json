@@ -112,9 +112,9 @@
       "id": "early-birds",
       "name": "Early Bird Training Criterium",
       "shape": "loop",
-      "lapM": 1134.01462318118,
-      "climbM": 5.899999999999978,
-      "source": "route",
+      "lapM": 1056,
+      "climbM": 4.20000000000141,
+      "source": "compiled",
       "maxHeightM": 4
     },
     {

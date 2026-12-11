@@ -44,27 +44,27 @@
       "dependsOn": ["sheet"]
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
-        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
-        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "@code/src/courseDraft": "203e3f4d331de2169d6f27d7ac2e0fe8259cd1d4a3092ab22db217eca7cf96f0",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
+        "courses-src/early-birds/course.json": "3199e5307001fc6de841058717aefe613229bbbb70009e5af5f0a58d18e1bbd3",
+        "courses-src/early-birds/route.gpx": "a79addcb4ca9285f68e98d0dd5381ceb02da4fd6ec660af8e3d5d6146d3d50a7",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/early-birds/out/draft.json": "16d167982fbd964dbc6898dfa5f3bd4e2cd2dd88cdfb37b12271a6b3ae841365",
-        "courses-src/early-birds/out/game.json": "2ed0a1cc0bfa7dfe9b2fa6dade67836ec08afe728c79935864789a387d25f0de",
-        "courses-src/early-birds/out/report.md": "56caa7b483e9acea34118a4b59c84759de0666d037e581d4dfa82296449ca3d0",
-        "courses-src/early-birds/out/review.html": "657f5703e07b6db6c7e8d4136b4ff47945130fa3354fdcc2801782ce1eb72a38",
-        "courses-src/early-birds/out/ring.json": "8f0ed5087ccd932eb5025386fc88bb38468fd068ab9f353edee17ddf15897e49",
-        "courses-src/early-birds/out/road.json": "64dacf07cb38b3c5a44e8e81eefa04d6ea0882c3a220f7e1bb8cc1458c04a953"
+        "courses-src/early-birds/out/draft.json": "2a903771db823e0ceb67a639952adbb4ff379c539eb44c2fdebf5857a3ea5d91",
+        "courses-src/early-birds/out/game.json": "42f4a9ad190298829bb2b02ff5b47be99a698f54a0a444c046ab88efb080b4a7",
+        "courses-src/early-birds/out/report.md": "b3a878077c2f9acf6688d04b197c433955db93a255736332ee0d1fbdcae72f76",
+        "courses-src/early-birds/out/review.html": "7ed9d5d49ee33d4588ddc2362f76d160fe7a33ce8ab55bd4306e1014eabdb9fa",
+        "courses-src/early-birds/out/ring.json": "05c4c63154ecbd82be371bd20d28cca5df2c821246aa6e42199a63045255af2c",
+        "courses-src/early-birds/out/road.json": "c8cd606594a001ec1cb3f74aa0335fdf7b4ec3a40cab7881f1551a77319ebabf"
       },
       "versions": { "compiler": "course-draft/1", "schema": "course/1" },
       "dependsOn": []
