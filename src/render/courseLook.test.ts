@@ -96,3 +96,30 @@ it.each([undefined, {}])('uses a neutral season and city biome without a sheet: 
 it('uses a neutral season when neither source provides a date', () => {
   expect(lookForCourse('road', { route: { lengthM: 1000 } }, {}).season).toBe('unknown');
 });
+
+it.each([
+  'early-birds',
+  'helen-pool-fourth-of-july-criterium',
+  'oakland-grand-prix',
+  'dash-for-cash',
+  'shea-center-criterium',
+])('uses majority measured office frontage for %s', (id) => {
+  const look = lookForCourse(id, sheet(id), course(id));
+  expect(look.biome).toBe('business-park');
+  expect(look.stretches.every((s) => s.biome === 'business-park')).toBe(true);
+});
+it('does not turn missing or minority office evidence into an office park', () => {
+  for (const share of [0, 0.49])
+    expect(
+      lookForCourse(
+        'test',
+        { character: { shares: { 'commercial/office-park': share } } },
+        { shape: 'loop', kind: 'criterium' },
+      ).biome,
+    ).toBe('city-streets');
+});
+it('carries only loop crowd extents into the render summary', () => {
+  const dressing = { crowd: { beforeM: 60, afterM: 40 } };
+  expect(lookForCourse('test', {}, { shape: 'loop', dressing }).crowd).toEqual(dressing.crowd);
+  expect(lookForCourse('test', {}, { dressing }).crowd).toBeUndefined();
+});

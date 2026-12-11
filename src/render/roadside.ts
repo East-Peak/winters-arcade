@@ -1,3 +1,5 @@
+import { seatLot } from './lotPad';
+import { planFinishCrowd } from './finishCrowd';
 import { setbackAt } from './widthPlacement';
 import type { PlacementLedger } from './placementLedger';
 import { dressingFor } from './courseDressing';
@@ -55,6 +57,7 @@ export interface Placement {
   readonly lowDetail?: boolean;
   /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
+  readonly lotPad?: { width: number; depth: number; drop: number };
   readonly building?: {
     width: number;
     depth: number;
@@ -1087,8 +1090,20 @@ export function planRoadside(
     crew('referee', finish.at - 12, -1, true);
   }
   for (const feed of pieces(track.course, 'feed')) crew('marshal', feed.start, -1);
-  for (const bend of findBends(track, 0, track.length, 3, 250))
-    crew('marshal', bend.peak, bend.turn === 1 ? -1 : 1);
+  const finishCrowd = registeredLook(track.course.id)?.crowd;
+  if (finishCrowd && track.course.loop) {
+    c.out.push(
+      ...planFinishCrowd(track, finishCrowd, c.avoid).map((p) => ({
+        ...p,
+        y: surfaceAt(field, p.x, p.z) - 0.05,
+      })),
+    );
+    for (const corner of urbanCorners(track.course.id))
+      crew('marshal', corner.gameM, corner.turnDeg > 0 ? -1 : 1);
+  } else {
+    for (const bend of findBends(track, 0, track.length, 3, 250))
+      crew('marshal', bend.peak, bend.turn === 1 ? -1 : 1);
+  }
   const dressing = dressingFor(track.course.id);
   if (dressing) {
     // The evidence planner owns crowd placement on opted-in courses. Keep race mechanics/fixtures.
@@ -1114,6 +1129,7 @@ export function planRoadside(
       const onLot =
         town.buildings.includes(p as (typeof town.buildings)[number]) ||
         (p.prop === 'yardTree' && Math.abs(p.lateral) > 8) ||
+        p.prop === 'officeParking' ||
         p.prop === 'residentialYard' ||
         p.prop === 'parkLawn' ||
         (p.prop.startsWith('dressing') &&
@@ -1125,7 +1141,14 @@ export function planRoadside(
           'dressingWoodFence',
           'dressingWall',
         ].includes(p.prop);
-      c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
+      c.out.push(
+        track.course.id === 'early-birds' &&
+          (p.building?.frontage === 'commercial/office-park' || p.prop === 'officeParking')
+          ? seatLot(p, field)
+          : onLot
+            ? { ...p, y: surfaceAt(field, p.x, p.z) }
+            : p,
+      );
     }
     const reserved = measured?.occupied ?? town.buildings;
     c.feet.push(...reserved.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));

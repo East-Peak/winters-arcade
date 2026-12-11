@@ -3,6 +3,7 @@
   "race": { "hours": "unknown" },
   "kind": "criterium",
   "shape": "loop",
+  "dressing": { "crowd": { "beforeM": 60, "afterM": 40 } },
   "id": "early-birds",
   "units": "meters",
   "sources": {

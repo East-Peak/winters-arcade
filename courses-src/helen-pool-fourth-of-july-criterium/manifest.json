@@ -70,19 +70,19 @@
       "dependsOn": []
     },
     "look": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "@code/src/render": "2d8065c86cb4a9a2ec2e7fd5835ee3023fbe61285a2cbbe6644657c6e38735c8",
         "courses-src/helen-pool-fourth-of-july-criterium/course.json": "78f66fe23d467c463025b095a78ff841396f9ece2c25e3a24de69f62203c6a6a",
-        "courses-src/helen-pool-fourth-of-july-criterium/out/game.json": "dd456575df27b92f3b21ea84b2e0fd39a00c0cd68ee511794d117e743a384c1a",
+        "courses-src/helen-pool-fourth-of-july-criterium/out/game.json": "05664e81998bfa717470f33e7f3fae9a5727cb2d3b0ec8c3d35de3b99b9d4879",
         "courses-src/helen-pool-fourth-of-july-criterium/out/sheet.json": "e833d689c7e2d3c688452e9473916313446a410514e14bcfc9731144720b4e54",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-looks.mjs": "1c638a283671e30fe2abafa98717e85c421104f03d85e71f14a98a32585c6a64",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-looks.mjs": "9d86b2912fab4281a2d0ce7189b6616bde668b7cb659d4c8a827e9e93f47f090",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
       },
       "outputs": {
-        "courses-src/helen-pool-fourth-of-july-criterium/out/look.json": "1b6dcad6641f3a6403610eb5b3138595e54108b4712857284fb89435674fbe80"
+        "courses-src/helen-pool-fourth-of-july-criterium/out/look.json": "950e1e7b77070d75dacd3527b26bf64401d79de51c02535ae735b04effb81419"
       },
       "versions": { "compiler": "look/1", "kit": "scenery/1" },
       "dependsOn": ["sheet"]

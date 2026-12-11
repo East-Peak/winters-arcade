@@ -49,7 +49,8 @@ describe('compiled urban street plans', () => {
       expect(plan.placements.some((p) => p.prop === 'startGantry')).toBe(false);
       expect(plan.placements.some((p) => p.prop === 'crowdBarrier')).toBe(true);
       expect(plan.placements.some((p) => p.prop === 'lampPost')).toBe(
-        urbanStyle(track.course) === 'city-streets',
+        urbanStyle(track.course) === 'city-streets' ||
+          read(id, 'out/look').biome === 'business-park',
       );
     },
   );
@@ -68,7 +69,9 @@ describe('compiled urban street plans', () => {
     );
     expect(
       planUrban(track, urbanStyle(track.course), game.corners).buildings.every(
-        (p) => p.prop === 'officeBlock' && Math.abs(p.lateral) === 30,
+        (p) =>
+          p.prop === 'officeBlock' &&
+          Math.abs(p.lateral) === (read(id, 'out/look').biome === 'business-park' ? 40 : 30),
       ),
     ).toBe(true);
   });

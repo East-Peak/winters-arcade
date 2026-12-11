@@ -200,6 +200,17 @@ export function startGantry(b: PropBuilder): void {
 const family = 'town';
 export const townProps: PropSpec[] = [
   {
+    id: 'officeParking',
+    family,
+    budget: 120,
+    size: [30, 0.05, 8],
+    build: (b) => {
+      slab(b, [-15, 0, -4], [15, 0.04, 4], 0x737779, true);
+      for (let x = -12; x <= 12; x += 3)
+        slab(b, [x, 0.04, -3.5], [x + 0.08, 0.05, 1.5], PROP.signWhite, true);
+    },
+  },
+  {
     id: 'dedicationPlinth',
     family,
     budget: 24,

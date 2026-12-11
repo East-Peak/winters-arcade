@@ -34,6 +34,8 @@ export function planFrontage(
   existing: readonly StreetBox[] = [],
   dressing: CourseDressing | undefined = dressingFor(track.course.id),
 ) {
+  // Early Birds uses a toy-scale campus envelope; source measurements remain untouched.
+  const campus = track.course.id === 'early-birds' && style === 'business-park';
   const placements: Placement[] = [],
     buildings: StreetBox[] = [],
     occupied: StreetBox[] = [...existing];
@@ -97,22 +99,33 @@ export function planFrontage(
           occupied,
         );
   // Mapped boxes have priority. Neither collisions nor sparse mapping license a fake replacement.
-  for (const b of data.buildings) {
+  for (const measured of data.buildings) {
+    const office = campus && measured.class === 'commercial/office-park';
+    const b = office
+      ? {
+          ...measured,
+          width: Math.min(36, measured.width),
+          depth: Math.min(28, measured.depth),
+          height: Math.max(5, Math.min(8, measured.height)),
+        }
+      : measured;
     const s = gameAt(track.course, b.atM),
       side = Math.sign(b.lateral) || 1;
     const home = b.class === 'residential';
     const p = place(
-      b.facility ?? (home ? 'residentialHouse' : 'mappedBuilding'),
+      b.facility ?? (home ? 'residentialHouse' : office ? 'officeBlock' : 'mappedBuilding'),
       s,
       side,
-      Math.abs(b.lateral),
+      office ? track.roadWidth / 2 + 23 + b.depth / 2 : Math.abs(b.lateral),
       b.width / 2 + 0.02,
       b.depth / 2 + 0.02,
     );
     const box = {
       ...p,
       variant: Math.floor(hash2(Math.round(s), side, 91) * 24),
-      yaw: b.yaw - toWorld(track, s, 0).heading + (b.lateral * Math.sin(b.yaw) > 0 ? Math.PI : 0),
+      yaw: office
+        ? p.yaw
+        : b.yaw - toWorld(track, s, 0).heading + (b.lateral * Math.sin(b.yaw) > 0 ? Math.PI : 0),
       building: {
         width: b.width,
         depth: b.depth,
@@ -219,11 +232,59 @@ export function planFrontage(
       }
     }
   }
+  if (campus) {
+    // Keep the established street-tree row before filling lots behind it.
+    for (const p of planUrban(track, style, corners, actorScale).placements)
+      if (p.prop === 'yardTree') add({ ...p, hx: 4.5, hz: 4.5 });
+    // Known office runs use offices; unknown frontage keeps the selected campus style.
+    // No corner exclusion radius: the whole-footprint ledger checks the actual road ribbon.
+    const stations = [
+      ...corners.map((c) => c.gameM),
+      ...Array.from({ length: Math.ceil(track.length / 18) }, (_, i) => 9 + i * 18).filter(
+        (s) => s < track.length,
+      ),
+    ];
+    for (const s of stations) {
+      for (const side of [-1, 1]) {
+        const cls = at(s, side);
+        if (cls !== 'commercial/office-park' && cls !== 'unknown') continue;
+        const width = 24,
+          depth = 18;
+        const p = place(
+          'officeBlock',
+          s,
+          side,
+          track.roadWidth / 2 + 23 + depth / 2,
+          width / 2 + 0.02,
+          depth / 2 + 0.02,
+        );
+        add(
+          {
+            ...p,
+            building: {
+              width,
+              depth,
+              height: Math.floor(s / 36) % 2 ? 8 : 5,
+              home: false,
+              frontage: 'commercial/office-park',
+            },
+          },
+          true,
+        );
+        add(place('officeParking', s, side, track.roadWidth / 2 + 13 + 4, 15, 4));
+      }
+    }
+  }
   // Keep unknown's existing recipe. Retail and offices continue using their established kits.
   for (const recipe of [...new Set([style, 'city-streets', 'business-park'] as const)]) {
     if (!recipe) continue;
     const legacy = planUrban(track, recipe, corners, actorScale);
     for (const p of legacy.placements) {
+      if (
+        campus &&
+        (p.prop === 'officeBlock' || p.prop === 'officeParking' || p.prop === 'yardTree')
+      )
+        continue;
       if (dressing && p.prop === 'crowdBarrier') continue;
       if (dressingAt(dressing, p.s, Math.sign(p.lateral))?.frontage?.length === 0) continue;
       const cls = at(p.s, p.lateral),
@@ -238,13 +299,15 @@ export function planFrontage(
       if (p.prop === 'crowdBarrier' ? recipe !== style : want !== recipe) continue;
       const b = legacy.buildings.find((b) => b === p);
       const [hx, hz] =
-        p.prop === 'yardTree'
-          ? [4.5, 4.5]
-          : p.prop === 'crowdBarrier'
-            ? [0.35 * actorScale, 2.57 * actorScale]
-            : p.prop === 'lampPost'
-              ? [0.6 * actorScale, 0.6 * actorScale]
-              : [2.8, 1.2];
+        p.prop === 'officeParking'
+          ? [15, 4]
+          : p.prop === 'yardTree'
+            ? [4.5, 4.5]
+            : p.prop === 'crowdBarrier'
+              ? [0.35 * actorScale, 2.57 * actorScale]
+              : p.prop === 'lampPost'
+                ? [0.6 * actorScale, 0.6 * actorScale]
+                : [2.8, 1.2];
       const box =
         b && cls === 'industrial/warehouse'
           ? { ...b, prop: 'mappedBuilding' }

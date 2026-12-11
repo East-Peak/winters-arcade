@@ -2,14 +2,14 @@
   "hoursAssumed": true,
   "schema": 1,
   "id": "oakland-grand-prix",
-  "biome": "city-streets",
+  "biome": "business-park",
   "season": "gold",
   "lengthM": 1029,
   "stretches": [
     {
       "fromM": 0,
       "toM": 1029,
-      "biome": "city-streets",
+      "biome": "business-park",
       "density": 0,
       "crops": false,
       "orchard": 0

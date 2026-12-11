@@ -291,6 +291,46 @@
       "name": "draft-refill-start-keyboard",
       "query": "tutorial=draft&lesson&step=1&freeze=1",
       "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-finish-approach",
+      "query": "course=early-birds&at=1015&field=12&cam=high&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-first-corner",
+      "query": "course=early-birds&at=130&field=12&cam=high&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-finish-phone",
+      "query": "course=early-birds&at=1015&field=12&hud=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "early-birds-road-20",
+      "query": "course=early-birds&at=20&field=12&pos=1&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-road-260",
+      "query": "course=early-birds&at=260&field=12&pos=1&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-road-520",
+      "query": "course=early-birds&at=520&field=12&pos=1&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-road-800",
+      "query": "course=early-birds&at=800&field=12&pos=1&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-corner-frontage",
+      "query": "course=early-birds&at=130&field=12&pos=1&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

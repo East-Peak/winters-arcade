@@ -2,14 +2,14 @@
   "hoursAssumed": true,
   "schema": 1,
   "id": "dash-for-cash",
-  "biome": "city-streets",
+  "biome": "business-park",
   "season": "gold",
   "lengthM": 1344,
   "stretches": [
     {
       "fromM": 0,
       "toM": 1344,
-      "biome": "city-streets",
+      "biome": "business-park",
       "density": 0,
       "crops": false,
       "orchard": 0

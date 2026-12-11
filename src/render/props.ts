@@ -66,7 +66,7 @@ import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { vertexLit } from './vertexLit';
-import { type Figure, PropBuilder } from './props/propKit';
+import { type Figure, PropBuilder, slab } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
 import { drawsNothing, seenFromStart } from './cull';
 import { PALETTE } from './palette';
@@ -162,6 +162,12 @@ function plantProps(
         roadClosedBarrier(tile, p.variant ?? 6.4, PERSON_SCALE),
       );
       continue;
+    }
+    if (p.lotPad) {
+      const { width, depth, drop } = p.lotPad;
+      tile.at([p.x, p.y, p.z], p.yaw, () =>
+        slab(tile, [-width / 2, -drop, -depth / 2], [width / 2, 0, depth / 2], 0x969386, true),
+      );
     }
     if (p.building) {
       const b = p.building;

@@ -24,7 +24,13 @@ export interface LookWater {
   side: 'left' | 'right';
   kind: 'lake' | 'sea';
 }
+export interface FinishCrowd {
+  /** Game meters relative to the compiled finish line; wraps across a loop seam. */
+  beforeM: number;
+  afterM: number;
+}
 export interface CourseLook {
+  crowd?: FinishCrowd;
   frontage?: import('./frontageLook').FrontageLook;
   /** Visual assumptions only; never use assumed conditions for player-facing claims. */
   hoursAssumed?: boolean;
@@ -70,6 +76,11 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
           : 'unknown';
   const roads = list(s.roads).map(obj);
   const kind = str(c.kind) || str(obj(c.race).kind);
+  // A majority of both roadside lengths must be measured office frontage. Unknown
+  // is not office evidence; race type and road names are only fallback heuristics.
+  const officePark =
+    c.shape === 'loop' && num(obj(obj(s.character).shares)['commercial/office-park']) > 0.5;
+  const crowd = obj(obj(c.dressing).crowd);
   const coastal = num(obj(s.sea).nearestM, Infinity) <= 5000;
   const samples = list(s.points)
     .map(obj)
@@ -83,13 +94,15 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
       .map((r) => str(r.name))
       .join(' ')
       .toLowerCase();
-    const urban: Biome | undefined = /\b(airport|airfield|runway)\b/.test(names)
-      ? 'airport-flat-open'
-      : /\b(business|industrial|commerce|corporate)\b/.test(names)
-        ? 'business-park'
-        : /criterium|crit/i.test(kind)
-          ? 'city-streets'
-          : undefined;
+    const urban: Biome | undefined = officePark
+      ? 'business-park'
+      : /\b(airport|airfield|runway)\b/.test(names)
+        ? 'airport-flat-open'
+        : /\b(business|industrial|commerce|corporate)\b/.test(names)
+          ? 'business-park'
+          : /criterium|crit/i.test(kind)
+            ? 'city-streets'
+            : undefined;
     const sides = [obj(obj(p.trees).left), obj(obj(p.trees).right)];
     const cover = sides
       .map((x) => str(x.landCover))
@@ -144,6 +157,9 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
     sun = obj(obj(s.sun).atStart);
   const haze = clamp((coastal ? 0.5 : 0.1) + num(weather.rainyDayShare) * 0.4, 0, 0.8);
   return {
+    ...(c.shape === 'loop' && num(crowd.beforeM) > 0 && num(crowd.afterM) > 0
+      ? { crowd: { beforeM: num(crowd.beforeM), afterM: num(crowd.afterM) } }
+      : {}),
     ...(s.hoursAssumed === true ? { hoursAssumed: true } : {}),
     ...(s.seasonAssumed === true ? { seasonAssumed: true } : {}),
     schema: 1,
