@@ -100,4 +100,7 @@ it.each(FRONTAGE_COURSES)(
       calls: batches.size,
     });
   },
+  // Single worker (2026-12-10): Pine Flat 2.9 s, including ~2 s in
+  // planFrontage (also player loading work); full geometry coverage is intentional.
+  12_000,
 );

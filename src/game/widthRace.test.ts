@@ -137,10 +137,14 @@ describe('width-aware race corridor', () => {
         for (let j = 0; j < i; j++) violation ||= overlap(r, next.riders[j]!);
       }
       race = next;
+      // Check every tick through the pinch and expansion, then another 20 m
+      // beyond the 220 m exit for the last rider. Keep the cap so a stall fails.
+      if (race.riders.every((r) => r.s > 240)) break;
     }
     expect(violation).toBe(false);
-    expect(Math.min(...race.riders.map((r) => r.s))).toBeGreaterThan(220);
-  });
+    expect(Math.min(...race.riders.map((r) => r.s))).toBeGreaterThan(240);
+    // Single worker (2026-12-10): 1.33 s for the full field to clear the exit + 20 m.
+  }, 6_000);
 });
 
 it('reserves the same physical road for riders separated by a lap', () => {

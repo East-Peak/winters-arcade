@@ -160,5 +160,8 @@ it.each(ids)(
       readouts.dispose();
     }
   },
-  20_000,
+  // Single worker (2026-12-10): Cantua 16.4 s; profiling found 11.4 s in
+  // planWorld and 0.75 s in terrain setup. This is also player loading work:
+  // keep the full plan covered, but track its performance separately from timeouts.
+  70_000,
 );

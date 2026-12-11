@@ -81,29 +81,37 @@ it('keeps urban dressing within a bounded share of the 200k triangle / 345 call 
       row.push(p);
       tiles.set(key, row);
     }
+    // Bounds and both LOD totals are invariant across camera samples.
+    const batches = [...tiles.values()].map((row) => {
+      const xs = row.map((p) => p.x),
+        zs = row.map((p) => p.z);
+      const dx = Math.max(...xs) - Math.min(...xs),
+        dz = Math.max(...zs) - Math.min(...zs);
+      return {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        z: (Math.min(...zs) + Math.max(...zs)) / 2,
+        halfDiagonal: Math.hypot(dx, dz) / 2,
+        nearDistance: row[0]!.prop === 'yardTree' ? 115 : 80,
+        nearTriangles: row.reduce((n, p) => n + count(p.prop)[0], 0),
+        farTriangles: row.reduce((n, p) => n + count(p.prop)[1], 0),
+      };
+    });
     let worst = 0,
       calls = 0;
     for (const eye of track.samples.filter((_, i) => i % 4 === 0)) {
       let triangles = 0,
         visible = 0;
-      for (const row of tiles.values()) {
-        const xs = row.map((p) => p.x),
-          zs = row.map((p) => p.z);
-        const dx = Math.max(...xs) - Math.min(...xs),
-          dz = Math.max(...zs) - Math.min(...zs);
-        const x = (Math.min(...xs) + Math.max(...xs)) / 2,
-          z = (Math.min(...zs) + Math.max(...zs)) / 2;
+      for (const batch of batches) {
+        const { x, z, halfDiagonal } = batch;
         // Same 48 m street / 96 m tree batches and 20 m margin as buildProps;
         // include hysteresis and 20 m camera offset.
-        const near =
-          Math.hypot(eye.x - x, eye.z - z) - Math.hypot(dx, dz) / 2 - 20 <=
-          (row[0]!.prop === 'yardTree' ? 115 : 80);
+        const near = Math.hypot(eye.x - x, eye.z - z) - halfDiagonal - 20 <= batch.nearDistance;
         if (Math.hypot(eye.x - x, eye.z - z) > 1000) continue;
         const ex = x - eye.x,
           ez = z - eye.z;
         const depth = ex * Math.sin(eye.heading) - ez * Math.cos(eye.heading);
         const across = ex * Math.cos(eye.heading) + ez * Math.sin(eye.heading);
-        const radius = Math.hypot(dx, dz) / 2 + 40;
+        const radius = halfDiagonal + 40;
         // Wide 71-degree vertical FOV at 16:9, plus the batch sphere and camera lag.
         if (
           depth + radius >= -20 &&
@@ -111,7 +119,7 @@ it('keeps urban dressing within a bounded share of the 200k triangle / 345 call 
           Math.abs(across) <= Math.max(0, depth + 20) * 1.27 + radius * 2
         )
           visible++;
-        triangles += row.reduce((n, p) => n + count(p.prop)[near ? 0 : 1], 0);
+        triangles += near ? batch.nearTriangles : batch.farTriangles;
       }
       worst = Math.max(worst, triangles);
       calls = Math.max(calls, visible);
@@ -131,4 +139,6 @@ it('keeps urban dressing within a bounded share of the 200k triangle / 345 call 
   }
   console.table(rows);
   console.log(Object.fromEntries(counts));
-});
+  // Single worker (2026-12-10): 2.02 s after caching tile bounds/totals;
+  // ~1.98 s of the profile was planUrban across all 22 criteriums.
+}, 9_000);
