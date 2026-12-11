@@ -66,7 +66,20 @@ export function frontageBuilding(
     (recessed ? z - 1.5 : z) + 0.01,
     PROP.door,
   );
-  for (const side of [-1, 1]) {
+  if (frontage === 'commercial/office-park') {
+    // Continuous glazing reads at race-camera distance; the entrance breaks the lower band.
+    for (const y of height >= 7 ? [2, 5.5] : [2]) {
+      for (const [a, c] of [
+        [-x + 0.8, -1.2],
+        [1.2, x - 0.8],
+      ])
+        panel(b, 'front', a!, c!, y, y + 1.4, z + 0.01, PROP.glass);
+      panel(b, 'back', -x + 0.8, x - 0.8, y, y + 1.4, -z - 0.01, PROP.glass);
+      panel(b, 'left', -z + 0.8, z - 0.8, y, y + 1.4, -x - 0.01, PROP.glass);
+      panel(b, 'right', -z + 0.8, z - 0.8, y, y + 1.4, x + 0.01, PROP.glass);
+    }
+  }
+  for (const side of frontage === 'commercial/office-park' ? [] : [-1, 1]) {
     const u = side * x * 0.62,
       w = Math.min(0.6, width / 9);
     panel(b, 'front', u - w, u + w, height * 0.4, height * 0.8, z + 0.01, PROP.glass);

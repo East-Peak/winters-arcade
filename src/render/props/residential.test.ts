@@ -1,3 +1,5 @@
+import { Color } from 'three';
+import { PROP } from './propPalette';
 import { describeProps } from './propHarness';
 import { residentialProps, frontageBuilding } from './residential';
 import { PropBuilder } from './propKit';
@@ -48,4 +50,34 @@ it('offers six wall colors, roof colors and distinct bounded house plans', () =>
   }
   expect(colors.size).toBeGreaterThanOrEqual(6);
   expect(shapes.size).toBeGreaterThanOrEqual(4);
+});
+
+it('gives offices broad window ribbons on all four walls and a front entrance', () => {
+  const b = new PropBuilder();
+  frontageBuilding(b, 28, 20, 8, false, false, 'commercial/office-park');
+  const g = b.build();
+  const pos = g.getAttribute('position'),
+    color = g.getAttribute('color');
+  const glass = new Color(PROP.glass),
+    door = new Color(PROP.door);
+  const matching = (c: Color) =>
+    Array.from({ length: pos.count }, (_, i) => i).filter(
+      (i) =>
+        Math.abs(color.getX(i) - c.r) < 0.001 &&
+        Math.abs(color.getY(i) - c.g) < 0.001 &&
+        Math.abs(color.getZ(i) - c.b) < 0.001,
+    );
+  const windows = matching(glass);
+  for (const y of [2, 5.5]) {
+    const row = windows.filter((i) => Math.abs(pos.getY(i) - y) < 0.01);
+    expect(
+      Math.max(...row.map((i) => pos.getX(i))) - Math.min(...row.map((i) => pos.getX(i))),
+    ).toBeGreaterThan(25);
+    expect(
+      Math.max(...row.map((i) => pos.getZ(i))) - Math.min(...row.map((i) => pos.getZ(i))),
+    ).toBeGreaterThan(19);
+  }
+  expect(matching(door).length).toBeGreaterThanOrEqual(6);
+  expect(b.triangleCount).toBeLessThan(100);
+  g.dispose();
 });

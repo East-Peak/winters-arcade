@@ -326,6 +326,11 @@
       "name": "early-birds-road-800",
       "query": "course=early-birds&at=800&field=12&pos=1&cam=chase&hud=0&freeze=1",
       "viewport": "desktop"
+    },
+    {
+      "name": "early-birds-corner-frontage",
+      "query": "course=early-birds&at=130&field=12&pos=1&cam=side&hud=0&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

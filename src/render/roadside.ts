@@ -1,3 +1,4 @@
+import { seatLot } from './lotPad';
 import { planFinishCrowd } from './finishCrowd';
 import { setbackAt } from './widthPlacement';
 import type { PlacementLedger } from './placementLedger';
@@ -56,6 +57,7 @@ export interface Placement {
   readonly lowDetail?: boolean;
   /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
+  readonly lotPad?: { width: number; depth: number; drop: number };
   readonly building?: {
     width: number;
     depth: number;
@@ -1139,7 +1141,14 @@ export function planRoadside(
           'dressingWoodFence',
           'dressingWall',
         ].includes(p.prop);
-      c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
+      c.out.push(
+        track.course.id === 'early-birds' &&
+          (p.building?.frontage === 'commercial/office-park' || p.prop === 'officeParking')
+          ? seatLot(p, field)
+          : onLot
+            ? { ...p, y: surfaceAt(field, p.x, p.z) }
+            : p,
+      );
     }
     const reserved = measured?.occupied ?? town.buildings;
     c.feet.push(...reserved.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));
