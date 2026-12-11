@@ -1,16 +1,13 @@
+import { deferredView, afterPaint } from './app/deferredView';
+import { startupMark } from './app/startupTiming';
 import { bestsSuffix as raceBestsSuffix } from './ui/courseMemory';
 import { parseEffortMode, effortSuffix } from './game/sitIn';
 import { teachingRoadPoint } from './render/spotlight';
 import { centerLine } from './tutorial/centerLine';
-import { openRacerScreen } from './ui/racerScreen';
 import { parseLook, setupLookRace, lookReady, lookCost, lookFrame } from './app/look';
 import { tutorialLaunch, graduationTransition } from './tutorial/launch';
 import { createProgress, tutorialEntry, tutorialResumeSearch } from './tutorial/progress';
-import { createSession } from './tutorial/session';
-import { createPanel } from './tutorial/panel';
 import { tutorialDiscovery } from './tutorial/discovery';
-import { trainingTrack } from './tutorial/race';
-import { trainingKits } from './tutorial/kits';
 import { currentRacer, dressRacer, inspectRacer } from './render/playerAppearance';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
@@ -45,7 +42,6 @@ import { watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
 import { type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
-import { createStageView } from './app/stageView';
 import { parseLeaderFree } from './game/leaderFree';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
@@ -110,6 +106,8 @@ import { trackKeys } from './ui/pressGate';
 import { createPauseClock, createTimers } from './ui/timers';
 import { browserStore, createTracker } from './ui/tally';
 
+startupMark('main-module-start');
+
 function must<T extends Element>(selector: string): T {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`missing ${selector}`);
@@ -141,7 +139,9 @@ const store = (key: string) =>
 const trainingProgress = createProgress(store('winters-arcade.tutorial.v1'));
 const trainingEntry = tutorialEntry(params, trainingProgress.get());
 const trainingMode = tutorialLaunch(trainingEntry);
-const training = trainingEntry === null ? null : createSession(trainingEntry, trainingProgress);
+const tutorial = trainingEntry === null ? null : await import('./tutorial/runtime');
+const training =
+  trainingEntry === null ? null : tutorial!.createSession(trainingEntry, trainingProgress);
 let trainingActive = training !== null;
 const stage = must<HTMLElement>('#stage');
 /**
@@ -164,7 +164,7 @@ const effortMode = parseEffortMode(params);
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
 const kits = trainingMode?.paced
-  ? trainingKits(kitsFor(field), dressRacer(currentRacer(), 'early-birds').kit)
+  ? tutorial!.trainingKits(kitsFor(field), dressRacer(currentRacer(), 'early-birds').kit)
   : kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -268,6 +268,7 @@ const initialCourse = await resolveInspectionCourse(
   training !== null || DEV_AIDS,
   coursePick.get(),
 );
+startupMark('courses-ready');
 if (training && initialCourse !== 'early-birds') throw new Error('Early Birds could not load');
 // Only released picks persist; inspection never leaks into the next ordinary visit.
 if (COURSE_IDS.includes(initialCourse)) coursePick.set(initialCourse);
@@ -291,7 +292,7 @@ const lapsOn = (id: CourseId): number => {
 const { world, readoutsPort, reactions } = createWorlds(
   {
     leaderFree,
-    ...(trainingMode?.paced && { transformTrack: trainingTrack }),
+    ...(trainingMode?.paced && { transformTrack: tutorial!.trainingTrack }),
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),
@@ -371,6 +372,38 @@ const presenter = createPresenter({
 const titleLabels = (labels: CourseLabels, id: string): CourseLabels => ({
   ...labels,
   blurb: fieldBlurb(labels.blurb, id, fieldSize(id), capacity),
+});
+const stageView = deferredView(async () => {
+  const { createStageView } = await import('./app/stageView');
+  return createStageView({
+    onTutorial: () => location.assign(`${location.pathname}?tutorial`),
+    ...tutorialDiscovery(trainingProgress.get(), {
+      get length() {
+        return window.localStorage.length;
+      },
+      key: (index) => window.localStorage.key(index),
+      getItem: (key) => window.localStorage.getItem(key),
+    }),
+    ...(training && { skipLesson: () => training.command('skip') }),
+    titleMusic,
+    screens,
+    hud,
+    readouts: readoutsPort,
+    touch,
+    pauseButton,
+    bubble,
+    touchDevice,
+    stage: {
+      show: (entries, sink) => scene?.showPodium(entries, sink),
+      frame: (beside) => scene?.framePodium(beside),
+      hide: () => scene?.hidePodium(),
+    },
+    onNewRace: () => {
+      world.current.painter.reset();
+      // The podium's artwork is small and wanted only at the end of the race: fetch it a while after it begins.
+      setTimeout(() => scene?.warmPodium(), 3000);
+    },
+  });
 });
 const game = createGame({
   touch: touchDevice,
@@ -492,35 +525,7 @@ const game = createGame({
   pausables: bodyOff
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
-  view: createStageView({
-    onTutorial: () => location.assign(`${location.pathname}?tutorial`),
-    ...tutorialDiscovery(trainingProgress.get(), {
-      get length() {
-        return window.localStorage.length;
-      },
-      key: (index) => window.localStorage.key(index),
-      getItem: (key) => window.localStorage.getItem(key),
-    }),
-    ...(training && { skipLesson: () => training.command('skip') }),
-    titleMusic,
-    screens,
-    hud,
-    readouts: readoutsPort,
-    touch,
-    pauseButton,
-    bubble,
-    touchDevice,
-    stage: {
-      show: (entries, sink) => scene?.showPodium(entries, sink),
-      frame: (beside) => scene?.framePodium(beside),
-      hide: () => scene?.hidePodium(),
-    },
-    onNewRace: () => {
-      world.current.painter.reset();
-      // The podium's artwork is small and wanted only at the end of the race: fetch it a while after it begins.
-      setTimeout(() => scene?.warmPodium(), 3000);
-    },
-  }),
+  view: stageView.view,
   after: (fn, ms) => {
     const handle = setTimeout(fn, ms);
     return () => clearTimeout(handle);
@@ -531,7 +536,7 @@ const game = createGame({
   tuneOf: courseTune,
 });
 const trainingPanel = training
-  ? createPanel(
+  ? tutorial!.createPanel(
       () => training.command(),
       () => game.quit(),
       () => game.screen === 'racing',
@@ -613,6 +618,8 @@ if (probing) {
 }
 
 async function boot(): Promise<void> {
+  // Inspection and tutorial visits need their UI before capture or lesson setup.
+  if (look || training || fly) await stageView.mount();
   // Before any screen: they ask which keys were already down when they appeared.
   trackKeys(window);
   // Inspection never mounts the public title, whose highlight can replace the requested world.
@@ -687,7 +694,10 @@ async function boot(): Promise<void> {
     } else {
       game.inspectRace((race) => setupLookRace(race, world.current.track, look));
     }
-    if (look.racer) openRacerScreen(screens, () => undefined, true);
+    if (look.racer) {
+      const { openRacerScreen } = await import('./ui/racerScreen');
+      openRacerScreen(screens, () => undefined, true);
+    }
   }
   let lookLastFrame = 0;
 
@@ -770,7 +780,16 @@ async function boot(): Promise<void> {
       );
     const bakedBeforeDraw = drawn.bakeState.pending === 0;
     const inspectedView = look ? lookFrame(view, track) : view;
+    if (drawnFrames === 0) startupMark('first-render-start');
     drawn.render(motoChase === null ? inspectedView : placeMotoAhead(inspectedView, motoChase));
+    if (drawnFrames === 0) {
+      startupMark('first-rendered-frame');
+      if (!stageView.ready())
+        void afterPaint()
+          .then(() => stageView.mount())
+          .then(() => startupMark('screens-ready'))
+          .catch((error: unknown) => console.error('Screens could not load', error));
+    }
     // Paint after the camera and HUD are current, including frozen inspection frames.
     const layout = `${window.innerWidth}:${window.innerHeight}`;
     if (
@@ -822,3 +841,5 @@ if (params.has('riderlab')) void import('./riderlab/lab').then((lab) => lab.star
 else if (params.has('vehiclelab'))
   void import('./riderlab/vehicleLab').then((lab) => lab.startVehicleLab());
 else void boot();
+
+startupMark('main-module-evaluated');

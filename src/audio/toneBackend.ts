@@ -4,14 +4,13 @@
  * by the pure score / oneshots modules and the engine. Not unit-testable in
  * node (no AudioContext), so it is deliberately all configuration.
  */
-import { claimPlayback } from './session';
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
 import { ducksMusic, type OneShot, type OneShotNote, type VoiceName } from './oneshots';
 import { heartPair } from './heartbeat';
 import { claimVoice, startTracker } from './voicePool';
 import { noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
-import { TUNES, type Tune, type TuneId } from './tune';
+import { type Tune, type TuneId } from './tune';
 
 type Tone = typeof ToneModule;
 type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth | ToneModule.Synth;
@@ -767,46 +766,17 @@ class ToneBackend implements Backend {
   }
 }
 
-let attempt = 0;
-let pending: AudioContext | null = null;
-
-/** Re-wake the context of an attempt still in flight; called on every tap. */
-export function nudgeContext(): void {
-  pending?.resume().catch(() => {});
-}
-
-/**
- * Build the Tone backend. Everything before the first `await` runs inside the
- * caller's user gesture: the AudioContext is created and nudged awake there,
- * because iOS will not unlock one created or resumed after an await.
- */
-export async function loadToneBackend(tune: Tune = TUNES.a): Promise<Backend> {
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) throw new Error('Web Audio is not available');
-  claimPlayback(navigator);
-  const mine = ++attempt;
-  const ctx = new Ctor({ latencyHint: 'interactive' });
-  pending = ctx;
-  ctx.resume().catch(() => {});
-  const unlock = ctx.createBufferSource();
-  unlock.buffer = ctx.createBuffer(1, 1, 22050);
-  unlock.connect(ctx.destination);
-  unlock.start(0);
-
-  try {
-    const Tone = await import('tone');
-    if (mine !== attempt) throw new Error('superseded');
-    // `true` disposes the default context Tone made on import, which would otherwise run forever.
-    Tone.setContext(ctx, true);
-    await Tone.start();
-    if (mine !== attempt) throw new Error('superseded');
-    return new ToneBackend(Tone, ctx, tune);
-  } catch (err) {
-    ctx.close().catch(() => {});
-    throw err;
-  } finally {
-    if (pending === ctx) pending = null;
-  }
+/** Attach synths only after the caller has unlocked its context inside a user gesture. */
+export async function createToneBackend(
+  Tone: Tone,
+  ctx: AudioContext,
+  tune: Tune,
+  current: () => boolean,
+): Promise<Backend> {
+  if (!current()) throw new Error('superseded');
+  // Dispose Tone's default context; only the gesture-unlocked one should run.
+  Tone.setContext(ctx, true);
+  await Tone.start();
+  if (!current()) throw new Error('superseded');
+  return new ToneBackend(Tone, ctx, tune);
 }

@@ -2,6 +2,7 @@
 // Load budgets: actual cold menu + first-picker downloads and first frame on throttled "Fast 4G".
 // Total dist includes deferred courses and is reported separately, not mistaken for a cold download.
 // usage: npm run check:load   (builds first; serves dist/ with `vite preview`)
+import { startupSnapshot } from './lib/load-timing.mjs';
 import { devices } from 'playwright';
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -96,7 +97,7 @@ function installFrameProbe() {
   }, 10);
 }
 
-async function measure(browser, url, { blockFonts, net = NET }) {
+async function measure(browser, url, { blockFonts, net = NET, label }) {
   const context = await browser.newContext(DEVICE); // fresh context: cold cache
   try {
     const page = await context.newPage();
@@ -119,6 +120,15 @@ async function measure(browser, url, { blockFonts, net = NET }) {
       timeout: 60_000,
       polling: 50,
     });
+    const timing = await page.evaluate(() => ({
+      frame: window.__t.frame,
+      entries: performance.getEntries().map((entry) => entry.toJSON()),
+    }));
+    ledger.info(
+      'first-frame',
+      `startup ${label}`,
+      JSON.stringify(startupSnapshot(timing.entries, timing.frame)),
+    );
     await page.locator('[data-menu-id="single-race"]').click();
     await page.waitForFunction(() => window.__t?.button !== null);
     const t = await page.evaluate(() => ({
@@ -203,7 +213,8 @@ await withBrowserAndServer(async ({ browser, url }) => {
     ['fonts blocked', true],
   ]) {
     const runs = [];
-    for (let i = 0; i < RUNS; i++) runs.push(await measure(browser, url, { blockFonts }));
+    for (let i = 0; i < RUNS; i++)
+      runs.push(await measure(browser, url, { blockFonts, label: `${label} ${i + 1}/${RUNS}` }));
     const buttons = runs.map((r) => Math.round(r.button));
     const frames = runs.map((r) => Math.round(r.frame));
     table.push({ label, buttons, frames, fonts: runs[0].fonts, js: runs.map((r) => r.js) });
@@ -258,7 +269,11 @@ await withBrowserAndServer(async ({ browser, url }) => {
     'waits on Google Fonts?',
     `${delta > 100 ? 'YES' : 'no'}: first frame ${delta >= 0 ? '+' : ''}${delta} ms with live fonts vs blocked; font requests ended at ${JSON.stringify(live.fonts)} (fonts are injected by JS and never block the first frame if this is ~0)`,
   );
-  const slow = await measure(browser, url, { blockFonts: false, net: SLOW_NET });
+  const slow = await measure(browser, url, {
+    blockFonts: false,
+    label: 'Slow 4G 1/1',
+    net: SLOW_NET,
+  });
   ledger.info(
     'first-frame',
     'Slow 4G (informational)',

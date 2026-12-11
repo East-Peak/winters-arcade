@@ -3,7 +3,8 @@
     {
       "name": "main-menu-safe-portrait",
       "query": "",
-      "viewport": "phone-bars"
+      "viewport": "phone-bars",
+      "waitFor": "[data-menu-id=\"single-race\"]"
     },
     {
       "name": "main-menu-safe-landscape",

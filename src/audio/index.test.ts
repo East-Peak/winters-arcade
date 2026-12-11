@@ -39,6 +39,6 @@ describe('createAudioEngine', () => {
         /^(?:import|export)(?!\s+type)[^;]*?from\s+['"]tone['"]|^import\s+['"]tone['"]/m,
       );
     }
-    expect(readFileSync(`${__dirname}/toneBackend.ts`, 'utf8')).toContain("import('tone')");
+    expect(readFileSync(`${__dirname}/contextLoader.ts`, 'utf8')).toContain("import('tone')");
   });
 });

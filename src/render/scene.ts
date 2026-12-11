@@ -1,3 +1,4 @@
+import { startupMark } from '../app/startupTiming';
 import { buildTutorialCones, createTutorialSight } from './tutorialCones';
 import { centerLine } from '../tutorial/centerLine';
 import type { Footprint } from './roadside';
@@ -291,6 +292,7 @@ export class GameScene {
       antialias: options.look?.picture?.aa ?? false,
       powerPreference: 'high-performance',
     });
+    startupMark('renderer-created');
     // Phones reclaim the GPU from background tabs. Ask for it back and say so meanwhile.
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
@@ -308,7 +310,9 @@ export class GameScene {
     this.sun.position.set(...SUN.direction);
     this.scene.add(this.sun);
 
+    startupMark('title-scene-build-start');
     this.loadCourse(track);
+    startupMark('title-scene-build-end');
 
     const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
     const style = options.look?.style ?? 'toy';
