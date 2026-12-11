@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { sectionSpans } from '../../courseDraft/mapping';
 import { compileShape } from '../../test/courseShapes';
 import { createRace } from '../../game/race';
 import { sixRiders } from '../../game/testScene';
@@ -64,8 +65,10 @@ describe('new shapes on the minimap and HUD', () => {
       map.update(raceReadout({ ...race, riders: race.riders.map((r) => ({ ...r, s })) }, track));
       return location(map.root, '.wr-map-you');
     };
-    const up = track.course.sectors[0]!;
-    const down = track.course.sectors[1]!;
+    const [up, down] = sectionSpans(track.course.sectors) as [
+      (typeof track.course.sectors)[number],
+      (typeof track.course.sectors)[number],
+    ];
     expect(at(up.gameEnd / 2)).toEqual(at(down.gameStart + (down.gameEnd - down.gameStart) / 2));
     expect(at(up.gameEnd)).not.toEqual(at(0));
   });

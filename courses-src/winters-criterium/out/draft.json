@@ -132,8 +132,20 @@
     {
       "name": "start-straight",
       "gameStart": 0,
-      "gameEnd": 111.95524444365735,
+      "gameEnd": 103.10078979593582,
       "realStartM": 0,
+      "realEndM": 99.27716676700773,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "start-straight",
+      "gameStart": 103.10078979593582,
+      "gameEnd": 113.71480742797843,
+      "realStartM": 99.27716676700773,
       "realEndM": 109.34973637961338,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -143,9 +155,45 @@
     },
     {
       "name": "downtown-first",
-      "gameStart": 111.95524444365735,
-      "gameEnd": 487.3345934606261,
+      "gameStart": 113.71480742797843,
+      "gameEnd": 220.30436248109913,
       "realStartM": 109.34973637961338,
+      "realEndM": 210.50188728692314,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-first",
+      "gameStart": 220.30436248109913,
+      "gameEnd": 316.2118377149292,
+      "realStartM": 210.50188728692314,
+      "realEndM": 310.2861295494539,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-first",
+      "gameStart": 316.2118377149292,
+      "gameEnd": 470.10520146989495,
+      "realStartM": 310.2861295494539,
+      "realEndM": 466.52841532884247,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-first",
+      "gameStart": 470.10520146989495,
+      "gameEnd": 480.0977769475125,
+      "realStartM": 466.52841532884247,
       "realEndM": 475.99297012302287,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -155,9 +203,33 @@
     },
     {
       "name": "downtown-second",
-      "gameStart": 487.3345934606261,
-      "gameEnd": 854.4819392096788,
+      "gameStart": 480.0977769475125,
+      "gameEnd": 567.9079375208711,
       "realStartM": 475.99297012302287,
+      "realEndM": 559.1631276158416,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-second",
+      "gameStart": 567.9079375208711,
+      "gameEnd": 841.8968111324676,
+      "realStartM": 559.1631276158416,
+      "realEndM": 824.4141464378026,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-second",
+      "gameStart": 841.8968111324676,
+      "gameEnd": 852.5639266786601,
+      "realStartM": 824.4141464378026,
       "realEndM": 834.5957820738138,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -167,7 +239,7 @@
     },
     {
       "name": "finish-straight",
-      "gameStart": 854.4819392096788,
+      "gameStart": 852.5639266786601,
       "gameEnd": 936.8019718888386,
       "realStartM": 834.5957820738138,
       "realEndM": 915,
@@ -276,27 +348,27 @@
     },
     "section:start-straight:end": {
       "realM": 109.34973637961338,
-      "gameM": 111.95524444365735
+      "gameM": 113.71480742797843
     },
     "section:downtown-first:start": {
       "realM": 109.34973637961338,
-      "gameM": 111.95524444365735
+      "gameM": 113.71480742797843
     },
     "section:downtown-first:end": {
       "realM": 475.99297012302287,
-      "gameM": 487.3345934606261
+      "gameM": 480.0977769475125
     },
     "section:downtown-second:start": {
       "realM": 475.99297012302287,
-      "gameM": 487.3345934606261
+      "gameM": 480.0977769475125
     },
     "section:downtown-second:end": {
       "realM": 834.5957820738138,
-      "gameM": 854.4819392096788
+      "gameM": 852.5639266786601
     },
     "section:finish-straight:start": {
       "realM": 834.5957820738138,
-      "gameM": 854.4819392096788
+      "gameM": 852.5639266786601
     },
     "section:finish-straight:end": {
       "realM": 915,

@@ -3,25 +3,25 @@
   "course": "copper-valley-circuit-race",
   "stages": {
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/copper-valley-circuit-race/course.json": "6898788c1edb019fddb8d9a4dec71bb31e0ec2e6e55683b6d4622a11fd23b5d2",
         "courses-src/copper-valley-circuit-race/route.gpx": "7f0d0356011c838e796d9e273968fd3ca8a5ffe84fdb3d2361f251936cf36ecb",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/copper-valley-circuit-race/out/draft.json": "61dff8996e4eb3cd1d033cac0926da00b9ea2606f2c200e88ba42018f4ed4cba",
-        "courses-src/copper-valley-circuit-race/out/game.json": "a8c2b1d2a02488ee45d3e705cd92fe2aca81fb22b44f4678d36490587234cf02",
-        "courses-src/copper-valley-circuit-race/out/report.md": "cc5be4794552057366a5efd6a44a4d5ce8e2758ff88e5e619758d9007d9bac1a",
-        "courses-src/copper-valley-circuit-race/out/review.html": "f905182c039965a1d80628f1e1390ce55b1e588a00b9a082ec3b80379386fe51",
+        "courses-src/copper-valley-circuit-race/out/draft.json": "869fe3d4204e0ea4b0afa14f55e1ad15b5a1ca4e2cb5b2a1861568111bd026a9",
+        "courses-src/copper-valley-circuit-race/out/game.json": "cbad6794bb223975eaa221639eb6889b68fccdb7729c32e3cf39be2c3fbc4ffd",
+        "courses-src/copper-valley-circuit-race/out/report.md": "8625445f9e0ae4ea24c93e31f1c8396a8d569fc8c2536abcd84683203de9fc70",
+        "courses-src/copper-valley-circuit-race/out/review.html": "564b2e5fee249a1c7461491752c03d1fef4161c0e6d2fdbed2bf2f627ee8b089",
         "courses-src/copper-valley-circuit-race/out/ring.json": "ad5a52355782990ce24fe342279572937f90e9746c0a9042fdcb50fab6ad4f5a",
         "courses-src/copper-valley-circuit-race/out/road.json": "e52ca30cdf9856cf8a3e2f7d92fc37ebff8e60a6c16fb4e3b704f1bb2ea37f4d"
       },

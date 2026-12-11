@@ -35,7 +35,7 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Start straight | 109.34973637961338 | 111.95524444365735 | 0.5 % | 0.0 % | 0.0 % |
-| Downtown streets, first part | 366.6432337434095 | 375.3793490169687 | -0.2 % | 0.0 % | 0.0 % |
-| Downtown streets, second part | 358.6028119507909 | 367.1473457490527 | 0.0 % | 0.0 % | 0.0 % |
-| Finish straight | 80.40421792618622 | 82.3200326791598 | 0.1 % | 0.0 % | 0.0 % |
+| Start straight | 109.34973637961338 | 113.71480742797843 | 0.5 % | 0.0 % | 0.0 % |
+| Downtown streets, first part | 366.6432337434095 | 366.3829695195341 | -0.2 % | 0.0 % | 0.0 % |
+| Downtown streets, second part | 358.6028119507909 | 372.4661497311476 | 0.0 % | 0.0 % | 0.0 % |
+| Finish straight | 80.40421792618622 | 84.23804521017848 | 0.1 % | 0.0 % | 0.0 % |

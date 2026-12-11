@@ -152,7 +152,7 @@ it('shows the pack ahead in 40-rider and pinch captures, including a high view',
     packs['cats-hill'].shots.some((shot: { query: string }) => {
       const q = new URLSearchParams(shot.query);
       return (
-        q.get('field') === '40' && q.get('cam') === 'high' && q.get('at') === '549.4942733774684'
+        q.get('field') === '40' && q.get('cam') === 'high' && q.get('at') === '548.962157595138'
       );
     }),
   ).toBe(true);

@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/santa-cruz-classic-criterium/course.json": "b1020784eff23cbf5e8e20bef96864e43390de224008ce5bd433deb01bc37639",
         "courses-src/santa-cruz-classic-criterium/route.gpx": "3b46fa0ace1e83a6fd30f7d96b9788e3dfa806354974b548cf0baa1c6904dadb",
@@ -59,10 +59,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/santa-cruz-classic-criterium/out/draft.json": "620819dfd19bc1c756343e4d51cd8bad097dbe1cc0ff88fce07d0c9338774338",
-        "courses-src/santa-cruz-classic-criterium/out/game.json": "f76e426d6d70318a85f85e433cf4f134cb67c1c96a5305b882204710d94455c4",
-        "courses-src/santa-cruz-classic-criterium/out/report.md": "2adb18922d253551a65ff06e4052ac7dbf67eeddcc7d378ad18166bd0920e63e",
-        "courses-src/santa-cruz-classic-criterium/out/review.html": "977bcc8523a21fc185b77c919afb8946482691f6c0704fc86e160fff5ffdbd78",
+        "courses-src/santa-cruz-classic-criterium/out/draft.json": "88154c85513c4acef63a7882cbfcf106033f25492bc3ff76f835e3f2bc5ba3ed",
+        "courses-src/santa-cruz-classic-criterium/out/game.json": "3930daef83d242674937eb1d5b2fb67654fd03786034a8ad5a48f4a115e6ebd7",
+        "courses-src/santa-cruz-classic-criterium/out/report.md": "d61735fdfbcf81f259fda3d54ab53bdbcce2ec7dd78241e06e680bce364a666d",
+        "courses-src/santa-cruz-classic-criterium/out/review.html": "4053c900627b482b305c60c18f535a0a0a54dbe11a4fc2ba7bd6b9fcd12dd473",
         "courses-src/santa-cruz-classic-criterium/out/ring.json": "298fda9ab241acbc494c77d58f982e6012dbe8e97439733156015dc5cf7cd741",
         "courses-src/santa-cruz-classic-criterium/out/road.json": "8cd9c2056054e15548015da8383fed806e9b52f7f223e9fe74a41ccebd6ca8bf"
       },

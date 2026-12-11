@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/shea-center-criterium/course.json": "45739b444c5b51d8b84765f0968cbbcc33b91b2dc6d92e671ad5aeac631f055a",
         "courses-src/shea-center-criterium/route.gpx": "d262190e40f29e26b553006b287d09ded412b854d7ed7729f0a652569d56b839",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/shea-center-criterium/out/draft.json": "f21b6807f2748ee582de7fa6afe2bfa747bd1e057856111492cdbef15cc0d93d",
-        "courses-src/shea-center-criterium/out/game.json": "7339dea96de500bfd5c5cb312c3d4bf1b642bbc4509eb1ae91c51fb3490f1520",
-        "courses-src/shea-center-criterium/out/report.md": "aba250265289779732afc72961781a38f926c9a18daafee567531d17a546f940",
-        "courses-src/shea-center-criterium/out/review.html": "b61f81ef159e516b6c9fbf283dcc03d87dade0f38711729ee7983e525dcf7993",
+        "courses-src/shea-center-criterium/out/draft.json": "5cc4fca4e66d752139755290b6306a90db373e6be6de2c268c161d0f9911dcb9",
+        "courses-src/shea-center-criterium/out/game.json": "be317cabf595b68e872e6e90f78dc2db819c8ffa3caefc7ad4b6081dc306fec6",
+        "courses-src/shea-center-criterium/out/report.md": "fdaecbbb10cbba617213256cc20fb18565cf905203a75f498529b5237869e26b",
+        "courses-src/shea-center-criterium/out/review.html": "4e6696043480d1be9ba4cbc443dd351254af86da1b7bd8041540b62cf512a919",
         "courses-src/shea-center-criterium/out/ring.json": "788904a7601d7b6d88885f9c2ce40c20762d1e99f1a64ce6678d4bbd19940545",
         "courses-src/shea-center-criterium/out/road.json": "33c55a84d7e0bed4be7295858b663fa91cf67434b4dc132066faec99495eed47"
       },

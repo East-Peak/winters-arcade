@@ -21974,7 +21974,7 @@
     {
       "name": "junction-rollers",
       "gameStart": 0,
-      "gameEnd": 1609.118891881493,
+      "gameEnd": 1608.975929251434,
       "realStartM": 0,
       "realEndM": 1609.118891881493,
       "turnScale": 1,
@@ -21985,8 +21985,8 @@
     },
     {
       "name": "oil-land-descent",
-      "gameStart": 1609.118891881493,
-      "gameEnd": 7241.035013466719,
+      "gameStart": 1608.975929251434,
+      "gameEnd": 7240.391681631454,
       "realStartM": 1609.118891881493,
       "realEndM": 7241.035013466719,
       "turnScale": 1,
@@ -21997,8 +21997,8 @@
     },
     {
       "name": "farmland-out",
-      "gameStart": 7241.035013466719,
-      "gameEnd": 20902.454405540593,
+      "gameStart": 7240.391681631454,
+      "gameEnd": 20900.59732097613,
       "realStartM": 7241.035013466719,
       "realEndM": 20902.454405540593,
       "turnScale": 1,
@@ -22009,9 +22009,21 @@
     },
     {
       "name": "farmland-back",
-      "gameStart": 20902.454405540593,
-      "gameEnd": 35239.703732204696,
+      "gameStart": 20900.59732097613,
+      "gameEnd": 20908.60772511446,
       "realStartM": 20902.454405540593,
+      "realEndM": 20910.465521428818,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "farmland-back",
+      "gameStart": 20908.60772511446,
+      "gameEnd": 35239.119016975994,
+      "realStartM": 20910.465521428818,
       "realEndM": 35239.703732204696,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -22021,8 +22033,8 @@
     },
     {
       "name": "finish-climb",
-      "gameStart": 35239.703732204696,
-      "gameEnd": 38570.57983839938,
+      "gameStart": 35239.119016975994,
+      "gameEnd": 38570.29105483899,
       "realStartM": 35239.703732204696,
       "realEndM": 38570.57983839938,
       "turnScale": 1,
@@ -22033,7 +22045,7 @@
     },
     {
       "name": "south-turnaround",
-      "gameStart": 38570.57983839938,
+      "gameStart": 38570.29105483899,
       "gameEnd": 41821,
       "realStartM": 38570.57983839938,
       "realEndM": 41821,
@@ -22510,12 +22522,12 @@
     {
       "kind": "kite",
       "id": "kite",
-      "at": 38171
+      "at": 38170
     },
     {
       "kind": "finish",
       "id": "finish",
-      "at": 38571
+      "at": 38570
     },
     {
       "kind": "cup",

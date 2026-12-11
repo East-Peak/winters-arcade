@@ -119,6 +119,7 @@ it('places every corner target on the center of its compiled arc', () => {
     const arc = game.geometry!.pieces.find((piece) => {
       const center = at + piece.length / 2;
       at += piece.length;
+      if (corner.realM === 0) return piece === game.geometry!.pieces[0];
       return piece.curvature !== 0 && Math.abs(center - corner.gameM) < 0.001;
     });
     expect(arc).toBeDefined();

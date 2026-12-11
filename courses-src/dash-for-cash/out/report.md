@@ -35,6 +35,6 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Franklin Drive | 399.17604790419165 | 397.51089211682523 | -0.1 % | 0.0 % | 0.0 % |
-| Franklin Drive east leg | 272.01916167664666 | 270.88443857961073 | 0.1 % | 0.0 % | 0.0 % |
-| Johnson Drive | 672.8047904191617 | 669.998197196907 | 0.0 % | 0.1 % | 0.1 % |
+| Franklin Drive | 399.17604790419165 | 401.37025319005295 | -0.1 % | 0.0 % | 0.0 % |
+| Franklin Drive east leg | 272.01916167664666 | 265.5432994263109 | 0.1 % | 0.0 % | 0.0 % |
+| Johnson Drive | 672.8047904191617 | 671.4799752769791 | 0.0 % | 0.1 % | 0.1 % |

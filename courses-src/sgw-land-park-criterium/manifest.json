@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/sgw-land-park-criterium/course.json": "7e41a2419ec6181516ae438dfbc770a83827de55e5d732bb9fd80cc2831e048f",
         "courses-src/sgw-land-park-criterium/route.gpx": "6a4b2b890fee2c9775dfa2d0f31bbe6735144a604a96260c4b3e5ce1bac7287f",
@@ -59,10 +59,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/sgw-land-park-criterium/out/draft.json": "157513cb15194d42ad68f4e1d5feec1fd79902381c37bbe853c2b73ca4df4479",
-        "courses-src/sgw-land-park-criterium/out/game.json": "48ceb3090391759174d1ce6776f9108bb68bd7d6eb67716665635c1dad1f2dfe",
-        "courses-src/sgw-land-park-criterium/out/report.md": "7714b3bb3be255bf904ed831793ebf15fbed86ff714d166fe670613f65324411",
-        "courses-src/sgw-land-park-criterium/out/review.html": "8053fd13fa51e3abdcbfd16b5407a27880ca947ace4a77a2ed0f890f56a13c8c",
+        "courses-src/sgw-land-park-criterium/out/draft.json": "462590a859ce398941d141394af9a7ee544c4786f66a605720c381f6e123b552",
+        "courses-src/sgw-land-park-criterium/out/game.json": "dd43053ac6c476c60f0341d3854b47958b80e21f63ab56bd29270fcba22f4a97",
+        "courses-src/sgw-land-park-criterium/out/report.md": "251f2a48f951426122176f2797756dd8ec8911b80f2912394d8636820bed8113",
+        "courses-src/sgw-land-park-criterium/out/review.html": "956399367096fa5f7a734b09e2e79f09f7b484a4f06c4f94c33ab0e52acdbb31",
         "courses-src/sgw-land-park-criterium/out/ring.json": "1e658005853564f759898ee135768505bb289a1a065a24c1e6c880dd2f27ce56",
         "courses-src/sgw-land-park-criterium/out/road.json": "d6ee051a228f2d7af15a1a3ff09972f597cff108733dff0f5e377ee58e589320"
       },

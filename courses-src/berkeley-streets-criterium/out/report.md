@@ -35,7 +35,7 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Hearst Avenue and Grant Street | 191.5801652892562 | 192.39338454409338 | 1.0 % | 0.0 % | 0.0 % |
-| Berkeley Way | 399.2595041322313 | 400.954280394413 | -2.5 % | 0.0 % | 0.0 % |
-| California Street | 96.59504132231405 | 97.00506783735807 | 0.1 % | 0.0 % | 0.0 % |
-| Hearst Avenue up to the line | 286.5652892561984 | 287.78170125082886 | 2.8 % | 0.0 % | 0.0 % |
+| Hearst Avenue and Grant Street | 191.5801652892562 | 182.38343701823746 | 1.0 % | 0.0 % | 0.0 % |
+| Berkeley Way | 399.2595041322313 | 407.7198013625763 | -2.5 % | 0.0 % | 0.0 % |
+| California Street | 96.59504132231405 | 90.50000952893618 | 0.1 % | 0.0 % | 0.0 % |
+| Hearst Avenue up to the line | 286.5652892561984 | 297.53118611694333 | 2.8 % | 0.0 % | 0.0 % |

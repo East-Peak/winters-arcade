@@ -35,8 +35,8 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Finish straight to Turn 2 | 361 | 360.9780015599554 | -0.1 % | 0.3 % | 0.3 % |
-| Turns 2 and 3 | 97 | 96.99408906181628 | 0.8 % | 0.0 % | 0.0 % |
-| The small hill | 262 | 261.9840343731532 | 2.7 % | 0.0 % | 0.0 % |
-| Run down from the hill | 357 | 356.97824530998366 | -1.9 % | 0.0 % | 0.0 % |
-| Last turns to the line | 153.0999999999999 | 153.09067046767063 | -0.6 % | 0.0 % | 0.0 % |
+| Finish straight to Turn 2 | 361 | 375.92472665865876 | -0.1 % | 0.3 % | 0.3 % |
+| Turns 2 and 3 | 97 | 91.85882201172467 | 0.8 % | 0.0 % | 0.0 % |
+| The small hill | 262 | 258.01687223917133 | 2.7 % | 0.0 % | 0.0 % |
+| Run down from the hill | 357 | 364.8622626608228 | -1.9 % | 0.0 % | 0.0 % |
+| Last turns to the line | 153.0999999999999 | 139.36235720220157 | -0.6 % | 0.0 % | 0.0 % |

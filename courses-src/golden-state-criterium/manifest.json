@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/golden-state-criterium/course.json": "545ee84d8401937963352f02933dbf411035501a13c526c7e40332abbd060437",
         "courses-src/golden-state-criterium/route.gpx": "847a44ed6d9f36ffea4f25fbb4709fd8a6c49a4c2aecf93d0d1fee61be02dd25",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/golden-state-criterium/out/draft.json": "1f7a821f402ea053348ca6abed29d0abc8a871243cabac5f85fd14d0ea7cb3f8",
-        "courses-src/golden-state-criterium/out/game.json": "55f7ca3d2d6605853bda9ab6b2e294c246b28f8a7cd1d3c93e81d3bccbb31fb6",
-        "courses-src/golden-state-criterium/out/report.md": "d52c6960ee27e2232db6a7c2e4e2cade485656eda58df1531611b217e5d074dd",
-        "courses-src/golden-state-criterium/out/review.html": "91aaf4af897b4f54957e1b6c57598efa7e6a47b0894631bde28adb36d8233326",
+        "courses-src/golden-state-criterium/out/draft.json": "3e820bab34a0ca9fddf224b337d986f36f421ab75f603845545c2f83e3818531",
+        "courses-src/golden-state-criterium/out/game.json": "574c5bc33bf0ff767b5ddffd77a891a3051be18859b56ec29cf58c25cddc3f58",
+        "courses-src/golden-state-criterium/out/report.md": "c117b8d2f0bb5461a1c7ccf3082af5dc8af2636aa0f112e50967dc4529721fb3",
+        "courses-src/golden-state-criterium/out/review.html": "1c4bc0032511d5240ff15f1c722b1cb54a3cf1974b550f2d0c711b02e696a333",
         "courses-src/golden-state-criterium/out/ring.json": "c6feebfd853e5b8dc3afec2612b9425b5b048ec6b1fd0e6ff1e896ab735124bb",
         "courses-src/golden-state-criterium/out/road.json": "3d70005c9c5afcae6bc250265d939f340a7b54e8cb1bae18e2848a2859dcc5a5"
       },

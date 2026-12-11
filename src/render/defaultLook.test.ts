@@ -88,3 +88,21 @@ it('retains the three-argument fallback when both survey inputs are absent', asy
     season: 'unknown',
   });
 });
+
+it('maps continuously through a sub-meter sector fragment and clamps at route ends', async () => {
+  const { gameAt } = await import('./defaultLook');
+  const base = preview();
+  const sectors = [
+    { ...base.sectors[0]!, realStartM: 0, realEndM: 10, gameStart: 0, gameEnd: 9 },
+    { ...base.sectors[0]!, realStartM: 10, realEndM: 10.745, gameStart: 9, gameEnd: 9.7 },
+    { ...base.sectors[0]!, realStartM: 10.745, realEndM: 20, gameStart: 9.7, gameEnd: 19 },
+  ];
+  const course = { ...base, sectors };
+  expect(gameAt(course, 10.3725)).toBeCloseTo(9.35, 10);
+  for (const s of sectors) {
+    expect(gameAt(course, s.realEndM - 1e-9)).toBeCloseTo(s.gameEnd, 7);
+    expect(gameAt(course, s.realEndM)).toBe(s.gameEnd);
+  }
+  expect(gameAt(course, -1)).toBe(0);
+  expect(gameAt(course, 21)).toBe(19);
+});

@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/winters-criterium/course.json": "f1a3e18a7a2947d5ba7c270409596e116f7a1ffd6d059fef26ba31d634c7df10",
         "courses-src/winters-criterium/route.gpx": "85c34211d594231b1627d8b11e1672e713b54e5a3fbe22382ab1e0f9f2465c8f",
@@ -59,10 +59,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/winters-criterium/out/draft.json": "e7993c92ff9fc0cc27ea700cdc39dc007df6ec676f9fee58cdf61efa22bf9554",
-        "courses-src/winters-criterium/out/game.json": "34b15fc63e64c4ad0ed30713280c2a5025d9f610f163f018771ca923d18aee8d",
-        "courses-src/winters-criterium/out/report.md": "a14afd679b735d1d9710a747d50e980a408212dbf2dbbde53e6400d4b1ab1d9e",
-        "courses-src/winters-criterium/out/review.html": "d2a2ecb2211ce75c5fdcd362ea7a2aa7dd03d30cad00b1845c11438f20b72d20",
+        "courses-src/winters-criterium/out/draft.json": "666a591aea70836cd3818db1a1590b3a0354bf3ea1c67ce91afd6dec3d94f97a",
+        "courses-src/winters-criterium/out/game.json": "01d9e942676d5d1a2a0d155945a33b6c3391a8bb9b625d15fd5398d0010d84d8",
+        "courses-src/winters-criterium/out/report.md": "03c1fa63945d033fcdd42455a5a86e8037878044be91a08ef75c990cc4faf5ca",
+        "courses-src/winters-criterium/out/review.html": "60f97ffeae567368ac86098bfb1f1cea3ba74c89b0adc39633ef79967da9f7d2",
         "courses-src/winters-criterium/out/ring.json": "591442659e603e1cda064ef9c9ef24efbbefca9c5d42b41952c73245601c2d57",
         "courses-src/winters-criterium/out/road.json": "df1e16a299d35f6adffd31b73281f99a8616da1c0c6b02d66c4de341ed144dc8"
       },

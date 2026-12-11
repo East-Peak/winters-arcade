@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "d11ead9449fb839e67d717fd14c88492a570fece6cba50454737ad88340e7dc7",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/il-giro-di-san-francisco/course.json": "0a88a8cc4e8fd1a0718933ce67d97fd883bf868a54dec5d94c0a3869fda7e666",
         "courses-src/il-giro-di-san-francisco/route.gpx": "0fab817a309c4ea18c2ccefb9b650a441e9c25a550826d90fc974b61fdd3d9a7",
@@ -39,10 +39,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/il-giro-di-san-francisco/out/draft.json": "9a4dd302ff53cd634c6c412ee001a191fa35094014bfa8f61a34d4c144c339e5",
-        "courses-src/il-giro-di-san-francisco/out/game.json": "91f6ee75008ad542cc77b80485aa638813f295244ea49756b45c956ef3ad7942",
-        "courses-src/il-giro-di-san-francisco/out/report.md": "5419bc46be7d15643648d24ca5229c813752646dcb644c1474b1b301cc8688d7",
-        "courses-src/il-giro-di-san-francisco/out/review.html": "81b339dec9f4220241a5e2991c67b362e85b16fc4b83f24647a9b3ea6751143f",
+        "courses-src/il-giro-di-san-francisco/out/draft.json": "f4b3a2d1db04f2e073406dba43daf269e9dff43f25d9048666875f542f7ad187",
+        "courses-src/il-giro-di-san-francisco/out/game.json": "364d66821f648ec45e4aa92d442d8c907cfc17ac7b9047917a80060cf6706c5b",
+        "courses-src/il-giro-di-san-francisco/out/report.md": "8d7b840abc262638316acba57ec1815b97e2f04cd3b3ea373e2e6adfc7c44f18",
+        "courses-src/il-giro-di-san-francisco/out/review.html": "dcb6961d4f0ee894496aba8610abb461244fcdd71ac6f84fed1b9983c2385a06",
         "courses-src/il-giro-di-san-francisco/out/ring.json": "03662c5a80cc2495ab69e308bf0c063a55e8525a93f4a81b84dd721d584a7f08",
         "courses-src/il-giro-di-san-francisco/out/road.json": "5b3e2bd8675261878ef12c9afa9a47d2ddd9cf64e0634ac7c6f9048d49e266be"
       },

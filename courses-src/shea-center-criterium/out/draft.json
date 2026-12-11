@@ -3,16 +3,16 @@
   "kind": "criterium",
   "shape": "loop",
   "geometry": {
-    "length": 996.1284784696089,
+    "length": 996.1284784696091,
     "closed": true,
     "pieces": [
       {
         "realM": 0,
-        "x": -4.553527014277161,
-        "z": 0,
-        "heading": 3.141592653589793,
+        "x": -0.006233157406902162,
+        "z": 4.553522748104003,
+        "heading": 1.5721651908279777,
         "curvature": -0.21960998515317745,
-        "length": 14.292860697268782
+        "length": 7.146430348634391
       },
       {
         "x": 4.5535099495925175,
@@ -166,6 +166,13 @@
         "heading": -2.0147252075304793,
         "curvature": -0.09270192228557315,
         "length": 12.15581530863987
+      },
+      {
+        "x": -4.553527014277161,
+        "z": 0,
+        "heading": 3.141592653589793,
+        "curvature": -0.21960998515317745,
+        "length": 7.146430348634391
       }
     ]
   },
@@ -184,13 +191,25 @@
   },
   "direction": "clockwise",
   "lapRealM": 1002,
-  "lapGameM": 996.1284784696089,
+  "lapGameM": 996.1284784696091,
   "sectors": [
     {
       "name": "collier-canyon-road",
       "gameStart": 0,
-      "gameEnd": 244.63508379751232,
+      "gameEnd": 230.19018571020575,
       "realStartM": 0,
+      "realEndM": 224.94873146324417,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "collier-canyon-road",
+      "gameStart": 230.19018571020575,
+      "gameEnd": 246.67862303186476,
+      "realStartM": 224.94873146324417,
       "realEndM": 246.07704654895667,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -200,9 +219,45 @@
     },
     {
       "name": "gateway-avenue",
-      "gameStart": 244.63508379751232,
-      "gameEnd": 516.451843572526,
+      "gameStart": 246.67862303186476,
+      "gameEnd": 247.11228341029712,
       "realStartM": 246.07704654895667,
+      "realEndM": 246.63273978640328,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "gateway-avenue",
+      "gameStart": 247.11228341029712,
+      "gameEnd": 474.08232677439065,
+      "realStartM": 246.63273978640328,
+      "realEndM": 471.605366545797,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "gateway-avenue",
+      "gameStart": 474.08232677439065,
+      "gameEnd": 492.7036818661822,
+      "realStartM": 471.605366545797,
+      "realEndM": 495.3649425921047,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "gateway-avenue",
+      "gameStart": 492.7036818661822,
+      "gameEnd": 516.3760411243006,
+      "realStartM": 495.3649425921047,
       "realEndM": 519.4959871589085,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -212,9 +267,33 @@
     },
     {
       "name": "shea-center-drive",
-      "gameStart": 516.451843572526,
-      "gameEnd": 709.9214196476828,
+      "gameStart": 516.3760411243006,
+      "gameEnd": 664.4088514734609,
       "realStartM": 519.4959871589085,
+      "realEndM": 670.397141747449,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "shea-center-drive",
+      "gameStart": 664.4088514734609,
+      "gameEnd": 683.3133418999382,
+      "realStartM": 670.397141747449,
+      "realEndM": 693.3248510124026,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "shea-center-drive",
+      "gameStart": 683.3133418999382,
+      "gameEnd": 702.0797352149779,
+      "realStartM": 693.3248510124026,
       "realEndM": 714.1059390048155,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -224,9 +303,93 @@
     },
     {
       "name": "constitution-drive",
-      "gameStart": 709.9214196476828,
-      "gameEnd": 996.1284784696089,
+      "gameStart": 702.0797352149779,
+      "gameEnd": 702.8233485208093,
       "realStartM": 714.1059390048155,
+      "realEndM": 714.9293840473122,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 702.8233485208093,
+      "gameEnd": 727.2564446351196,
+      "realStartM": 714.9293840473122,
+      "realEndM": 739.9484317850097,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 727.2564446351196,
+      "gameEnd": 741.5858133075283,
+      "realStartM": 739.9484317850097,
+      "realEndM": 758.3707293113748,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 741.5858133075283,
+      "gameEnd": 788.1831230600952,
+      "realStartM": 758.3707293113748,
+      "realEndM": 808.3586518940261,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 788.1831230600952,
+      "gameEnd": 832.950952882543,
+      "realStartM": 808.3586518940261,
+      "realEndM": 854.2408540455704,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 832.950952882543,
+      "gameEnd": 960.8927833507013,
+      "realStartM": 854.2408540455704,
+      "realEndM": 979.2667585296957,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 960.8927833507013,
+      "gameEnd": 982.9041404666546,
+      "realStartM": 979.2667585296957,
+      "realEndM": 998.166427409817,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 982.9041404666546,
+      "gameEnd": 996.1284784696091,
+      "realStartM": 998.166427409817,
       "realEndM": 1002,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -240,7 +403,7 @@
     {
       "kind": "finish",
       "id": "finish",
-      "at": 996.1284784696089
+      "at": 996.1284784696091
     }
   ],
   "water": [],
@@ -273,49 +436,49 @@
   "notes": [],
   "finish": {
     "realM": 1002,
-    "gameM": 996.1284784696089,
-    "lapLineGameM": 996.1284784696089
+    "gameM": 996.1284784696091,
+    "lapLineGameM": 996.1284784696091
   },
   "corners": [
     {
       "realM": 0,
-      "gameM": 7.146430348634391,
+      "gameM": 0,
       "turnDeg": -180,
       "targetSpeed": 3.5
     },
     {
       "realM": 224.94873146324417,
-      "gameM": 237.33661605884015,
+      "gameM": 230.19018571020575,
       "turnDeg": 89,
       "targetSpeed": 4.312691970743347
     },
     {
       "realM": 495.3649425921047,
-      "gameM": 499.85011221481665,
+      "gameM": 492.7036818661822,
       "turnDeg": 91,
       "targetSpeed": 4.02737505032642
     },
     {
       "realM": 693.3248510124026,
-      "gameM": 690.4597722485727,
+      "gameM": 683.3133418999382,
       "turnDeg": 80,
       "targetSpeed": 4.180476209570973
     },
     {
       "realM": 714.9293840473122,
-      "gameM": 709.9697788694438,
+      "gameM": 702.8233485208093,
       "turnDeg": -80,
       "targetSpeed": 6.697695131074086
     },
     {
       "realM": 739.9484317850097,
-      "gameM": 734.402874983754,
+      "gameM": 727.2564446351196,
       "turnDeg": 86,
       "targetSpeed": 6.361204652038861
     },
     {
       "realM": 998.166427409817,
-      "gameM": 990.0505708152891,
+      "gameM": 982.9041404666546,
       "turnDeg": -89,
       "targetSpeed": 5.68874225752069
     }
@@ -327,7 +490,7 @@
     },
     "finish": {
       "realM": 1002,
-      "gameM": 996.1284784696089
+      "gameM": 996.1284784696091
     },
     "feed": {
       "realM": 0,
@@ -339,31 +502,31 @@
     },
     "section:collier-canyon-road:end": {
       "realM": 246.07704654895667,
-      "gameM": 244.63508379751232
+      "gameM": 246.67862303186476
     },
     "section:gateway-avenue:start": {
       "realM": 246.07704654895667,
-      "gameM": 244.63508379751232
+      "gameM": 246.67862303186476
     },
     "section:gateway-avenue:end": {
       "realM": 519.4959871589085,
-      "gameM": 516.451843572526
+      "gameM": 516.3760411243006
     },
     "section:shea-center-drive:start": {
       "realM": 519.4959871589085,
-      "gameM": 516.451843572526
+      "gameM": 516.3760411243006
     },
     "section:shea-center-drive:end": {
       "realM": 714.1059390048155,
-      "gameM": 709.9214196476828
+      "gameM": 702.0797352149779
     },
     "section:constitution-drive:start": {
       "realM": 714.1059390048155,
-      "gameM": 709.9214196476828
+      "gameM": 702.0797352149779
     },
     "section:constitution-drive:end": {
       "realM": 1002,
-      "gameM": 996.1284784696089
+      "gameM": 996.1284784696091
     }
   }
 }

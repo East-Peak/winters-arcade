@@ -43,7 +43,7 @@ export function buildCompiledTrack(
   const curvature = Math.max(...game.geometry.pieces.map((piece) => Math.abs(piece.curvature)));
   const spacing = Math.min(config.step, 0.2 / curvature);
   const step = game.geometry.length / Math.ceil(game.geometry.length / spacing);
-  const samples = sampleGeometry(game.geometry, road.points, step);
+  const samples = sampleGeometry(game.geometry, road.points, step, sectors);
   const track: Track = {
     length: game.geometry.length,
     step,

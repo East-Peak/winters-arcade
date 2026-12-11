@@ -35,8 +35,8 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Campbell Rd, Garrod Dr and Brooks Rd | 1657 | 1656.2050723361235 | 0.1 % | 0.3 % | 0.3 % |
-| Levee Rd west | 772.1941747572814 | 771.8237230304262 | 0.1 % | 0.3 % | 0.3 % |
-| Hopkins Rd north | 1544.3883495145633 | 1543.6474460608533 | -0.2 % | 0.0 % | 0.0 % |
-| Hutchison Dr east | 1480.038834951456 | 1479.328802474984 | -0.1 % | 0.0 % | 0.0 % |
-| Back to the Campbell Rd roundabout | 1174.3786407766993 | 1173.815245442107 | 0.1 % | 0.6 % | 0.6 % |
+| Campbell Rd, Garrod Dr and Brooks Rd | 1657 | 1660.5190093281187 | 0.1 % | 0.3 % | 0.3 % |
+| Levee Rd west | 772.1941747572814 | 764.1978149826543 | 0.1 % | 0.3 % | 0.3 % |
+| Hopkins Rd north | 1544.3883495145633 | 1551.9849159829287 | -0.2 % | 0.0 % | 0.0 % |
+| Hutchison Dr east | 1480.038834951456 | 1488.993023620169 | -0.1 % | 0.0 % | 0.0 % |
+| Back to the Campbell Rd roundabout | 1174.3786407766993 | 1159.1255254306234 | 0.1 % | 0.6 % | 0.6 % |

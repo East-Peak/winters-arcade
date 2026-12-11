@@ -35,9 +35,9 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Finish straight | 217.21248630887186 | 217.01275878692152 | 1.9 % | 0.0 % | 0.0 % |
-| Bean Avenue and Massol Avenue | 315.3603504928806 | 315.0703757202713 | -0.4 % | 0.0 % | 0.0 % |
-| Nicholson Avenue | 292.83461117196055 | 292.565348883109 | 5.3 % | 0.0 % | 0.0 % |
-| Over the top | 194.68674698795178 | 194.50773194975932 | -2.8 % | 0.0 % | 0.0 % |
-| Descent back toward Tait Avenue | 325.01423877327477 | 324.715387221912 | -3.8 % | 0.0 % | 0.0 % |
-| Tait Avenue to the line | 123.89156626506042 | 123.77764760439254 | -0.6 % | 0.0 % | 0.0 % |
+| Finish straight | 217.21248630887186 | 216.65305848703886 | 1.9 % | 0.0 % | 0.0 % |
+| Bean Avenue and Massol Avenue | 315.3603504928806 | 314.00804283933587 | -0.4 % | 0.0 % | 0.0 % |
+| Nicholson Avenue | 292.83461117196055 | 294.671346924314 | 5.3 % | 0.0 % | 0.0 % |
+| Over the top | 194.68674698795178 | 190.88614836728823 | -2.8 % | 0.0 % | 0.0 % |
+| Descent back toward Tait Avenue | 325.01423877327477 | 327.40705309613134 | -3.8 % | 0.0 % | 0.0 % |
+| Tait Avenue to the line | 123.89156626506042 | 124.02360045225737 | -0.6 % | 0.0 % | 0.0 % |

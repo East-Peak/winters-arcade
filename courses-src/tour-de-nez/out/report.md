@@ -35,6 +35,6 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Start and first turns | 440 | 438.01334463827584 | 0.7 % | 1.4 % | 1.4 % |
-| Middle turns | 320 | 318.55515973692786 | 2.5 % | 3.0 % | 3.0 % |
-| Last turns to the line | 364.4000000000001 | 362.7546881504268 | -3.0 % | 0.0 % | 0.0 % |
+| Start and first turns | 440 | 433.455088649247 | 0.7 % | 1.4 % | 1.4 % |
+| Middle turns | 320 | 321.2540439752001 | 2.5 % | 3.0 % | 3.0 % |
+| Last turns to the line | 364.4000000000001 | 364.6140599011834 | -3.0 % | 0.0 % | 0.0 % |

@@ -6,6 +6,7 @@ import { GENERATOR, compileDraft } from './compile';
 import { lapTrack, parseGpx } from './gpx';
 import { resample } from './resample';
 import { parseSource, type CourseSource } from './source';
+import { realToGame } from './mapping';
 
 const dir = '../../courses-src/berkeley-hills/';
 const read = (name: string) => readFileSync(new URL(dir + name, import.meta.url), 'utf8');
@@ -233,7 +234,7 @@ describe('fractional precise laps', () => {
     expect(d.finish.gameM).toBe(d.lapGameM);
     for (const section of early.sections) {
       expect(d.anchors[`section:${section.id}:end`]!.gameM).toBeCloseTo(
-        (section.to / d.lapRealM) * d.lapGameM,
+        realToGame(d.sectors, section.to),
         8,
       );
     }
