@@ -2148,6 +2148,86 @@ dialog.credits-panel[open] {
   }
 }
 
+/*
+ * Results on a short screen (a phone on its side, an SE): the card is bounded by the screen, so its
+ * parts are sized to leave room instead of scrolling, and every action stays on screen.
+ * Measured widths (Bungee): the Register label is 17 em, so it takes a line; the replay pair and the
+ * three quiet buttons (Copy link, Feedback, Course sources) share a line each, 44 px tall, three
+ * lines of buttons in all: 3 x 44 + 2 x 5 + 3 = 145 px against the 195 px of four lines they were.
+ */
+@media (max-height: 620px) {
+  .screen .results-card .results-actions,
+  .screen .results-card .results-links {
+    width: 100%;
+    gap: 5px 6px;
+  }
+  .screen .results-card .results-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .screen .results-card .results-actions > .btn,
+  .screen .results-card .results-links > .btn {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 2px 4px;
+    border-width: 3px;
+    font-size: min(12.5px, 3.8vw);
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: center;
+    text-align: center;
+  }
+  .screen .results-card .results-links > .btn.link {
+    flex-basis: 100%;
+  }
+}
+/* A tall narrow phone (an SE): the board gives up a little air, the card is all that is on screen. */
+@media (max-height: 620px) and (max-aspect-ratio: 23/20) {
+  .screen .results-card .board td {
+    padding-block: 1px;
+  }
+}
+/*
+ * A phone on its side. The width of the card is the screen's, so the type follows it, and rows of the
+ * board stay one line tall. Without the podium behind it (a disqualified rider, or no ceremony) the
+ * card has room for two columns: the story on the left, the board and every button on the right.
+ */
+@media (max-height: 620px) and (min-aspect-ratio: 23/20) {
+  .screen .results-card .results-actions > .btn,
+  .screen .results-card .results-links > .btn {
+    font-size: min(12px, 1.6vw);
+  }
+}
+@media (min-aspect-ratio: 23/20) and (max-height: 559px) {
+  .screen .results-card .board td {
+    line-height: 1.1;
+    padding-inline: 6px;
+  }
+  .screen:not(.over-podium) .results-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .screen:not(.over-podium) .results-card > * {
+    grid-column: 1;
+  }
+  .screen:not(.over-podium) .results-card > .board {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .screen:not(.over-podium) .results-card > .results-actions {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .screen:not(.over-podium) .results-card > .results-links {
+    grid-column: 2;
+    grid-row: 4 / span 2;
+  }
+}
+
 /* Keep the longer action in the old key/button footprint. */
 .hud-hint > span {
   max-width: 44px;

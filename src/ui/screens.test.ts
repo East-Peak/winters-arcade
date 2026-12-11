@@ -1,6 +1,7 @@
 import { compiledRegistry } from '../track/courses/catalog';
 import { registerCompiledCourse } from '../track/courses';
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import {
@@ -852,4 +853,80 @@ it('uses registered inspection event details outside the picker', async () => {
       compiled.course.labels.about!.link,
     );
   }
+});
+
+describe('results card is built so a short screen can shape it', () => {
+  const full = () => ({
+    ...handlers(),
+    selected: () => 'berkeley' as const,
+    onChangeRace: vi.fn(),
+    onFeedback: vi.fn(),
+  });
+  const labels = (root: Element) =>
+    [...root.querySelectorAll(':scope > .btn')].map((node) => node.textContent);
+
+  it('marks the card and keeps the replay pair and the link row as two groups', () => {
+    const card = resultsScreen(table, full()).querySelector('.card')!;
+    expect(card.classList.contains('results-card')).toBe(true);
+    expect(labels(card.querySelector('.results-actions')!)).toEqual([COPY.replay, COPY.changeRace]);
+    // Register leads its row (a short screen gives it a line of its own), then the quiet ones.
+    expect(labels(card.querySelector('.results-links')!)).toEqual([
+      COPY.registerCta,
+      COPY.copyLink,
+      COPY.feedback,
+      'Course sources',
+    ]);
+    expect(card.querySelector('.results-links > .btn.link')).not.toBeNull();
+    expect(card.querySelectorAll('.btn.link')).toHaveLength(1);
+  });
+
+  it('does the same for a disqualified rider', () => {
+    const dq = [row(1, false), row(2, true, { totalTime: null, status: 'dq' })];
+    const card = resultsScreen(dq, full()).querySelector('.card')!;
+    expect(card.classList.contains('results-card')).toBe(true);
+    expect(card.querySelector('.results-actions')).not.toBeNull();
+    expect(card.querySelector('.results-links')).not.toBeNull();
+  });
+});
+
+describe('results card on a short screen (stylesheet, without a browser)', () => {
+  const css = readFileSync('src/ui/style.css', 'utf8');
+  /** The body of the `@media` block opening with `query` that mentions `needle` (braces balanced). */
+  const media = (query: string, needle: string): string => {
+    for (
+      let at = css.indexOf(`@media ${query} {`);
+      at > -1;
+      at = css.indexOf(`@media ${query} {`, at + 1)
+    ) {
+      const open = css.indexOf('{', at);
+      let depth = 0;
+      for (let i = open; i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}' && --depth === 0) {
+          const body = css.slice(open + 1, i);
+          if (body.includes(needle)) return body;
+          break;
+        }
+      }
+    }
+    throw new Error(`no ${query} block with ${needle}`);
+  };
+
+  it('keeps every results button a 44 px target and gives Register a line of its own', () => {
+    const short = media('(max-height: 620px)', '.results-links');
+    expect(short).toMatch(/\.results-links > \.btn\s*\{[^}]*min-height: 44px/);
+    expect(short).toMatch(
+      /\.results-actions > \.btn,\s*\.screen \.results-card \.results-links > \.btn\s*\{/,
+    );
+    expect(short).toMatch(/\.btn\.link\s*\{\s*flex-basis: 100%/);
+  });
+
+  it('lays a results card without the podium out in two columns on a phone on its side', () => {
+    const side = media('(min-aspect-ratio: 23/20) and (max-height: 559px)', '.results-card');
+    expect(side).toMatch(
+      /\.screen:not\(\.over-podium\) \.results-card\s*\{[^}]*grid-template-columns/,
+    );
+    expect(side).toMatch(/> \.board\s*\{[^}]*grid-column: 2/);
+    expect(side).toMatch(/> \.results-links\s*\{[^}]*grid-column: 2/);
+  });
 });

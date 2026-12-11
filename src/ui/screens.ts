@@ -405,7 +405,7 @@ export function resultsScreen(
     'screen',
     el(
       'div',
-      'card',
+      'card results-card',
       el('h1', dq ? 'logo' : 'place-big', headline),
       time,
       ...(best
@@ -426,7 +426,7 @@ export function resultsScreen(
       ),
       el(
         'div',
-        'row',
+        'row results-links',
         real.register,
         copyLinkButton(),
         ...optional(feedbackLink(handlers)),
