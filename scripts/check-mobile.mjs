@@ -1623,15 +1623,35 @@ async function boostSequence(page, scope, press, nap = sleep) {
       { timeout: 4000 },
     )
     .catch(() => undefined);
+  // Count what the second press puts on the screen by watching the pop-up layer, not by polling
+  // for a visible element: a banner lives 1.1 s and a desktop frame can take a large part of
+  // that, so a poll can step over a banner that was up (check:screen runs the desktop page alone
+  // and cold). Every BIG or toast the layer gets from now on is logged with its time.
+  await page.evaluate(() => {
+    window.__popupWatch?.disconnect();
+    const seen = (window.__popupSeen = []);
+    const t0 = performance.now();
+    window.__popupWatch = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node.nodeType === 1 && node.classList.contains('popup'))
+            seen.push({ text: node.textContent.trim(), at: Math.round(performance.now() - t0) });
+    });
+    window.__popupWatch.observe(document.querySelector('.popups'), { childList: true });
+  });
   await press();
+  // The press answers within one banner of a bigger BIG (calloutPolicy.ts: banner + 100 ms).
   const dbl = await page
-    .locator('.popup', { hasText: DOUBLE_MATCH_POPUP })
-    .first()
-    .waitFor({ state: 'visible', timeout: 1000 })
+    .waitForFunction(
+      (source) => window.__popupSeen.some((p) => new RegExp(source).test(p.text)),
+      DOUBLE_MATCH_POPUP.source,
+      { timeout: 2500, polling: 50 },
+    )
     .then(
       () => true,
       () => false,
     );
+  const seen = await page.evaluate(() => window.__popupSeen);
   await nap(150);
   const stack = await page.evaluate(
     () => document.querySelector('.hud-stack')?.textContent.trim() ?? '',
@@ -1640,7 +1660,7 @@ async function boostSequence(page, scope, press, nap = sleep) {
     dbl && stack === '×2',
     scope,
     'second press stacks a double boost',
-    `popup "Burning two matches" shown=${dbl}, .hud-stack=${JSON.stringify(stack)}`,
+    `popup "Burning two matches" shown=${dbl}, .hud-stack=${JSON.stringify(stack)}${dbl ? '' : `, pop-ups since the press ${JSON.stringify(seen)}`}`,
   );
   return t0;
 }
