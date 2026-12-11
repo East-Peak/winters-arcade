@@ -1,4 +1,5 @@
 import { bestsSuffix as raceBestsSuffix } from './ui/courseMemory';
+import { parseEffortMode, effortSuffix } from './game/sitIn';
 import { teachingRoadPoint } from './render/spotlight';
 import { centerLine } from './tutorial/centerLine';
 import { openRacerScreen } from './ui/racerScreen';
@@ -159,6 +160,7 @@ const planFor = (course: string) => {
 };
 const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined);
 const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
+const effortMode = parseEffortMode(params);
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
 const kits = trainingMode?.paced
@@ -186,6 +188,7 @@ const clock = createPauseClock(() => performance.now());
  * a phone), and ?hand=left puts steering on the right and the effort controls on the left.
  */
 const touch = createTouchControls(must<HTMLElement>('#touch'), {
+  effortMode,
   steer: params.get('steer') === 'buttons' ? 'buttons' : 'drag',
   hand: params.get('hand') === 'left' ? 'left' : 'right',
 });
@@ -211,7 +214,8 @@ let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(store('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
-const bestsSuffix = raceBestsSuffix(cooperation, leaderFree, parseRefRule(params));
+const bestsSuffix =
+  raceBestsSuffix(cooperation, leaderFree, parseRefRule(params)) + effortSuffix(effortMode);
 let racedFieldSize = field.length;
 const normalBests = createBests(store(bestsKey(fieldSize('winters')) + bestsSuffix));
 const packBests = createBests(store(bestsKey(field.length) + bestsSuffix));
@@ -403,6 +407,7 @@ const game = createGame({
     return createRace(track, rosterFor(track.course, plan), wind, wild, {
       refRule: parseRefRule(params),
       cooperation,
+      effortMode,
       seed,
     });
   },

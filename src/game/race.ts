@@ -1,3 +1,5 @@
+import { sitInDrive, tempoTarget, tempoPace, type EffortMode } from './sitIn';
+import { sitInRate, tickSitInEffort } from '../sim/sitInEffort';
 import { centerlineProgress } from '../sim/progress';
 import {
   widthGrid,
@@ -140,7 +142,13 @@ export function createRace(
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
   refOrOptions:
-    RefRule | { refRule?: RefRule | undefined; cooperation?: boolean; seed?: number } = {},
+    | RefRule
+    | {
+        refRule?: RefRule | undefined;
+        cooperation?: boolean;
+        seed?: number;
+        effortMode?: EffortMode | undefined;
+      } = {},
 ): Race {
   const options = typeof refOrOptions === 'string' ? { refRule: refOrOptions } : refOrOptions;
   let refRule = options.refRule ?? REF_RULE.mode;
@@ -165,6 +173,7 @@ export function createRace(
     });
   const player = riders[0];
   return {
+    ...(options.effortMode && { effortMode: options.effortMode }),
     ...(refRule === 'gamble' && { refRule }),
     wind,
     wild,
@@ -343,15 +352,18 @@ function moveRider(
   const airLoad =
     ((GAME.dynamics.drag * Math.max(0, r.v + headwind) ** 2 + GAME.dynamics.rolling) * r.v) /
     GAME.dynamics.power;
-  effort = race.cooperation
-    ? tickCooperationEffort(
-        effort,
-        dt,
-        load,
-        airLoad,
-        cooperationPower(effort, pushing ? GAME.push.bonus : 0),
-      )
-    : tickEffort(effort, dt, load);
+  effort =
+    race.effortMode === 'sit-in'
+      ? effort
+      : race.cooperation
+        ? tickCooperationEffort(
+            effort,
+            dt,
+            load,
+            airLoad,
+            cooperationPower(effort, pushing ? GAME.push.bonus : 0),
+          )
+        : tickEffort(effort, dt, load);
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = race.cooperation
@@ -400,19 +412,60 @@ function moveRider(
     const middle = positions[Math.floor(positions.length / 2)] ?? r.s;
     power *= clamp(1 + (middle - r.s) * 0.04, 0.8, 1.25);
   }
+  // The experiment replaces only pedal demand and its legs cost. Reuse the exact
+  // road equation, abilities and draft. All riders take this same branch.
+  let effortFlow;
+  let sitInPower: number | undefined;
+  if (race.effortMode === 'sit-in') {
+    // Keep the game's existing catch-up/pack assistance in the available power.
+    // It assists sustainable and deliberate effort alike; it is not extra leg work.
+    const assistance = power / (powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1));
+    const capacity = r.profile.strength * abilityAt(r.profile, track, r.s, 0, grade) * assistance;
+    const solo = tempoPace(capacity, grade, headwind, reduction);
+    const target = tempoTarget(r, race.riders, solo);
+    // The shared road caps force coasting for players as well as AI. Charge work
+    // after recognizing that constraint, not work which the brakes immediately discard.
+    const forcedCap = Math.min(
+      control.cap ?? Infinity,
+      ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK),
+      track.widthProfile ? widthCornerCap(track, r.s, r.d, race.riders) : Infinity,
+    );
+    const drive = sitInDrive({
+      v: r.v,
+      grade,
+      headwind,
+      draft: reduction,
+      capacity,
+      target,
+      pushing,
+      boosting:
+        powerMultiplier(effort) *
+        (abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) /
+          abilityAt(r.profile, track, r.s, 0, grade)),
+      braking: easing || forcedCap < r.v,
+    });
+    sitInPower = drive.power;
+    const relative = drive.legPower / capacity;
+    effortFlow = { rate: sitInRate(relative, load.endurance, reduction), reason: drive.reason };
+    effort = tickSitInEffort(effort, dt, relative, load.endurance, reduction);
+  }
   const push = acceleration(
     r.v,
     grade,
-    easing
-      ? 0
-      : r.profile.strength * abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) * power,
+    sitInPower ??
+      (easing
+        ? 0
+        : r.profile.strength *
+          abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) *
+          power),
     reduction,
     GAME.dynamics,
     headwind,
   );
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
-  // Coasting plus a touch of brake, down to a rolling floor: easing never parks you.
-  if (easing) v = Math.max(GAME.ease.minSpeed, v - GAME.ease.brake * dt);
+  // Legacy Ease has a rolling floor. Opt-in Brake can stop, never propel the bike.
+  if (easing)
+    v = Math.max(race.effortMode === 'sit-in' ? 0 : GAME.ease.minSpeed, v - GAME.ease.brake * dt);
   // Held by the moto: the cap applies from the first step, for the whole hold.
   if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
   // Braking, never faster than a rider can: an AI rider's own ceiling (the player has none), for a
@@ -482,6 +535,7 @@ function moveRider(
       windUp,
       pushing,
       easing,
+      ...(effortFlow && { effortFlow }),
       offRoad,
       draft: reduction,
       leader: leaderIndex,
@@ -933,6 +987,7 @@ function advance(
   });
   const nextTime = race.time + dt;
   return {
+    ...(race.effortMode && { effortMode: race.effortMode }),
     ...(race.refRule === 'gamble' && {
       refRule: race.refRule,
       formation: race.formation!,

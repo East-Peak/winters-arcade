@@ -186,6 +186,8 @@ export function ridePlan(
   const control: Control = {
     steer: steerToward(view, lane),
     action: scripted || sprint.press,
+    // The new controls pair a deliberate attack with Push for rivals and humans alike.
+    ...(view.race.effortMode === 'sit-in' && view.me.effort.attackTimeLeft > 0 && { push: true }),
     // A press that is only the sprint is the rider's own; the script keeps its place.
     ...(sprint.press && { opportunistic: true }),
     ...(sitsUp(view, scripted || sprint.press) && { ease: true }),
