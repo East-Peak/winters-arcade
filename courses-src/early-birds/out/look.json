@@ -5,13 +5,29 @@
   "id": "early-birds",
   "biome": "city-streets",
   "season": "unknown",
-  "lengthM": 950,
+  "lengthM": 1056,
   "stretches": [
     {
       "fromM": 0,
-      "toM": 950,
+      "toM": 500,
       "biome": "city-streets",
-      "density": 0,
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "city-streets",
+      "density": 0.14,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1056,
+      "biome": "city-streets",
+      "density": 0.07,
       "crops": false,
       "orchard": 0
     }
