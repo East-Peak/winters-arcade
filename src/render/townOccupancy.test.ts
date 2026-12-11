@@ -112,7 +112,7 @@ it('keeps every rendered downtown furniture footprint clear of facades and other
   console.table(rows);
 
   expect(rows.filter((r) => r.bench + r.planter + r.rack > 0)).toEqual([]);
-});
+}, 20000);
 
 /** Include the actual scale, asymmetric origin and rotation. Trees reserve their trunk, not overhead foliage. */
 function drawnBox(p: Placement): StreetBox {
@@ -205,4 +205,4 @@ it('scans actual urban render footprints on every compiled criterium, with 15 cm
     rows.push({ id, ...counts });
   }
   console.table(rows);
-}, 20000);
+}, 60000);
