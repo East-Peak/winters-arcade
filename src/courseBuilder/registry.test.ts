@@ -15,6 +15,8 @@ it('declares all workflow stages with version, mode, files and runnable adapter'
   expect(stages.map((s) => s.id).sort()).toEqual(
     [
       'route',
+      'elevation-smooth',
+      'geometry-lint',
       'geometry',
       'map-character',
       'aerial-fetch',
@@ -71,4 +73,13 @@ it('composes map producers without making their own outputs inputs, hashes optio
   expect(map.inputs).not.toContain('sheet.json');
   expect(map.inputs).toContain('game.json');
   expect(map.outputs).toEqual(['look.json', 'sheet.json']);
+});
+it('requires source-cited routing, smoothing, and lint before review promotion',()=>{
+ const stages=createRegistry('sample','route.gpx',legacy,{run:async()=>{}});
+ const get=(id:string)=>stages.find(s=>s.id===id)!;
+ expect(get('route').inputs).toContain('courses-src/sample/route-request.json');
+ expect(get('elevation-smooth').dependsOn).toContain('route');
+ expect(get('geometry').dependsOn).toContain('elevation-smooth');
+ expect(get('geometry-lint').dependsOn).toContain('geometry');
+ expect(get('review-pack').dependsOn).toContain('geometry-lint');
 });

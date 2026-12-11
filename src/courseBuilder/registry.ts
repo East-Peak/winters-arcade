@@ -54,19 +54,27 @@ export function createRegistry(
     'route',
     'automatic',
     [],
-    [route, `${dir}/course.json`, 'src/courseDraft/gpx.ts'],
+    [`${dir}/route-request.json`, `@map/${id}.osm`, '@code/src/courseSheet', '@code/src/courseRoute'],
     ['@work/route.json'],
-    'Supply a source route and course.json with confirmed direction/start; existing routes are pinned, never retraced automatically.',
+    'Supply a dated shape citation, ordered roads/waypoints, start/finish, direction and cited lap length. Missing or ambiguous shape evidence blocks routing.',
   );
+  add('elevation-smooth', 'automatic', ['route'],
+    ['@work/route.json', '@work/elevation-input.json'],
+    ['@work/elevation-report.json', '@work/route.gpx'],
+    'Supply elevation samples at every generated vertex, routeSha256 and optional dated mappedGrade evidence. No invented heights.');
   const geometry = compose(['geometry']);
   add(
     'geometry',
     'automatic',
-    ['route'],
-    geometry.inputs,
-    geometry.outputs,
+    ['elevation-smooth'],
+    [...geometry.inputs.filter(p => p !== route), `${dir}/course.json`, '@work/route.gpx'],
+    geometry.outputs.length ? geometry.outputs : [`${out}/game.json`],
     'Run the existing geometry producer in candidate/. Resolve any changed output or geometry finding before accepting a replacement.',
   );
+  add('geometry-lint', 'automatic', ['geometry'],
+    [`${out}/game.json`, route, '@alignment-evidence', '@land-evidence', '@code/src/courseSheet'],
+    ['@work/geometry-lint.json'],
+    'Resolve opposing sharp turns, non-road corridor crossings and historical alignment holds; missing evidence blocks menu promotion.');
   const map = compose(['sheet', 'look', 'frontage']);
   add(
     'map-character',
@@ -85,7 +93,7 @@ export function createRegistry(
   add(
     'aerial-fetch',
     'automatic',
-    ['route'],
+    ['geometry-lint'],
     [route, `${dir}/aerial-source.json`, '@aerial-inventory'],
     ['@work/aerial-cache.json'],
     'Supply cached dated imagery and matching SHA-256 receipts. Network acquisition is disabled; legacy aerial cache is accepted.',
@@ -150,7 +158,7 @@ export function createRegistry(
   add(
     'review-pack',
     'owner',
-    ['dressing', 'width-profile'],
+    ['dressing', 'width-profile', 'geometry-lint'],
     [`${out}/game.json`, `${out}/dressing.json`],
     ['@work/review/manifest.json'],
     'Review-pack selector is deferred: choose 6–8 pinned start/finish, pinch, hill and recognizable-feature anchors, camera settings and localized reference frames. Screen capture is a later separate step.',
