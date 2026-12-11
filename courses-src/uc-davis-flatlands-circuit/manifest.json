@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/uc-davis-flatlands-circuit/course.json": "d2d7f6dcd4e6d0e30c5a52b6a09ec3d282068816f4b8e9219f5d003f1ca42928",
         "courses-src/uc-davis-flatlands-circuit/route.gpx": "1d7b3e142893f39fdb8ad4e1f942d3e8f8db9879ba0097826517cbde1b7bdec2",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/uc-davis-flatlands-circuit/out/draft.json": "2ab8602d23c7c6071c2a84ad1e90282b95372af89d98a964c6233ef827d4f279",
-        "courses-src/uc-davis-flatlands-circuit/out/game.json": "7f5a8bd210a42bc580a5ce6459e79f00bdd56f847c11595fa230f364c21a32c3",
-        "courses-src/uc-davis-flatlands-circuit/out/report.md": "1d0e30d50ccb630e619fd2737a6a273fa8f9a71940f235ae9b449deda6ba9f4c",
-        "courses-src/uc-davis-flatlands-circuit/out/review.html": "0e7654101fc9d7da34fd7a8ba8e57023e1bef7a3b28c615dfbe99c76225fceaf",
+        "courses-src/uc-davis-flatlands-circuit/out/draft.json": "3fee2be06acb0608538fcf8c84627b8679de95dd416fb79dbe180cba2c098a72",
+        "courses-src/uc-davis-flatlands-circuit/out/game.json": "50ba6c10d7e1bea6f456825414a399294bd1935cc6ca0e341621b27322566972",
+        "courses-src/uc-davis-flatlands-circuit/out/report.md": "641ac1c3d045d3f9a4b8eb9f4a3f9aefeb2eb663bb4c29621a54fe0c4c8bacde",
+        "courses-src/uc-davis-flatlands-circuit/out/review.html": "ceca906dc83ea158fe8bcd611f6e0b189199e98c53b71cf42e1a648f87d91ce3",
         "courses-src/uc-davis-flatlands-circuit/out/ring.json": "778c37a1d6902eef9d82ecc0d2bf20fbe59e6980df39d210aab436b1c013a079",
         "courses-src/uc-davis-flatlands-circuit/out/road.json": "b60b49601d1ae3d9dcfd0258aea8444c4a420c328f9da3966128debd3b1d2ee2"
       },

@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/burlingame/course.json": "cd53fd0f1540812c6f122fd93b3bb7b5c57d79bcb86bb4f2893833c63833adeb",
         "courses-src/burlingame/route.gpx": "5713862d0b3684dbe4e7b53ef6818761573bb270081be28519db380ffc4fa3ce",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/burlingame/out/draft.json": "2b2752226982fdb1fc63a076af51b41ff4a90453cb11b8280abc05d299d2e52d",
-        "courses-src/burlingame/out/game.json": "0cf612c6ceabf0c0e48be60e481cad05a16c0a1b211fd96fea49fe10013996dc",
-        "courses-src/burlingame/out/report.md": "b43b9ade98960b038e7a766b597cc283df20940875eb8303767074ea25b5f783",
-        "courses-src/burlingame/out/review.html": "548f45d487f429a5e3bb262f12d91878bfa86f57390e057bfb241b6b5a2d6e33",
+        "courses-src/burlingame/out/draft.json": "ad4f012feb099f37e11806816f1245fa2ecad88ed5bb6ee7d9cc5ae9cbbdd3b5",
+        "courses-src/burlingame/out/game.json": "72151a394b2f28e9268043e36c63c7c7d5710b417a929786b6ba97004c0d60a2",
+        "courses-src/burlingame/out/report.md": "b9aede57fc9a86fa48d3ae0311788a50cfaafb8436c1f57748ea21f0f4ce2bc6",
+        "courses-src/burlingame/out/review.html": "408e77b1dea9a20cc6462f86659a59414a8661946cc18cf8e75e016d36361df3",
         "courses-src/burlingame/out/ring.json": "622d6d92066fae40f945330ee48267302516d752925c6040592f261b3e1e3e9d",
         "courses-src/burlingame/out/road.json": "38270ae1ab1ed23a00c219a2f2fc155a94ad4cedd49b742a12f771109d18721f"
       },
