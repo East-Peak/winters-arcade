@@ -1,4 +1,4 @@
-import { toWorld } from '../track/query';
+import { sampleAt, toWorld } from '../track/query';
 import { edgeAt } from './widthPlacement';
 import type { Track } from '../track/types';
 import { pieces } from '../track/course';
@@ -34,7 +34,7 @@ export function planNevadaCity(
       ? {
           ...p,
           hx: size[0] / 2 + 0.02,
-          hz: prop === 'hillTownBarrier' ? 0.94 : size[2] / 2 + 0.02,
+          hz: prop === 'hillTownBarrier' ? 1.25 : size[2] / 2 + 0.02,
         }
       : p;
   };
@@ -85,6 +85,7 @@ export function planNevadaCity(
   );
   const before = Math.max(0, Math.min(120, previous - 8));
   const after = Math.max(0, Math.min(40, next - 12));
+  let barrierIndex = 0;
   for (let offset = -before + 2.5; offset < after - 2.5; offset += 5.05)
     for (const side of [-1, 1]) {
       const s = wrap(finish + offset);
@@ -96,7 +97,10 @@ export function planNevadaCity(
         y: p.y + 0.15,
         z: p.z,
         lateral: side * (finishEdge + 2.5),
-        variant: 0,
+        variant:
+          barrierIndex++ % 6 === 0
+            ? [3, 2, 3, 2, 1, 1][Math.floor((barrierIndex - 1) / 6) % 6]!
+            : 0,
       });
     }
   const tent = box('popupTent:2', finish + 25, 1, 21);
@@ -132,6 +136,50 @@ export function planNevadaCity(
       }
     }
   }
+  // Reserve special lots first, using the same street grid and clearance ledger as houses.
+  const lots = Array.from({ length: Math.ceil(track.length / 16) }, (_, i) => 8 + i * 16).filter(
+    (s) => s < track.length,
+  );
+  const townLots = lots
+    .filter(downtown)
+    .sort((a, b) => sampleAt(track, b).y - sampleAt(track, a).y);
+  const homeLots = lots.filter((s) => !downtown(s));
+  const placeOne = (prop: string, stations: readonly number[], lateral: number) => {
+    for (const s of stations)
+      for (const side of [-1, 1]) {
+        const p = box(prop, s, side, lateral);
+        if (add(p, true)) return p;
+      }
+    return undefined;
+  };
+  const fire = placeOne('hillTownFirehouse', townLots, 13);
+  placeOne(
+    'goldPanning',
+    [...homeLots].sort(
+      (a, b) => Math.abs(sampleAt(track, a).grade) - Math.abs(sampleAt(track, b).grade),
+    ),
+    13,
+  );
+  placeOne(
+    'goldMine',
+    homeLots
+      .filter((s) => sampleAt(track, s).grade > 0.06)
+      .sort((a, b) => sampleAt(track, b).grade - sampleAt(track, a).grade),
+    15,
+  );
+  for (const [i, prop] of ['goldOreCart', 'goldWagon', 'goldMule'].entries()) {
+    const offset = Math.floor((homeLots.length * (i + 1)) / 4);
+    placeOne(prop, [...homeLots.slice(offset), ...homeLots.slice(0, offset)], 12);
+  }
+  // One extra costumed watcher on the residential road; town costumes replace barrier spectators.
+  for (const s of homeLots) if (add(box('goldProspector', s, 1, 8))) break;
+  for (const s of lots.filter(downtown))
+    for (const side of [-1, 1]) add(box('hillTownLamp', s + 7, side, 7.4));
+  // A tiered conifer belt above the upper end of the street, rooted later on drawn terrain.
+  if (fire)
+    for (const distance of [28, 37, 46])
+      for (let d = -32; d <= 32; d += 8)
+        for (const side of [-1, 1]) add(box('hillTownPine', fire.s + d, side, distance));
   for (let s = 20; s < track.length; s += 64)
     if (!downtown(s)) for (const side of [-1, 1]) add(box('dressingUtility', s, side, 10));
   // Canopies fill the gaps between houses; full envelopes stay clear of returning legs.

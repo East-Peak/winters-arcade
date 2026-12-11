@@ -18,6 +18,7 @@ import { spectatorProps } from './spectators';
 import { structureProps } from './structures';
 import { townProps } from './townBlocks';
 
+import { goldRushProps } from './goldRush';
 import { hillTownProps } from './hillTown';
 
 export type { PropSpec } from './propHarness';
@@ -26,6 +27,7 @@ export { PropBuilder } from './propKit';
 /** Every prop in the library, for the contact sheet and for placement passes. */
 export const PROP_LIBRARY: readonly PropSpec[] = [
   ...hillTownProps,
+  ...goldRushProps,
   ...residentialProps,
   ...dressingProps,
   ...fenceProps,

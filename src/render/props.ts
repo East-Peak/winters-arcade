@@ -1,3 +1,4 @@
+import { goldFinishBunting } from './props/goldBunting';
 import { paintAt, setbackAt } from './widthPlacement';
 import { roadWidthAt } from '../track/roadWidth';
 import { frontageBuilding, parkFacility } from './props/residential';
@@ -315,8 +316,12 @@ function arch(
     b.box(
       [p.x, p.y + ARCH_POST.height / 2, p.z],
       [ARCH_POST.width, ARCH_POST.height, ARCH_POST.width],
-      PALETTE.post,
+      track.course.id === 'nevada-city' && text === 'FINISH' ? 0x967044 : PALETTE.post,
     );
+  }
+  if (track.course.id === 'nevada-city' && text === 'FINISH') {
+    goldFinishBunting(b, track, s);
+    return;
   }
   // One board a side, back to back, so the lettering reads the right way from both directions.
   const front = placeBoard(

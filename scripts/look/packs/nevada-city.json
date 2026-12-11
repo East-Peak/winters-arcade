@@ -29,6 +29,26 @@
       "name": "first-corner",
       "query": "course=nevada-city&atCorner=0&pos=7&t=0&cam=chase&hud=0&freeze=1",
       "viewport": "desktop"
+    },
+    {
+      "name": "firehouse",
+      "query": "course=nevada-city&atLap=0.134809&pos=7&t=0&cam=street-right&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "panning",
+      "query": "course=nevada-city&atLap=0.227781&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "prospector-group",
+      "query": "course=nevada-city&atLap=0.978&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "mine-portal",
+      "query": "course=nevada-city&atLap=0.46021&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

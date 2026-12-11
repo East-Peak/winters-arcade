@@ -29,6 +29,25 @@ it('pins the render-only Nevada City summary without rewriting compiler output',
   const recipe = sceneryFor(track.course).zones[0]!.recipe;
   expect(recipe.ground).toBe('dryGold');
   expect(recipe.trees.mix).toEqual({ grayPine: 3, valleyOak: 2 });
+  expect(
+    [...new Set(plan.placements.map((p) => p.prop))]
+      .filter((p) => p.startsWith('hillTown') || p.startsWith('gold'))
+      .sort(),
+  ).toEqual([
+    'goldMine',
+    'goldMule',
+    'goldOreCart',
+    'goldPanning',
+    'goldProspector',
+    'goldWagon',
+    'hillTownBarrier',
+    'hillTownCottage',
+    'hillTownFirehouse',
+    'hillTownLamp',
+    'hillTownMesh',
+    'hillTownPine',
+    'hillTownStore',
+  ]);
 });
 it('gives downtown balcony shops and the hill blocks pale porch cottages', () => {
   expect(of('hillTownStore').length).toBeGreaterThan(4);
@@ -122,4 +141,63 @@ it('seats whole shop and cottage pads above the drawn hillside', async () => {
         expect(p.y - pad.drop).toBeLessThanOrEqual(y);
       }
   }
+});
+
+it('places one firehouse in the upper downtown row and one of each open-lot festival scene', () => {
+  const fire = of('hillTownFirehouse');
+  expect(fire).toHaveLength(1);
+  expect(fire[0]!.lotPad).toBeDefined();
+  const shops = of('hillTownStore');
+  expect(fire[0]!.y).toBeGreaterThan(shops.reduce((n, p) => n + p.y, 0) / shops.length);
+  for (const prop of ['goldPanning', 'goldOreCart', 'goldWagon', 'goldMule', 'goldMine']) {
+    expect(of(prop), prop).toHaveLength(1);
+    if (prop !== 'goldMine') expect(of(prop)[0]!.lotPad, prop).toBeDefined();
+  }
+  expect(of('hillTownLamp').length).toBeGreaterThan(4);
+  expect(of('hillTownPine').filter((p) => Math.abs(p.lateral) > 24).length).toBeGreaterThan(10);
+});
+it('mixes period spectators at one in six downtown with fewer on the hill', () => {
+  const barriers = of('hillTownBarrier');
+  const costumed = barriers.filter((p) => (p.variant ?? 0) > 0);
+  expect(costumed.length / barriers.length).toBeGreaterThanOrEqual(0.14);
+  expect(costumed.length / barriers.length).toBeLessThanOrEqual(0.2);
+  expect(costumed.filter((p) => p.variant === 2)).toHaveLength(2);
+  expect(costumed.filter((p) => p.variant === 3)).toHaveLength(2);
+  expect(of('goldProspector')).toHaveLength(1);
+});
+it('chooses flatter residential panning and a climbing mine from the current road', async () => {
+  const { sampleAt } = await import('../track/query');
+  expect(Math.abs(sampleAt(track, of('goldPanning')[0]!.s).grade)).toBeLessThan(0.06);
+  expect(sampleAt(track, of('goldMine')[0]!.s).grade).toBeGreaterThan(0.06);
+});
+it('keeps the four detail shots beside their planned subjects', () => {
+  const shots = JSON.parse(readFileSync('scripts/look/packs/nevada-city.json', 'utf8')).shots;
+  for (const [name, prop] of [
+    ['firehouse', 'hillTownFirehouse'],
+    ['panning', 'goldPanning'],
+    ['prospector-group', 'hillTownBarrier'],
+    ['mine-portal', 'goldMine'],
+  ]) {
+    const shot = shots.find((s: { name: string }) => s.name === name);
+    expect(shot).toBeDefined();
+    const s = Number(new URLSearchParams(shot.query).get('atLap')) * track.length;
+    expect(
+      Math.min(
+        ...of(prop!)
+          .filter((p) => prop !== 'hillTownBarrier' || p.variant === 2)
+          .map((p) => Math.abs(s - p.s)),
+      ),
+    ).toBeLessThan(25);
+  }
+});
+it('sets the mine threshold into the bank without a raised building pedestal', async () => {
+  const { surfaceAt } = await import('./terrainMesh');
+  const mine = of('goldMine')[0]!;
+  expect(mine.lotPad).toBeUndefined();
+  const y = surfaceAt(
+    field,
+    mine.x + Math.sin(mine.yaw) * 0.55,
+    mine.z + Math.cos(mine.yaw) * 0.55,
+  );
+  expect(mine.y).toBeCloseTo(y - 0.03, 6);
 });
