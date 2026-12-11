@@ -1,6 +1,5 @@
-import { sitInDrive, tempoTarget, type EffortMode } from './sitIn';
+import { sitInDrive, tempoTarget, tempoPace, type EffortMode } from './sitIn';
 import { sitInRate, tickSitInEffort } from '../sim/sitInEffort';
-import { freeSpeed } from './brain/pace';
 import { centerlineProgress } from '../sim/progress';
 import {
   widthGrid,
@@ -418,9 +417,19 @@ function moveRider(
   let effortFlow;
   let sitInPower: number | undefined;
   if (race.effortMode === 'sit-in') {
-    const capacity = r.profile.strength * abilityAt(r.profile, track, r.s, 0, grade);
-    const solo = freeSpeed(capacity, 0, 0);
-    const target = tempoTarget(r, race.riders, grade < 0 ? Math.max(solo, r.v) : solo);
+    // Keep the game's existing catch-up/pack assistance in the available power.
+    // It assists sustainable and deliberate effort alike; it is not extra leg work.
+    const assistance = power / (powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1));
+    const capacity = r.profile.strength * abilityAt(r.profile, track, r.s, 0, grade) * assistance;
+    const solo = tempoPace(capacity, grade, headwind, reduction);
+    const target = tempoTarget(r, race.riders, solo);
+    // The shared road caps force coasting for players as well as AI. Charge work
+    // after recognizing that constraint, not work which the brakes immediately discard.
+    const forcedCap = Math.min(
+      control.cap ?? Infinity,
+      ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK),
+      track.widthProfile ? widthCornerCap(track, r.s, r.d, race.riders) : Infinity,
+    );
     const drive = sitInDrive({
       v: r.v,
       grade,
@@ -433,12 +442,12 @@ function moveRider(
         powerMultiplier(effort) *
         (abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) /
           abilityAt(r.profile, track, r.s, 0, grade)),
-      braking: easing || (control.cap !== undefined && control.cap < r.v),
+      braking: easing || forcedCap < r.v,
     });
     sitInPower = drive.power;
-    const relative = drive.power / capacity;
-    effortFlow = { rate: sitInRate(relative, load.endurance), reason: drive.reason };
-    effort = tickSitInEffort(effort, dt, relative, load.endurance);
+    const relative = drive.legPower / capacity;
+    effortFlow = { rate: sitInRate(relative, load.endurance, reduction), reason: drive.reason };
+    effort = tickSitInEffort(effort, dt, relative, load.endurance, reduction);
   }
   const push = acceleration(
     r.v,

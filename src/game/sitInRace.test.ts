@@ -88,3 +88,50 @@ it('brakes a stopped rider without accelerating them to the legacy rolling floor
   const next = stepRace({ ...start, effortMode: 'sit-in' }, { ...idle, ease: true }, track);
   expect(next.riders[0]!.v).toBe(0);
 });
+
+it('lets an overspeed rider coast down toward downhill tempo and recover', async () => {
+  const { sampleAt } = await import('../track/query');
+  const s = Array.from({ length: 300 }, (_, i) => i * 10).find(
+    (s) => sampleAt(track, s).grade < -0.04,
+  )!;
+  const start = scene([{ s, d: 1.8, v: GAME.dynamics.maxSpeed }]);
+  const race = {
+    ...start,
+    effortMode: 'sit-in' as const,
+    riders: start.riders.map((r) => ({ ...r, effort: { ...r.effort, legs: 0.5 } })),
+  };
+  expect(stepRace(race, idle, track).riders[0]!.effortFlow!.rate).toBeGreaterThan(0.03);
+});
+
+it('gives player and AI the same recovery when the shared corner cap forces braking', () => {
+  const corner = {
+    ...track,
+    samples: track.samples.map((s) => ({ ...s, grade: 0, curvature: 0.05 })),
+    widthProfile: {
+      lengthM: track.length,
+      mapping: [{ gameStart: 0, gameEnd: track.length, realStartM: 0, realEndM: track.length }],
+      knots: [
+        { atM: 0, widthM: 10 },
+        { atM: track.length, widthM: 10 },
+      ],
+    },
+  };
+  const start = scene([
+    { s: 500, d: 0, v: 12 },
+    { s: 530, d: 0, v: 12 },
+  ]);
+  const race: Race = {
+    ...start,
+    effortMode: 'sit-in',
+    riders: start.riders.map((r) => ({ ...r, effort: { ...r.effort, legs: 0.5 } })),
+  };
+  const braking = { think: () => ({ control: { ...idle, cap: 10 } }) };
+  const after = stepRace(race, idle, corner, {
+    ride: braking,
+    chase: braking,
+    bridge: braking,
+    block: braking,
+  });
+  expect(after.riders[0]!.effortFlow!.rate).toBe(sitInRate(0));
+  expect(after.riders[1]!.effortFlow!.rate).toBe(after.riders[0]!.effortFlow!.rate);
+});

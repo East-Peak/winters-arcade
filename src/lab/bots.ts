@@ -127,6 +127,9 @@ const WHEEL_RANGE = 12;
 const PAD_MARGIN = 10;
 /** An attack answered no more than this far ahead of the rider, m. */
 const ATTACK_RANGE = 25;
+/** A casual rider taught the new tempo control follows only obvious nearby wheels,
+ * and waits longer than the skilled riders before trying to get around one. */
+const SIT_IN_CASUAL_WHEEL = { slack: 0.3, lateral: 0.5, lateralPerMetre: 0.025, holdOut: 1.5 };
 
 interface Seen {
   readonly gap: number;
@@ -277,6 +280,15 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       }
     }
 
+    // Opt-in controls: keep the persona's climb/sprint habits, but answer visible
+    // attacks with Push as well. Otherwise no key is tempo; Brake is never rest.
+    if (now.effortMode === 'sit-in' && !flags.noPush && skill.push !== 'random') {
+      const answering = seen.riders.some(
+        (r) => r !== eye && attacking(r) && r.s - eye.s > -8 && r.s - eye.s < ATTACK_RANGE,
+      );
+      push = push || (legs > 0.15 && (answering || me.effort.attackTimeLeft > 0));
+    }
+
     // ---- where to ride -------------------------------------------------------------
     const here = sampleAt(track, me.s + me.v * 0.15);
     let target = skill.laneCentre;
@@ -296,8 +308,11 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     let followGap: number | null = null;
     const wantsGo = push || me.effort.attackTimeLeft > 0 || finish - me.s < 350;
     // The no-draft rider keeps the whole overtaking policy; what it gives up is sitting in a wake.
-    if (skill.wheel) {
-      const w = skill.wheel;
+    const wheelSkill =
+      skill.wheel ??
+      (now.effortMode === 'sit-in' && skill.push === 'someClimb' ? SIT_IN_CASUAL_WHEEL : null);
+    if (wheelSkill) {
+      const w = wheelSkill;
       if (passing) {
         const rival = seen.riders.find((r) => r.profile.id === passing?.id);
         if (!rival || eye.s > rival.s + 2.5 || t > passing.until) passing = null;
