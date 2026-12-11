@@ -2,7 +2,7 @@
  * Winters Arcade audio. Original FM-synth music and effects, built on Tone but
  * loaded lazily: nothing here touches the AudioContext until `start()`.
  */
-import { loadToneBackend, nudgeContext } from './toneBackend';
+import { loadToneBackend, nudgeContext } from './contextLoader';
 import { TUNES, type TuneId } from './tune';
 import { createEngine, type AudioEngine, type Visibility } from './engine';
 

@@ -1,3 +1,4 @@
+import { startupPreload } from './scripts/lib/startup-preload';
 import { execSync } from 'node:child_process';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
@@ -33,7 +34,24 @@ function buildId(): string {
 }
 
 export default defineConfig({
-  build: { target: 'es2022' },
-  plugins: [localCounterStandIn()],
+  build: {
+    target: 'es2022',
+    rolldownOptions: {
+      output: {
+        // Shared lab dependencies must not execute main's body on a lab-only visit.
+        strictExecutionOrder: true,
+        codeSplitting: {
+          groups: [
+            // Claim the routing entry and marks first: boot must not wait on the scene.
+            { name: 'boot', test: /\/src\/boot\.ts$/, priority: 20 },
+            // Lazy screens/tutorial/labs otherwise split their shared scene dependencies into
+            // dozens of tiny requests. Keep main's static closure together, not its lazy imports.
+            { name: 'main', test: /\/src\/main\.ts$/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
+  plugins: [localCounterStandIn(), startupPreload()],
   define: { __BUILD__: JSON.stringify(buildId()) },
 });

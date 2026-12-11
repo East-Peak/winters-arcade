@@ -582,11 +582,20 @@ export function loadArtwork(): Promise<Artwork | null> {
     typeof Image === 'undefined'
       ? Promise.resolve(null)
       : new Promise((resolve) => {
-          const image = new Image();
-          image.onload = () => resolve({ image, rects: COURSE_RECTS });
-          image.onerror = () => resolve(null);
-          // Imported, so the hosted build ships it as a cached file and the single-file artifact embeds it.
-          image.src = artworkUrl;
+          // Two frame callbacks leave a paint opportunity even when this request is queued
+          // before the game's first render callback. The task also keeps decoding/redrawing
+          // out of the second frame callback. All atlases share this one pending request.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              setTimeout(() => {
+                const image = new Image();
+                image.onload = () => resolve({ image, rects: COURSE_RECTS });
+                image.onerror = () => resolve(null);
+                // Hosted file or embedded single-file artwork, as before.
+                image.src = artworkUrl;
+              }, 0),
+            ),
+          );
         });
   return artwork;
 }
