@@ -1131,19 +1131,84 @@ body {
   display: inline-block;
   padding: 6px 2px;
 }
-/* Results fold the credits: the summary is the one 44 px target, the list opens below it. */
-.fine details.course-credits > summary {
+/*
+ * Results keep the credits out of the card: a Course sources button in the footer row opens them in a
+ * native modal (top layer, bounded by the viewport and safe areas, the body scrolls), so no phone's
+ * card can overflow because of them.
+ */
+.course-sources-btn {
+  white-space: nowrap;
+}
+dialog.credits-panel {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: none;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.3 var(--text);
+  text-align: left;
+  text-shadow: none;
+  overflow: hidden;
+}
+dialog.credits-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+.credits-panel::backdrop {
+  background: rgb(29 27 34 / 72%);
+}
+.credits-header {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 6px 12px;
+  background: var(--gold);
+  border-bottom: 3px solid var(--ink);
+}
+.credits-panel h2 {
+  margin: 0;
+  font: 22px/1.15 var(--display);
+  color: var(--ink);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.credits-panel .credits-close {
+  flex: none;
   min-height: 44px;
-  cursor: pointer;
-  color: var(--gold);
-  font-weight: 700;
+  box-sizing: border-box;
+  padding: 6px 16px;
+  font-size: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.credits-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 14px 10px;
+}
+.credits-body p {
+  margin: 0;
+}
+.credits-body a {
+  display: inline-block;
+  padding: 13px 2px;
+  color: inherit;
+  font-weight: 600;
   text-decoration: underline;
 }
-.fine details.course-credits[open] > summary {
-  margin-bottom: 4px;
+.credits-panel :focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
 }
 
 .btn {
@@ -2080,6 +2145,86 @@ body {
   .screen .results-actions .btn:only-child {
     grid-column: 1 / -1;
     justify-self: center;
+  }
+}
+
+/*
+ * Results on a short screen (a phone on its side, an SE): the card is bounded by the screen, so its
+ * parts are sized to leave room instead of scrolling, and every action stays on screen.
+ * Measured widths (Bungee): the Register label is 17 em, so it takes a line; the replay pair and the
+ * three quiet buttons (Copy link, Feedback, Course sources) share a line each, 44 px tall, three
+ * lines of buttons in all: 3 x 44 + 2 x 5 + 3 = 145 px against the 195 px of four lines they were.
+ */
+@media (max-height: 620px) {
+  .screen .results-card .results-actions,
+  .screen .results-card .results-links {
+    width: 100%;
+    gap: 5px 6px;
+  }
+  .screen .results-card .results-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .screen .results-card .results-actions > .btn,
+  .screen .results-card .results-links > .btn {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 2px 4px;
+    border-width: 3px;
+    font-size: min(12.5px, 3.8vw);
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: center;
+    text-align: center;
+  }
+  .screen .results-card .results-links > .btn.link {
+    flex-basis: 100%;
+  }
+}
+/* A tall narrow phone (an SE): the board gives up a little air, the card is all that is on screen. */
+@media (max-height: 620px) and (max-aspect-ratio: 23/20) {
+  .screen .results-card .board td {
+    padding-block: 1px;
+  }
+}
+/*
+ * A phone on its side. The width of the card is the screen's, so the type follows it, and rows of the
+ * board stay one line tall. Without the podium behind it (a disqualified rider, or no ceremony) the
+ * card has room for two columns: the story on the left, the board and every button on the right.
+ */
+@media (max-height: 620px) and (min-aspect-ratio: 23/20) {
+  .screen .results-card .results-actions > .btn,
+  .screen .results-card .results-links > .btn {
+    font-size: min(12px, 1.6vw);
+  }
+}
+@media (min-aspect-ratio: 23/20) and (max-height: 559px) {
+  .screen .results-card .board td {
+    line-height: 1.1;
+    padding-inline: 6px;
+  }
+  .screen:not(.over-podium) .results-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .screen:not(.over-podium) .results-card > * {
+    grid-column: 1;
+  }
+  .screen:not(.over-podium) .results-card > .board {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .screen:not(.over-podium) .results-card > .results-actions {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .screen:not(.over-podium) .results-card > .results-links {
+    grid-column: 2;
+    grid-row: 4 / span 2;
   }
 }
 

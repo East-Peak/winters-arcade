@@ -1,6 +1,7 @@
 import { compiledRegistry } from '../track/courses/catalog';
 import { registerCompiledCourse } from '../track/courses';
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import {
@@ -767,21 +768,78 @@ describe('course source credits beyond the public picker', () => {
 });
 
 describe('course source credits keep the results card short', () => {
-  it('folds the credits behind a Course sources summary on results, open on the title', () => {
-    const h = { ...handlers(), selected: () => 'berkeley' };
-    const results = resultsScreen(table, h).querySelector('.course-credits')!;
-    expect(results.tagName).toBe('DETAILS');
-    expect((results as HTMLDetailsElement).open).toBe(false);
-    expect(results.querySelector(':scope > summary')!.textContent).toBe('Course sources');
-    expect(results.textContent).toContain('Map data © OpenStreetMap contributors');
-    const title = titleScreen(h).querySelector('.course-credits')!;
-    expect(title.tagName).not.toBe('DETAILS');
+  const berkeley = () => ({ ...handlers(), selected: () => 'berkeley' as const });
+  beforeEach(() => {
+    // jsdom has no native modal implementation: emulate only the browser API.
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    });
   });
 
-  it('keeps the fold when the course changes', () => {
-    const h = { ...handlers(), selected: () => 'berkeley' };
-    const screen = resultsScreen(table, h);
-    expect(screen.querySelectorAll('details.course-credits')).toHaveLength(1);
+  it('puts no credits list in the results card, only a Course sources button in the footer row', () => {
+    const screen = resultsScreen(table, berkeley());
+    const card = screen.querySelector('.card')!;
+    const trigger = card.querySelector<HTMLButtonElement>('.row button.course-sources-btn')!;
+    expect(trigger.textContent).toBe('Course sources');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(card.querySelector('details')).toBeNull();
+    // Whatever is outside the dialog is what takes room: no credit text there.
+    const clone = card.cloneNode(true) as HTMLElement;
+    clone.querySelector('dialog')!.remove();
+    expect(clone.querySelector('.course-credits')).toBeNull();
+    expect(clone.textContent).not.toContain('OpenStreetMap');
+  });
+
+  it('opens the credits in a modal one tap away, and closes them returning focus', () => {
+    const screen = resultsScreen(table, berkeley());
+    document.body.append(screen);
+    const dialog = screen.querySelector<HTMLDialogElement>('dialog.credits-panel')!;
+    const trigger = screen.querySelector<HTMLButtonElement>('.course-sources-btn')!;
+    expect(dialog.open).toBe(false);
+    trigger.click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('h2')!.textContent).toBe('Course sources');
+    expect(dialog.querySelectorAll('h3')).toHaveLength(0);
+    expect(dialog.textContent).toContain('Map data © OpenStreetMap contributors');
+    expect(
+      dialog.querySelector(
+        'a[href="https://github.com/East-Peak/winters-arcade/tree/main/courses-src"]',
+      ),
+    ).not.toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.credits-close')!.click();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(dialog.open).toBe(false);
+    document.body.replaceChildren();
+  });
+
+  it('keeps the dialog out of the game keys while it is open', () => {
+    const screen = resultsScreen(table, berkeley());
+    document.body.append(screen);
+    screen.querySelector<HTMLButtonElement>('.course-sources-btn')!.click();
+    const heard = vi.fn();
+    window.addEventListener('keydown', heard);
+    screen
+      .querySelector('dialog.credits-panel')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    window.removeEventListener('keydown', heard);
+    expect(heard).not.toHaveBeenCalled();
+    document.body.replaceChildren();
+  });
+
+  it('keeps the credits inline, with a heading and no dialog, on the title', () => {
+    const title = titleScreen(berkeley());
+    const credits = title.querySelector('.course-credits')!;
+    expect(credits.tagName).toBe('SECTION');
+    expect(credits.querySelector('h3')!.textContent).toBe('Course sources');
+    expect(title.querySelector('dialog.credits-panel')).toBeNull();
   });
 });
 
@@ -795,4 +853,80 @@ it('uses registered inspection event details outside the picker', async () => {
       compiled.course.labels.about!.link,
     );
   }
+});
+
+describe('results card is built so a short screen can shape it', () => {
+  const full = () => ({
+    ...handlers(),
+    selected: () => 'berkeley' as const,
+    onChangeRace: vi.fn(),
+    onFeedback: vi.fn(),
+  });
+  const labels = (root: Element) =>
+    [...root.querySelectorAll(':scope > .btn')].map((node) => node.textContent);
+
+  it('marks the card and keeps the replay pair and the link row as two groups', () => {
+    const card = resultsScreen(table, full()).querySelector('.card')!;
+    expect(card.classList.contains('results-card')).toBe(true);
+    expect(labels(card.querySelector('.results-actions')!)).toEqual([COPY.replay, COPY.changeRace]);
+    // Register leads its row (a short screen gives it a line of its own), then the quiet ones.
+    expect(labels(card.querySelector('.results-links')!)).toEqual([
+      COPY.registerCta,
+      COPY.copyLink,
+      COPY.feedback,
+      'Course sources',
+    ]);
+    expect(card.querySelector('.results-links > .btn.link')).not.toBeNull();
+    expect(card.querySelectorAll('.btn.link')).toHaveLength(1);
+  });
+
+  it('does the same for a disqualified rider', () => {
+    const dq = [row(1, false), row(2, true, { totalTime: null, status: 'dq' })];
+    const card = resultsScreen(dq, full()).querySelector('.card')!;
+    expect(card.classList.contains('results-card')).toBe(true);
+    expect(card.querySelector('.results-actions')).not.toBeNull();
+    expect(card.querySelector('.results-links')).not.toBeNull();
+  });
+});
+
+describe('results card on a short screen (stylesheet, without a browser)', () => {
+  const css = readFileSync('src/ui/style.css', 'utf8');
+  /** The body of the `@media` block opening with `query` that mentions `needle` (braces balanced). */
+  const media = (query: string, needle: string): string => {
+    for (
+      let at = css.indexOf(`@media ${query} {`);
+      at > -1;
+      at = css.indexOf(`@media ${query} {`, at + 1)
+    ) {
+      const open = css.indexOf('{', at);
+      let depth = 0;
+      for (let i = open; i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}' && --depth === 0) {
+          const body = css.slice(open + 1, i);
+          if (body.includes(needle)) return body;
+          break;
+        }
+      }
+    }
+    throw new Error(`no ${query} block with ${needle}`);
+  };
+
+  it('keeps every results button a 44 px target and gives Register a line of its own', () => {
+    const short = media('(max-height: 620px)', '.results-links');
+    expect(short).toMatch(/\.results-links > \.btn\s*\{[^}]*min-height: 44px/);
+    expect(short).toMatch(
+      /\.results-actions > \.btn,\s*\.screen \.results-card \.results-links > \.btn\s*\{/,
+    );
+    expect(short).toMatch(/\.btn\.link\s*\{\s*flex-basis: 100%/);
+  });
+
+  it('lays a results card without the podium out in two columns on a phone on its side', () => {
+    const side = media('(min-aspect-ratio: 23/20) and (max-height: 559px)', '.results-card');
+    expect(side).toMatch(
+      /\.screen:not\(\.over-podium\) \.results-card\s*\{[^}]*grid-template-columns/,
+    );
+    expect(side).toMatch(/> \.board\s*\{[^}]*grid-column: 2/);
+    expect(side).toMatch(/> \.results-links\s*\{[^}]*grid-column: 2/);
+  });
 });

@@ -2265,7 +2265,11 @@ async function runProfile(browser, url, profile) {
       JSON.stringify(titleMusic),
     );
     await page.locator('.title-music').click();
-    await page.waitForTimeout(100);
+    // `__winters` is republished once per drawn frame: on a loaded machine one frame outlasts a fixed
+    // 100 ms wait, and the read below would be the stale snapshot from before the tap.
+    await page
+      .waitForFunction(() => window.__winters?.music?.off === true, null, { timeout: 3_000 })
+      .catch(() => {});
     const musicOff = await page.evaluate(() => window.__winters?.music);
     ledger.check(
       musicOff?.off === true &&
