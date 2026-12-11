@@ -1,3 +1,4 @@
+import { startupPreload } from './scripts/lib/startup-preload';
 import { execSync } from 'node:child_process';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
@@ -34,6 +35,6 @@ function buildId(): string {
 
 export default defineConfig({
   build: { target: 'es2022' },
-  plugins: [localCounterStandIn()],
+  plugins: [localCounterStandIn(), startupPreload()],
   define: { __BUILD__: JSON.stringify(buildId()) },
 });
