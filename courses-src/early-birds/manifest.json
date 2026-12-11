@@ -6,9 +6,9 @@
       "verified": true,
       "inputs": {
         "@code/src/aerialWidth": "593c854d377e9e0298fd7c14a9ed61571c6a0601330c9bb33484fad9958efc0b",
-        "courses-src/early-birds/aerial-source.json": "f525c4ec2591377928a93fe49a8424778ce153b9c12af4153e9c50fea71bbd89",
-        "courses-src/early-birds/course.json": "3199e5307001fc6de841058717aefe613229bbbb70009e5af5f0a58d18e1bbd3",
-        "courses-src/early-birds/route.gpx": "a79addcb4ca9285f68e98d0dd5381ceb02da4fd6ec660af8e3d5d6146d3d50a7",
+        "courses-src/early-birds/aerial-source.json": "b869930784eb19bb0c00e6f25c65a7c5e66630a2eb170f227ffa836312003232",
+        "courses-src/early-birds/course.json": "e280b3879ad2dc8cb40976dcea1e00bf3f24a44e8db38b8ebc3d1c393e5433b1",
+        "courses-src/early-birds/route.gpx": "6a419fe172ddadb86f2abcb1c366b645d2fdb2bda624c351fd9bdb9cf228d8c2",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/aerial-image.py": "18b0a21da081af8d82a1f6a5c9e71498d28e154e7d3465158a461d83f87e1712",
         "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
@@ -20,7 +20,7 @@
         "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
       },
       "outputs": {
-        "courses-src/early-birds/out/aerial-width.json": "dc27a94cf2698e47ad4abc5811e45b96df2cf6db932694c008b34b64ef769fba"
+        "courses-src/early-birds/out/aerial-width.json": "05899b7fe0d4710ef380dfbc928e7f4f6904a354195a1b59a4fa05b056d08ca5"
       },
       "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
       "dependsOn": []
@@ -50,8 +50,8 @@
       "inputs": {
         "@code/src/courseDraft": "203e3f4d331de2169d6f27d7ac2e0fe8259cd1d4a3092ab22db217eca7cf96f0",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
-        "courses-src/early-birds/course.json": "3199e5307001fc6de841058717aefe613229bbbb70009e5af5f0a58d18e1bbd3",
-        "courses-src/early-birds/route.gpx": "a79addcb4ca9285f68e98d0dd5381ceb02da4fd6ec660af8e3d5d6146d3d50a7",
+        "courses-src/early-birds/course.json": "e280b3879ad2dc8cb40976dcea1e00bf3f24a44e8db38b8ebc3d1c393e5433b1",
+        "courses-src/early-birds/route.gpx": "6a419fe172ddadb86f2abcb1c366b645d2fdb2bda624c351fd9bdb9cf228d8c2",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
@@ -61,12 +61,12 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/early-birds/out/draft.json": "2a903771db823e0ceb67a639952adbb4ff379c539eb44c2fdebf5857a3ea5d91",
-        "courses-src/early-birds/out/game.json": "42f4a9ad190298829bb2b02ff5b47be99a698f54a0a444c046ab88efb080b4a7",
-        "courses-src/early-birds/out/report.md": "b3a878077c2f9acf6688d04b197c433955db93a255736332ee0d1fbdcae72f76",
-        "courses-src/early-birds/out/review.html": "7ed9d5d49ee33d4588ddc2362f76d160fe7a33ce8ab55bd4306e1014eabdb9fa",
-        "courses-src/early-birds/out/ring.json": "05c4c63154ecbd82be371bd20d28cca5df2c821246aa6e42199a63045255af2c",
-        "courses-src/early-birds/out/road.json": "c8cd606594a001ec1cb3f74aa0335fdf7b4ec3a40cab7881f1551a77319ebabf"
+        "courses-src/early-birds/out/draft.json": "d0fc8256493bb1207269e41fb2668f3571e2fbe96759310d84fd49d34dfa737d",
+        "courses-src/early-birds/out/game.json": "a480425dd8479ff07a3fbdef4ba233c504d0070bb16150b338a3baa4e62614bb",
+        "courses-src/early-birds/out/report.md": "1d30111bab5af56da9dc1a09b6c9b0398585dade6bc3c737a0bdeacb9428373f",
+        "courses-src/early-birds/out/review.html": "7a1b1243581ff389d43d4dc2cb2e61c4acbac24a5c77e626d6800ec8b9b6e16b",
+        "courses-src/early-birds/out/ring.json": "182fb5262e9210d94e757f7c36de7a6644d6a374bf563ac393c6a8b1c8e84d8a",
+        "courses-src/early-birds/out/road.json": "2123f837bd529c515b334a0da768ae7881e981fd7f65903cb302997c3ba27e56"
       },
       "versions": { "compiler": "course-draft/1", "schema": "course/1" },
       "dependsOn": []
@@ -152,13 +152,13 @@
       "tiles": [
         {
           "id": "-22599_7562",
-          "bbox": [-13559475.835790545, 4537124.164209456, -13558723.54474835, 4537876.455251652],
+          "bbox": [-13559475.833304508, 4537124.166695492, -13558723.56692379, 4537876.433076209],
           "size": 992,
-          "resolution": 0.7583579054392764,
+          "resolution": 0.7583330450777894,
           "groundPixelM": 0.6,
-          "sha256": "a132d4124f607498826b486540fbc680dde0a8169544910fb1046bac9ff3efde",
-          "bytes": 2460489,
-          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-a132d4124f60.tif"
+          "sha256": "9eb10350394e27adfa9241812e394e95feea66a97412236888be22dcab5e790f",
+          "bytes": 2460295,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-9eb10350394e.tif"
         }
       ]
     }

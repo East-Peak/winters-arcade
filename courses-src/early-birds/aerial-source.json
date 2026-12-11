@@ -31,13 +31,13 @@
   "tiles": [
     {
       "id": "-22599_7562",
-      "bbox": [-13559475.835790545, 4537124.164209456, -13558723.54474835, 4537876.455251652],
+      "bbox": [-13559475.833304508, 4537124.166695492, -13558723.56692379, 4537876.433076209],
       "size": 992,
-      "resolution": 0.7583579054392764,
+      "resolution": 0.7583330450777894,
       "groundPixelM": 0.6,
-      "sha256": "a132d4124f607498826b486540fbc680dde0a8169544910fb1046bac9ff3efde",
-      "bytes": 2460489,
-      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-a132d4124f60.tif"
+      "sha256": "9eb10350394e27adfa9241812e394e95feea66a97412236888be22dcab5e790f",
+      "bytes": 2460295,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-9eb10350394e.tif"
     }
   ]
 }

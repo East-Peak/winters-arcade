@@ -4,18 +4,18 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 | Figure | Early Bird Training Criterium (draft) | Winters (as shipped) |
 |---|---|---|
-| Lap length, game metres | 1053.0122212395365 | 6000 |
+| Lap length, game metres | 1053.49607145766 | 6000 |
 | Lap length, real metres | 1056.8 | 40100 |
 | Estimated lap time (distance over a fixed 25 m/s) | 0:42 | 4:00 |
 | Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
-| Climbing, real metres | 5.2 | 427.2 |
-| Longest stretch with no decision, game metres | 1053.0122212395365 | 1300 |
+| Climbing, real metres | 5.3 | 427.2 |
+| Longest stretch with no decision, game metres | 1053.49607145766 | 1300 |
 | Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
 
-- The lap length is 0.18 times the baseline's (1053.0122212395365 against 6000 game metres).
+- The lap length is 0.18 times the baseline's (1053.49607145766 against 6000 game metres).
 
 ## Race lengths
 
@@ -23,9 +23,9 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 lap | 1053.0122212395365 | 0:42 |
-| 2 laps | 2106.024442479073 | 1:24 |
-| 3 laps | 3159.03666371861 | 2:06 |
+| 1 lap | 1053.49607145766 | 0:42 |
+| 2 laps | 2106.99214291532 | 1:24 |
+| 3 laps | 3160.48821437298 | 2:06 |
 
 ## How sector lengths are set
 
@@ -35,8 +35,8 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Gateway Avenue | 215.4 | 214.6279640944324 | 0.7 % | 0.0 % | 0.0 % |
-| Collier Canyon Road | 268.5 | 267.537643265344 | -0.9 % | 0.0 % | 0.0 % |
-| Constitution Drive | 267.20000000000005 | 266.2423027206701 | -0.2 % | 0.0 % | 0.0 % |
-| Shea Center Drive | 252.69999999999993 | 251.79427356853785 | 0.9 % | 0.0 % | 0.0 % |
-| Last leg to the line | 53 | 52.810037590552156 | -1.5 % | 0.0 % | 0.0 % |
+| Constitution Drive | 133.2 | 132.78356994526902 | 0.6 % | 0.0 % | 0.0 % |
+| Shea Center Drive | 252.8 | 252.00965827450463 | 0.8 % | 0.0 % | 0.0 % |
+| Gateway Avenue | 267.20000000000005 | 266.3646388091284 | 0.2 % | 0.0 % | 0.0 % |
+| Collier Canyon Road | 268.5 | 267.6605745518374 | -0.8 % | 0.0 % | 0.0 % |
+| Constitution Drive to the line | 135.0999999999999 | 134.6776298769206 | -1.0 % | 0.0 % | 0.0 % |
