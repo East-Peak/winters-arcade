@@ -17,4 +17,4 @@
 - Heights come from the recording (111.4 to 115.6 m), not from USGS 3DEP as before. The raw recording is not stored in the repository; only this derived single lap is.
 - The recording carries no timestamps, so no start or finish line can be read from speed. The lap starts where the traced file's lap starts, partway along Gateway Avenue; the real line is unconfirmed.
 - Snapping moved the lap by 2.8 m on average (6.9 m at most) from the unsnapped median lap, which measures 1.042 km; the snapped lap is 1.056 km because it follows the mapped corners.
-- Aerial road widths were measured against the old lap and have been withdrawn from the game. Until `node scripts/courses-aerial.mjs early-birds` (needs network) and the aerial read are redone for this route, the game gives the road a neutral 10 m width, marked low confidence.
+- Aerial road widths were re-read for this route on 2026-12-11 from NAIP imagery (USGS National Map): 9 to 18 m, median 11 m, 85.8% of the lap measured, corners withheld as unknown, no alignment findings. Visual estimate at 0.6 m pixels, about 1 to 2 m uncertainty; parked cars not subtracted.

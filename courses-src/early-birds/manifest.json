@@ -5,20 +5,22 @@
     "aerial-width": {
       "verified": true,
       "inputs": {
-        "@code/src/aerialWidth": "b717951cd760412a2b9bcee94b058c24a64252497d44ada8a83e5615972cd61e",
-        "courses-src/early-birds/aerial-source.json": "51b996ebbd595b548f4b28b92b0a2abfcfa6108ade1e77f3a4939644a6e2e079",
-        "courses-src/early-birds/course.json": "42b5486688a894c6c1a24dbca7f6a0a7e4a65513bfe92208c68d31d8b8eefc80",
-        "courses-src/early-birds/route.gpx": "d2c63c8dad3b6f682f9339dabe4c715b3c8c06f8eb9483e37645b62fb2268f6c",
+        "@code/src/aerialWidth": "593c854d377e9e0298fd7c14a9ed61571c6a0601330c9bb33484fad9958efc0b",
+        "courses-src/early-birds/aerial-source.json": "f525c4ec2591377928a93fe49a8424778ce153b9c12af4153e9c50fea71bbd89",
+        "courses-src/early-birds/course.json": "3199e5307001fc6de841058717aefe613229bbbb70009e5af5f0a58d18e1bbd3",
+        "courses-src/early-birds/route.gpx": "a79addcb4ca9285f68e98d0dd5381ceb02da4fd6ec660af8e3d5d6146d3d50a7",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
-        "scripts/aerial-image.py": "557653ab06497d023a69a82b1ff2364d2cd7bcf93da0893a363fe3f09fb3bdc8",
-        "scripts/course-manifest.mjs": "4a8b801b1e4e19da6ef7761e0ad55d915ceab6d98414bb53c47a61f05700f361",
-        "scripts/courses-aerial.mjs": "17bdd4f469827675af548bb25eeee976dacaffc3a68f79e77cdcc2e85e805aeb",
+        "scripts/aerial-image.py": "18b0a21da081af8d82a1f6a5c9e71498d28e154e7d3465158a461d83f87e1712",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
+        "scripts/courses-aerial.mjs": "9c8bc9b66a729878d462ea07d0fa9ba218ccc988bed6a5b3ed33c8890e11b3e2",
+        "src/courseBuilder/cache.ts": "5b51b1121b31cfeb165101fa6eddfc482becedeb33078e095e6a56146245d102",
+        "src/courseBuilder/work.ts": "f114c262eefe9383f09a511f39a47502b02c44b234e34d92ac3ab39a39f0d3c1",
         "src/courseDraft/gpx.ts": "4c27a59aeb72777b6bb0937aab938ffe570506ea9717f3fc01db106f72538661",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseSheet/geo.ts": "4290fbac05394ad34a035211772fe952f2b2d0e465f80fcb0ff7591d508c41dc"
       },
       "outputs": {
-        "courses-src/early-birds/out/aerial-width.json": "80222305e535cfddde6bcd3f0a0e93f8f3e9bf758276c54d0033944d835853db"
+        "courses-src/early-birds/out/aerial-width.json": "dc27a94cf2698e47ad4abc5811e45b96df2cf6db932694c008b34b64ef769fba"
       },
       "versions": { "compiler": "aerial-width/1", "schema": "aerial-width/1" },
       "dependsOn": []
@@ -145,18 +147,18 @@
       "alignmentUncertaintyM": null,
       "widthQuantizationUncertaintyM": 1.2,
       "acquisitionDates": ["2022-05-18"],
-      "retrievalDates": ["2026-12-10"],
+      "retrievalDates": ["2026-12-10", "2026-12-11"],
       "nativeM": 0.6,
       "tiles": [
         {
           "id": "-22599_7562",
-          "bbox": [-13559475.833925478, 4537124.166074523, -13558723.561384745, 4537876.438615257],
+          "bbox": [-13559475.835790545, 4537124.164209456, -13558723.54474835, 4537876.455251652],
           "size": 992,
-          "resolution": 0.7583392547723277,
+          "resolution": 0.7583579054392764,
           "groundPixelM": 0.6,
-          "sha256": "ef8422a2bba1b7f04413e7632d1df72b4b0f2cbe2c8f6e9031b99e035b913fee",
-          "bytes": 2460252,
-          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-ef8422a2bba1.tif"
+          "sha256": "a132d4124f607498826b486540fbc680dde0a8169544910fb1046bac9ff3efde",
+          "bytes": 2460489,
+          "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-a132d4124f60.tif"
         }
       ]
     }
