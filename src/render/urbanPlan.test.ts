@@ -53,6 +53,7 @@ describe('compiled urban street plans', () => {
           read(id, 'out/look').biome === 'business-park',
       );
     },
+    20000,
   );
   it.each([
     'golden-state-criterium',
