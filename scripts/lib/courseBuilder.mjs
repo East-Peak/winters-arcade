@@ -17,6 +17,7 @@ import { parseGpx } from '../../src/courseDraft/gpx.ts';
 import { aerialPaths, scratch, briefText, importEvidence } from '../../src/courseBuilder/work.ts';
 import { verifiedAerialRead } from '../../src/courseBuilder/cache.ts';
 import { createRegistry } from '../../src/courseBuilder/registry.ts';
+import { loadModules } from './viteLoad.mjs';
 export const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const save = (p, value) => {
   mkdirSync(dirname(p), { recursive: true });
@@ -74,6 +75,18 @@ export function buildContext(id, paths) {
     }
     if (p === '@aerial-inventory')
       return cachedInventory ? JSON.stringify(cachedInventory) : undefined;
+    if (p === '@route-request') {
+      const file = resolve(root, dir, 'route-request.json');
+      return existsSync(file) ? readFileSync(file) : 'none';
+    }
+    if (p === '@alignment-evidence') {
+      const file = resolve(root, dir, 'out/aerial-read-width.json');
+      return existsSync(file) ? readFileSync(file) : undefined;
+    }
+    if (p === '@land-evidence') {
+      const file = resolve(external['@map'], `${id}.osm`);
+      return existsSync(file) ? sha256(readFileSync(file)) : undefined;
+    }
     if (p === '@lap-input')
       return id === 'cats-hill-classic'
         ? baseRead('@lap/cats-hill-lap-reference-2026-12-10.md')
@@ -156,7 +169,59 @@ export function buildContext(id, paths) {
       : undefined;
   };
   const run = async (stage) => {
-    if (stage === 'route') {
+    if (stage === 'route' && existsSync(resolve(root, dir, 'route-request.json'))) {
+      const { modules, close } = await loadModules(['/src/courseBuilder/routeRequest.ts']);
+      try {
+        const built = modules[0].buildRequestedRoute(
+          json(resolve(root, dir, 'route-request.json')),
+          readFileSync(resolve(external['@map'], `${id}.osm`), 'utf8'),
+        );
+        save(`${paths.work}/route.json`, {
+          id,
+          requestSha256: sha256(read('@route-request')),
+          source: built.request.source,
+          lengthM: built.lengthM,
+          points: built.points,
+          junctions: built.junctions.map((j) => ({
+            nodeId: j.nodeId,
+            road: j.selected.road,
+            wayId: j.selected.wayId,
+            choices: j.choices.length,
+          })),
+          status: built.status,
+        });
+      } catch (error) {
+        return `Route request refused: ${error instanceof Error ? error.message : error}`;
+      } finally {
+        await close();
+      }
+    } else if (stage === 'elevation-smooth') {
+      const { modules, close } = await loadModules(['/src/courseBuilder/quality.ts']);
+      try {
+        const input = json(`${paths.work}/elevation-input.json`);
+        const routeJson = json(`${paths.work}/route.json`);
+        if (input.routeSha256 !== sha256(read('@work/route.json')))
+          return 'elevation-input.json routeSha256 does not match the current route.json';
+        if (!Array.isArray(routeJson.points) || routeJson.points.length !== input.samples?.length)
+          return 'Samples must cover every generated route vertex (requires a request-built route)';
+        const result = modules[0].smoothElevation(input.samples, input.mappedGrade);
+        save(`${paths.work}/elevation-report.json`, result);
+        if (!result.eligible) return result.reason;
+      } finally {
+        await close();
+      }
+    } else if (stage === 'geometry-lint') {
+      const done = spawnSync(
+        process.execPath,
+        [resolve(root, 'scripts/course-lint.mjs'), id, '--json', '--map-dir', external['@map']],
+        { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+      );
+      if (done.status !== 0) return `course-lint failed: ${done.stderr.slice(-600)}`;
+      const [row] = JSON.parse(done.stdout);
+      save(`${paths.work}/geometry-lint.json`, row);
+      if (!row.promotable)
+        return `Not promotable: ${row.findings.length} finding(s), missing evidence: ${row.missing.join('; ') || 'none'}. See ${paths.work}/geometry-lint.json`;
+    } else if (stage === 'route') {
       const tracks = parseGpx(read(route).toString());
       const track = tracks.find((t) => t.name === course.route.track);
       if (!track || track.points.length < 2) throw Error('missing named route track');

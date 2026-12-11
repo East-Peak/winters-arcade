@@ -41,3 +41,25 @@ it('original manifests hash the newly shared cache policy used by their producer
     'src/courseBuilder/work.ts',
   );
 });
+it('new scaffolds a course folder with an empty route request, refuses to overwrite and bad ids', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'builder-new-'));
+  const out = cli('new', 'sample-loop', '--root', dir);
+  expect(out).toContain('courses-src/sample-loop');
+  const request = JSON.parse(
+    readFileSync(join(dir, 'courses-src/sample-loop/route-request.json'), 'utf8'),
+  );
+  expect(request.source).toEqual({ url: '', date: '' });
+  expect(existsSync(join(dir, 'courses-src/sample-loop/CHECKLIST.md'))).toBe(true);
+  for (const args of [
+    ['new', 'sample-loop', '--root', dir],
+    ['new', '../x', '--root', dir],
+    ['new'],
+  ])
+    expect(spawnSync(process.execPath, ['scripts/course.mjs', ...args]).status).not.toBe(0);
+});
+it('--all runs every stage of one course and says what is blocked and why', () => {
+  const out = cli('cats-hill-classic', '--all', '--dry-run');
+  expect(out).toContain('DRY RUN');
+  expect(out).toContain('Blocked stages');
+  expect(spawnSync(process.execPath, ['scripts/course.mjs', '--all']).status).not.toBe(0);
+});

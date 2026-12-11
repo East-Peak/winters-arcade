@@ -50,31 +50,47 @@ export function createRegistry(
       outputs,
     };
   };
+  // A pinned source route is the default; a route-request.json, when present, builds the lap
+  // from named roads instead and must carry a dated source citation for the shape.
   add(
     'route',
     'automatic',
     [],
-    [`${dir}/route-request.json`, `@map/${id}.osm`, '@code/src/courseSheet', '@code/src/courseRoute'],
+    [
+      route,
+      `${dir}/course.json`,
+      'src/courseDraft/gpx.ts',
+      '@route-request',
+      '@code/src/courseRoute',
+    ],
     ['@work/route.json'],
-    'Supply a dated shape citation, ordered roads/waypoints, start/finish, direction and cited lap length. Missing or ambiguous shape evidence blocks routing.',
+    'Supply a source route and course.json with confirmed direction/start; existing routes are pinned, never retraced automatically. A route-request.json needs a dated shape citation, ordered roads/waypoints, start/finish, direction and cited lap length.',
   );
-  add('elevation-smooth', 'automatic', ['route'],
+  add(
+    'elevation-smooth',
+    'automatic',
+    ['route'],
     ['@work/route.json', '@work/elevation-input.json'],
-    ['@work/elevation-report.json', '@work/route.gpx'],
-    'Supply elevation samples at every generated vertex, routeSha256 and optional dated mappedGrade evidence. No invented heights.');
+    ['@work/elevation-report.json'],
+    'Optional, near-flat laps only. Supply elevation samples at every generated vertex with routeSha256 and dated mappedGrade evidence. No invented heights; real climbs are never touched.',
+  );
   const geometry = compose(['geometry']);
   add(
     'geometry',
     'automatic',
-    ['elevation-smooth'],
-    [...geometry.inputs.filter(p => p !== route), `${dir}/course.json`, '@work/route.gpx'],
-    geometry.outputs.length ? geometry.outputs : [`${out}/game.json`],
+    ['route'],
+    geometry.inputs,
+    geometry.outputs,
     'Run the existing geometry producer in candidate/. Resolve any changed output or geometry finding before accepting a replacement.',
   );
-  add('geometry-lint', 'automatic', ['geometry'],
+  add(
+    'geometry-lint',
+    'automatic',
+    ['geometry'],
     [`${out}/game.json`, route, '@alignment-evidence', '@land-evidence', '@code/src/courseSheet'],
     ['@work/geometry-lint.json'],
-    'Resolve opposing sharp turns, non-road corridor crossings and historical alignment holds; missing evidence blocks menu promotion.');
+    'Resolve opposing sharp turns, non-road corridor crossings and historical alignment holds; missing evidence blocks menu promotion.',
+  );
   const map = compose(['sheet', 'look', 'frontage']);
   add(
     'map-character',
@@ -93,7 +109,7 @@ export function createRegistry(
   add(
     'aerial-fetch',
     'automatic',
-    ['geometry-lint'],
+    ['route'],
     [route, `${dir}/aerial-source.json`, '@aerial-inventory'],
     ['@work/aerial-cache.json'],
     'Supply cached dated imagery and matching SHA-256 receipts. Network acquisition is disabled; legacy aerial cache is accepted.',

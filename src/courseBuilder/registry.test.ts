@@ -74,12 +74,14 @@ it('composes map producers without making their own outputs inputs, hashes optio
   expect(map.inputs).toContain('game.json');
   expect(map.outputs).toEqual(['look.json', 'sheet.json']);
 });
-it('requires source-cited routing, smoothing, and lint before review promotion',()=>{
- const stages=createRegistry('sample','route.gpx',legacy,{run:async()=>{}});
- const get=(id:string)=>stages.find(s=>s.id===id)!;
- expect(get('route').inputs).toContain('courses-src/sample/route-request.json');
- expect(get('elevation-smooth').dependsOn).toContain('route');
- expect(get('geometry').dependsOn).toContain('elevation-smooth');
- expect(get('geometry-lint').dependsOn).toContain('geometry');
- expect(get('review-pack').dependsOn).toContain('geometry-lint');
+it('wires request routing, optional smoothing and lint without disturbing pinned stages', () => {
+  const stages = createRegistry('sample', 'route.gpx', legacy, { run: async () => {} });
+  const get = (id: string) => stages.find((s) => s.id === id)!;
+  expect(get('route').inputs).toContain('@route-request');
+  expect(get('route').inputs).toContain('route.gpx');
+  expect(get('elevation-smooth').dependsOn).toEqual(['route']);
+  expect(get('geometry').dependsOn).toEqual(['route']);
+  expect(get('aerial-fetch').dependsOn).toEqual(['route']);
+  expect(get('geometry-lint').dependsOn).toEqual(['geometry']);
+  expect(get('review-pack').dependsOn).toContain('geometry-lint');
 });

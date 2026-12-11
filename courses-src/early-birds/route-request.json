@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "status": "awaiting owner's source",
+  "note": "The current lap (route.gpx, out/) is the wrong venue: it is the Livermore course of a different race. Early Birds is held in Fremont. Nothing here may be filled in from memory or guessed; it waits for the owner's recorded GPX (npm run course:trace early-birds -- --from ride.gpx --map <local.osm>) or an organizer source for the course shape (flyer URL and date). Until then the route stage refuses to run and this course must not be promoted.",
+  "venue": "",
+  "source": { "url": "", "date": "" },
+  "startFinish": null,
+  "direction": "",
+  "lapCountHint": null,
+  "citedLengthM": null,
+  "toleranceFraction": 0.05,
+  "legs": []
+}

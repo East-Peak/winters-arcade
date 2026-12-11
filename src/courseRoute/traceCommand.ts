@@ -14,7 +14,7 @@ import { traceRecording, type TraceOptions } from './trace';
 import type { Shape } from './route';
 
 const usage =
-  'usage: npm run course:trace <id> -- --from <file.gpx> [--name "Race name"] [--lap N] [--single] [--height-offset meters] [--shape loop|out-and-back|point-to-point] [--note "Source"] [--force]';
+  'usage: npm run course:trace <id> -- --from <file.gpx> [--name "Race name"] [--lap N] [--single] [--height-offset meters] [--shape loop|out-and-back|point-to-point] [--note "Source"] [--map local.osm] [--force]';
 function noSymlink(path: string): void {
   try {
     if (lstatSync(path).isSymbolicLink()) throw new Error('output must not use symbolic links');
@@ -62,7 +62,9 @@ export async function runTrace(argv: readonly string[], root: string): Promise<s
       continue;
     }
     if (
-      !['--from', '--name', '--lap', '--shape', '--note', '--height-offset'].includes(arg) ||
+      !['--from', '--name', '--lap', '--shape', '--note', '--height-offset', '--map'].includes(
+        arg,
+      ) ||
       values.has(arg) ||
       !args[0] ||
       args[0].startsWith('--')
@@ -79,6 +81,7 @@ export async function runTrace(argv: readonly string[], root: string): Promise<s
       throw new Error('invalid height offset');
     options.heightOffset = Number(value);
   }
+  if (values.has('--map')) options.mapXml = readRecording(resolve(values.get('--map')!));
   if (values.has('--name')) options.name = values.get('--name')!;
   if (values.has('--note')) options.note = values.get('--note')!;
   if (values.has('--shape')) {
