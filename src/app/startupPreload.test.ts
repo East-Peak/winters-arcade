@@ -41,3 +41,30 @@ it('supports a relative deployment base', () => {
     )[0]?.attrs?.href,
   ).toBe('./assets/main.js');
 });
+
+it('preloads the full static closure once, including cycles, but not dynamic imports or assets', () => {
+  const tags = startupPreloadTags(
+    {
+      main: {
+        type: 'chunk',
+        facadeModuleId: '/repo/src/main.ts',
+        fileName: 'assets/main.js',
+        imports: ['assets/a.js', 'assets/b.js'],
+        dynamicImports: ['assets/tutorial.js'],
+      },
+      a: { type: 'chunk', fileName: 'assets/a.js', imports: ['assets/shared.js'] },
+      b: { type: 'chunk', fileName: 'assets/b.js', imports: ['assets/shared.js'] },
+      shared: { type: 'chunk', fileName: 'assets/shared.js', imports: ['assets/a.js'] },
+      tutorial: { type: 'chunk', fileName: 'assets/tutorial.js' },
+      css: { type: 'asset', fileName: 'assets/main.css' },
+    },
+    '/game/',
+  );
+  expect(tags.map((tag) => tag.attrs?.href)).toEqual([
+    '/game/assets/main.js',
+    '/game/assets/a.js',
+    '/game/assets/shared.js',
+    '/game/assets/b.js',
+  ]);
+  expect(tags.every((tag) => tag.attrs?.rel === 'modulepreload')).toBe(true);
+});
