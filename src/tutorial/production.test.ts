@@ -27,7 +27,10 @@ it.each([...LESSONS.map((l) => l.id), 'wind-half', 'wind-empty', 'wind-rounded',
       speed = 0,
       mentor = 0,
       stall = 0,
-      maxStall = 0;
+      maxStall = 0,
+      recoverySeconds = 0,
+      pickups = 0,
+      ignitions = 0;
     const panel = createPanel(
       () => session.command(),
       () => undefined,
@@ -46,6 +49,10 @@ it.each([...LESSONS.map((l) => l.id), 'wind-half', 'wind-empty', 'wind-rounded',
         race = session.step(race, { ...input, action: input.actionPressed });
         if (live) {
           count++;
+          pickups += Number(race.events.some((e) => e.type === 'pickup' && e.rider === 0));
+          ignitions += Number(race.events.some((e) => e.type === 'attack' && e.rider === 0));
+          if (id === 'draft' || (id === 'wind' && before.riders[0]!.easing))
+            recoverySeconds += GAME.dt;
           speed += before.riders[0]!.v;
           mentor += before.riders[1]!.v;
           stall = race.riders[0]!.s - before.riders[0]!.s < GAME.dt * 0.5 ? stall + GAME.dt : 0;
@@ -96,6 +103,9 @@ it.each([...LESSONS.map((l) => l.id), 'wind-half', 'wind-empty', 'wind-rounded',
           phase: session.state.phase,
           next: session.state.id,
           seconds: count * GAME.dt,
+          recoverySeconds,
+          pickups,
+          ignitions,
           playerKph: (speed / count) * 3.6,
           mentorKph: (mentor / count) * 3.6,
           maxStall,
@@ -104,6 +114,9 @@ it.each([...LESSONS.map((l) => l.id), 'wind-half', 'wind-empty', 'wind-rounded',
         }),
       );
       expect(maxStall).toBeLessThan(3);
+      if (id === 'matches') expect(pickups).toBeGreaterThan(0);
+      if (id === 'matches' || id === 'boost') expect(ignitions).toBeGreaterThan(0);
+      if (id === 'wind' || id === 'draft') expect(recoverySeconds).toBeLessThanOrEqual(10);
       if (['line', 'draft', 'corners'].includes(id))
         expect((speed / count) * 3.6).toBeGreaterThan(42);
       expect(session.state.completed).toContain(id);

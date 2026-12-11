@@ -118,7 +118,24 @@ const pacingIntents = (demo: boolean): IntentTable => ({
 });
 const trainingIntents = pacingIntents(false);
 const demonstrationIntents = pacingIntents(true);
-export function stepTraining(race: Race, control: Control, track: Track, demo = false): Race {
+const rollingTracks = new WeakMap<Track, { laps: number; track: Track }>();
+/** Keep a finish beyond the field, and repeat cups/zones on every practice lap. */
+function rollingTrack(track: Track, race: Race): Track {
+  const laps = Math.max(2, Math.floor(Math.max(...race.riders.map((r) => r.s)) / track.length) + 2);
+  let cached = rollingTracks.get(track);
+  if (cached?.laps !== laps) {
+    cached = { laps, track: { ...track, course: { ...track.course, laps } } };
+    rollingTracks.set(track, cached);
+  }
+  return cached.track;
+}
+export function stepTraining(
+  race: Race,
+  control: Control,
+  track: Track,
+  demo = false,
+  finish = false,
+): Race {
   const next = stepRace(
     race,
     demo
@@ -127,7 +144,7 @@ export function stepTraining(race: Race, control: Control, track: Track, demo = 
           action: false,
         }
       : control,
-    track,
+    finish ? track : rollingTrack(track, race),
     demo ? demonstrationIntents : trainingIntents,
   );
   // Guided demonstration: roll the camera rider with Mentor, ignoring player input.
@@ -191,7 +208,7 @@ export function observe(race: Race, track: Track, steer = 0, before: Race = race
     speed: p.v,
     gained: race.events.some((e) => e.type === 'pickup' && e.rider === 0),
     attack: race.events.some((e) => e.type === 'attack' && e.rider === 0),
-    boosted: padAt(track.course, before.riders[0]!.s) !== null,
+    boosted: padAt(track.course, before.riders[0]!.s % track.length) !== null,
     s: p.s,
     legs: p.effort.legs,
     pushing: p.pushing,

@@ -67,3 +67,15 @@ it('measures live speed by simulation time and catches a pinned rider with nonze
   meter.sample(s);
   expect(meter.result().seconds).toBe(6);
 });
+
+it('slow mode dawdles without action, acknowledges same-lesson retries, and never skips', async () => {
+  // @ts-expect-error Shared Node-only browser-check helper.
+  const { slowKeys } = await import('../../scripts/lib/tutorial-driver.mjs');
+  for (const id of ['line', 'wind', 'matches', 'boost']) expect(slowKeys(snapshot(id))).toEqual([]);
+  expect(slowKeys(snapshot('draft'))).toEqual(['ArrowUp']);
+  const s = snapshot('move-up');
+  s.state.phase = 'retry';
+  expect(slowKeys(s)).toEqual(['Enter']);
+  s.state.phase = 'nice';
+  expect(slowKeys(s)).toEqual([]);
+});

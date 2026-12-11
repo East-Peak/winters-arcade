@@ -1,12 +1,12 @@
 /* global window */
 // Run on the claimed worker, from the built checkout; never builds or changes saved progress.
 // PATH="$LOOK_WORKER_NODE:$PATH" PLAYWRIGHT_BROWSERS_PATH="$LOOK_WORKER_BROWSERS" \
-//   LOOK_WORKER=1 node scripts/tutorial-playthrough.mjs --out /absolute/evidence/tutorial
+//   LOOK_WORKER=1 node scripts/tutorial-playthrough.mjs --out /absolute/evidence/tutorial [--slow]
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
-import { keysForLesson, outcome, rideMetrics } from './lib/tutorial-driver.mjs';
+import { keysForLesson, outcome, rideMetrics, slowKeys } from './lib/tutorial-driver.mjs';
 
 if (process.env.LOOK_WORKER !== '1')
   throw new Error('Run on the claimed worker with LOOK_WORKER=1');
@@ -31,7 +31,8 @@ const ids = [
   'sprint',
   'graduation',
 ];
-const report = { url: '?tutorial', lessons: [], errors: [], complete: false };
+const slow = process.argv.includes('--slow');
+const report = { url: '?tutorial', lessons: [], slow: [], errors: [], complete: false };
 let current = null;
 let page;
 const held = new Set();
@@ -158,6 +159,84 @@ try {
         await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
         if (!completed) break;
       }
+      if (slow && report.lessons.every((lesson) => lesson.completed)) {
+        for (const id of ids) {
+          await release();
+          await page.goto(`${url}?tutorial=${id}`);
+          await page.waitForFunction(() => Boolean(window.__tutorial), {}, { timeout: 90_000 });
+          let previous = await read();
+          if (previous.state.id !== id) throw new Error(`Slow entry lost ${id}`);
+          const checkpoints = [];
+          let seconds = 0;
+          let distance = 0;
+          let completedEarly = false;
+          let retries = 0;
+          const started = Date.now();
+          while (seconds < 180 && Date.now() - started < 45 * 60_000) {
+            current = await read();
+            if (!current) {
+              await delay(100);
+              continue;
+            }
+            if (current.state.id !== id)
+              throw new Error(`Slow ${id} unexpectedly changed to ${current.state.id}`);
+            if (current.state.skipped.includes(id) && !previous.state.skipped.includes(id))
+              throw new Error(`Slow ${id} was skipped`);
+            if (current.state.phase === 'retry' && previous.state.phase !== 'retry') retries++;
+            if (current.state.id === previous.state.id) {
+              seconds += Math.max(0, current.observation.time - previous.observation.time);
+              distance += Math.max(0, current.observation.s - previous.observation.s);
+            }
+            for (const at of [60, 120, 180]) {
+              if (seconds >= at && !checkpoints.some((point) => point.at === at))
+                checkpoints.push({
+                  at,
+                  lesson: current.state.id,
+                  phase: current.state.phase,
+                  distance,
+                });
+            }
+            if (current.state.phase === 'nice' || current.state.phase === 'done') {
+              completedEarly = true;
+              break;
+            }
+            previous = current;
+            await input(slowKeys(current));
+            await delay(60);
+          }
+          await release();
+          if (seconds < 180 && !completedEarly) throw new Error(`Slow ${id} clock stopped`);
+          if (
+            ['line', 'wind', 'matches', 'boost'].includes(id) &&
+            (current.state.id !== id ||
+              current.state.phase !== 'live' ||
+              distance < 2 * current.length)
+          )
+            throw new Error(`Slow ${id} did not keep riding through a full extra lap`);
+          const expectedCheckpoints = [60, 120, 180].filter((at) => seconds >= at);
+          if (
+            JSON.stringify(checkpoints.map((point) => point.at)) !==
+            JSON.stringify(expectedCheckpoints)
+          )
+            throw new Error(`Slow ${id} missed a checkpoint`);
+          const resume = current.state.id;
+          await page.reload();
+          await page.waitForFunction(() => Boolean(window.__tutorial), {}, { timeout: 90_000 });
+          current = await read();
+          if (current.state.id !== resume || current.state.phase !== 'card')
+            throw new Error(`Reload lost ${resume}: ${current.state.id}/${current.state.phase}`);
+          report.slow.push({
+            id,
+            seconds,
+            distance,
+            checkpoints,
+            retries,
+            completedEarly,
+            resumed: resume,
+          });
+          await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
+        }
+      }
     } catch (error) {
       report.errors.push(String(error));
       await screenshot('failure');
@@ -181,7 +260,9 @@ try {
       });
   }
   report.complete =
-    report.errors.length === 0 && report.lessons.every((lesson) => lesson.completed);
+    report.errors.length === 0 &&
+    report.lessons.every((lesson) => lesson.completed) &&
+    (!slow || report.slow.length === ids.length);
   await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(
     JSON.stringify(

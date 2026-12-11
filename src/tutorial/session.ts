@@ -126,7 +126,7 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
           ? { ...race, time: race.time + GAME.dt, events: [] }
           : state.id === 'graduation'
             ? stepRace(race, control, track)
-            : stepTraining(race, control, track);
+            : stepTraining(race, control, track, false, state.id === 'sprint');
       if (state.id === 'center-line') next = alongside(next);
       const before = state;
       let observation = observe(next, track, control.steer, race);
@@ -137,6 +137,16 @@ export function createSession(initial: string, progress: ReturnType<typeof creat
       state = tickLesson(LESSONS, state, observation);
       if (state.phase !== before.phase || state.id !== before.id) save();
       if (state.id !== before.id) return setup();
+      if (state.id === 'sprint' && state.phase === 'live' && next.phase === 'finished') {
+        // Another attempt at the next line, without replaying cards or losing the lesson.
+        track = { ...track, course: { ...track.course, laps: track.course.laps + 1 } };
+        return {
+          ...next,
+          phase: 'racing',
+          events: [],
+          riders: next.riders.map((r) => ({ ...r, finishTime: null })),
+        };
+      }
       return next.phase !== 'racing' && state.id !== 'graduation'
         ? { ...next, phase: 'racing', events: [] }
         : next;

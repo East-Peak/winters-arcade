@@ -70,7 +70,7 @@ it('counts two distinct whole corners, not starting inside, repeated samples or 
   step(17, null);
   expect(s.phase).toBe('nice');
 });
-it('requires an actual top-three sprint finish, retries a lower finish or DQ', () => {
+it('requires an actual top-three sprint finish, allows another lap after a lower finish and retries DQ', () => {
   const s = start('sprint');
   expect(tickLesson(LESSONS, s, sample({ time: 1, place: 1 })).phase).toBe('live');
   expect(
@@ -86,7 +86,7 @@ it('requires an actual top-three sprint finish, retries a lower finish or DQ', (
       s,
       sample({ time: 1, place: 4, finished: true, finishTime: 1, racing: false }),
     ).phase,
-  ).toBe('retry');
+  ).toBe('live');
   expect(tickLesson(LESSONS, s, sample({ time: 1, racing: false })).phase).toBe('retry');
 });
 it('graduation accepts any genuine finish and preserves its classification through NICE', () => {

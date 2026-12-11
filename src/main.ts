@@ -5,7 +5,7 @@ import { centerLine } from './tutorial/centerLine';
 import { openRacerScreen } from './ui/racerScreen';
 import { parseLook, setupLookRace, lookReady, lookCost, lookFrame } from './app/look';
 import { tutorialLaunch, graduationTransition } from './tutorial/launch';
-import { createProgress, tutorialEntry } from './tutorial/progress';
+import { createProgress, tutorialEntry, tutorialResumeSearch } from './tutorial/progress';
 import { createSession } from './tutorial/session';
 import { createPanel } from './tutorial/panel';
 import { tutorialDiscovery } from './tutorial/discovery';
@@ -422,6 +422,14 @@ const game = createGame({
     if (trainingActive && training) {
       const before = training.state.id;
       const next = training.step(race, control);
+      if (!look && (before !== training.state.id || params.get('tutorial') !== training.state.id)) {
+        params.set('tutorial', training.state.id);
+        history.replaceState(
+          null,
+          '',
+          `${location.pathname}${tutorialResumeSearch(params, training.state.id)}${location.hash}`,
+        );
+      }
       const destination = graduationTransition(before, training.state.id);
       if (destination) {
         frozen = true;

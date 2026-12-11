@@ -65,3 +65,10 @@ export function tutorialEntry(params: URLSearchParams, progress: Progress): stri
   const id = requested === 'effort' ? 'wind' : requested === 'steer' ? 'line' : requested;
   return id === '' ? progress.current : known(id) ? id : 'line';
 }
+
+/** Keep reloads on the active lesson, including when device storage is unavailable. */
+export function tutorialResumeSearch(params: URLSearchParams, current: string): string {
+  const next = new URLSearchParams(params);
+  next.set('tutorial', current);
+  return `?${next}`;
+}

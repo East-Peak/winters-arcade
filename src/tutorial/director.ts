@@ -54,7 +54,6 @@ export interface Lesson {
   readonly highlight: Highlight;
   readonly cards: readonly Highlight[];
   readonly hintAfter: number;
-  readonly timeout: number;
   objective(state: LessonState, observation: Observation, dt: number): Objective;
 }
 export interface LessonState {
@@ -109,7 +108,6 @@ function finishObjective(o: Observation, topThree: boolean): Objective {
     memory: done ? { finishPlace: o.place, finishTime: o.finishTime! } : {},
     progress: done ? 1 : 0,
     done,
-    retry: o.finished && !done,
   };
 }
 export const LESSONS: readonly Lesson[] = [
@@ -120,7 +118,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'draft',
     cards: ['steer', 'draft'],
     hintAfter: 12,
-    timeout: 75,
     objective: (s, o, dt) => {
       const left = s.memory.left === 1 || (o.steer < -0.1 && o.d < s.initial.d - 0.35);
       const right = s.memory.right === 1 || (o.steer > 0.1 && o.d > s.initial.d + 0.35);
@@ -140,7 +137,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'legs',
     cards: ['legs', 'legs'],
     hintAfter: 10,
-    timeout: 75,
     objective: (s, o) => {
       const drained = s.memory.drained === 1 || (o.pushing && o.legs <= 0.5);
       const low = Math.min(s.memory.low ?? s.initial.legs, o.legs);
@@ -149,24 +145,21 @@ export const LESSONS: readonly Lesson[] = [
         (drained && o.easing ? Math.max(0, o.legs - (s.memory.legs ?? o.legs)) : 0);
       return {
         memory: { drained: Number(drained), low, legs: o.legs, recovered },
-        progress: drained
-          ? 0.5 + (0.5 * recovered) / Math.max(0.1, s.initial.legs - low)
-          : s.initial.legs - o.legs,
-        // Match the rounded Legs display. Require real recovery while easing, but
-        // do not demand that every fraction was recovered with the key held.
-        retry: drained && o.legs >= 0.995 && recovered < 0.1,
-        done: drained && o.legs >= 0.995 && recovered >= 0.1,
+        progress: drained ? 0.5 + (0.5 * recovered) / 0.3 : s.initial.legs - o.legs,
+        // A visible thirty-point refill, even if the player pushed all the way to empty.
+        // The hint asks to fill the goal; it does not require a full Legs bar.
+        retry: drained && o.legs >= 0.995 && recovered < 0.3 - 1e-8,
+        done: drained && recovered >= 0.3 - 1e-8,
       };
     },
   },
   {
     id: 'draft',
     goal: 'draft',
-    setup: { position: 'wheel', legs: 0.6 },
+    setup: { position: 'wheel', legs: 0.85 },
     highlight: 'legs',
     cards: ['draft', 'legs'],
     hintAfter: 12,
-    timeout: 90,
     objective: (s, o) => {
       const gain =
         o.onWheel && !o.pushing && !o.easing
@@ -189,7 +182,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'matches',
     cards: ['matches', 'matches'],
     hintAfter: 0,
-    timeout: 60,
     objective: (s, o) => burnObjective(s, o, false),
   },
   {
@@ -199,7 +191,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'zone',
     cards: ['zone', 'road'],
     hintAfter: 0,
-    timeout: 40,
     objective: (s, o) => burnObjective(s, o, true),
   },
   {
@@ -209,7 +200,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'road',
     cards: ['road', 'road'],
     hintAfter: 0,
-    timeout: 60,
     objective: (s, o) => {
       const end = o.lineEnd ?? Infinity;
       const wrongSide =
@@ -231,7 +221,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'place',
     cards: ['place'],
     hintAfter: 8,
-    timeout: 50,
     objective: (s, o) => ({
       memory: {},
       progress: (s.initial.place - o.place) / Math.max(1, s.initial.place - 3),
@@ -246,7 +235,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'draft',
     cards: ['draft'],
     hintAfter: 8,
-    timeout: 180,
     objective: cornerObjective,
   },
   {
@@ -256,7 +244,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'matches',
     cards: ['matches'],
     hintAfter: 8,
-    timeout: 300,
     objective: (_s, o) => finishObjective(o, true),
   },
   {
@@ -266,7 +253,6 @@ export const LESSONS: readonly Lesson[] = [
     highlight: 'place',
     cards: ['place'],
     hintAfter: 8,
-    timeout: 900,
     objective: (_s, o) => finishObjective(o, false),
   },
 ];
@@ -338,7 +324,9 @@ export function tickLesson(script: readonly Lesson[], s: LessonState, o: Observa
   if (s.phase !== 'live') return s;
   const lesson = script.find((l) => l.id === s.id)!;
   const result = lesson.objective(s, o, o.time - s.last);
-  const retry = result.retry || (!o.racing && !result.done) || o.time - s.since >= lesson.timeout;
+  const retry =
+    result.retry ||
+    (!o.racing && !result.done && !(s.id === 'sprint' && o.finished && o.finishTime !== null));
   return {
     ...s,
     last: o.time,

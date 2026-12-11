@@ -15,7 +15,6 @@ export function tutorialSnapshot(state: LessonState, race: Race, track: Track) {
       skipped: [...state.skipped],
     },
     lessonIds: LESSONS.map((lesson) => lesson.id),
-    timeout: LESSONS.find((lesson) => lesson.id === state.id)!.timeout,
     observation: observe(race, track),
     course: track.course.id,
     laps: track.course.laps,

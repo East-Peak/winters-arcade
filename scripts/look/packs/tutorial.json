@@ -286,6 +286,11 @@
       "name": "graduation-card-keyboard",
       "query": "tutorial=graduation&lesson&step=0&freeze=1",
       "viewport": "desktop"
+    },
+    {
+      "name": "draft-refill-start-keyboard",
+      "query": "tutorial=draft&lesson&step=1&freeze=1",
+      "viewport": "desktop"
     }
   ]
 }

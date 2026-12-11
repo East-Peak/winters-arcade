@@ -80,13 +80,22 @@ it('skip works from a briefing and restart returns to its first card with the sa
 });
 
 it('a retry shows the first briefing again, before any acknowledgement or sim step', () => {
-  const session = createSession('wind', store());
+  const session = createSession('draft', store());
   let race = session.reset(loadTrack('slice'), 42);
   while (session.state.phase === 'card') {
     session.command();
     race = session.step(race, { steer: 0, action: false });
   }
-  race = session.step({ ...race, time: 100 }, { steer: 0, action: false });
+  race = session.step(
+    {
+      ...race,
+      riders: [
+        { ...race.riders[0]!, effort: { ...race.riders[0]!.effort, legs: 1 } },
+        ...race.riders.slice(1),
+      ],
+    },
+    { steer: 0, action: false, ease: true },
+  );
   expect(session.state.phase).toBe('retry');
   session.command();
   race = session.step(race, { steer: 0, action: false });

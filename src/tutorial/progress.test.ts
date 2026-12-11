@@ -51,3 +51,10 @@ it.each([
 ])('opens named lesson %s', (id, expected) => {
   expect(tutorialEntry(new URLSearchParams(`tutorial=${id}`), parseProgress(null))).toBe(expected);
 });
+
+it('updates a named tutorial URL to the current lesson without losing other parameters', async () => {
+  const { tutorialResumeSearch } = await import('./progress');
+  const search = tutorialResumeSearch(new URLSearchParams('tutorial=line&seed=7'), 'draft');
+  expect(tutorialEntry(new URLSearchParams(search), parseProgress(null))).toBe('draft');
+  expect(new URLSearchParams(search).get('seed')).toBe('7');
+});

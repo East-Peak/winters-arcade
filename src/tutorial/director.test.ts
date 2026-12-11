@@ -121,10 +121,10 @@ describe('lesson director', () => {
     );
     expect(tickLesson(LESSONS, front, sample({ time: 2, place: 2 })).phase).toBe('live');
   });
-  it('times out to retry, never success; skips are distinct; reorder uses the script order', () => {
+  it('allows unlimited practice without timeout; skips are distinct; reorder uses the script order', () => {
     let s = advanceLesson(LESSONS, beginLesson(LESSONS, 'line', sample()), sample());
     s = tickLesson(LESSONS, s, sample({ time: 100, onWheel: false }));
-    expect(s.phase).toBe('retry');
+    expect(s.phase).toBe('live');
     const skipped = advanceLesson(
       LESSONS,
       advanceLesson(LESSONS, beginLesson(LESSONS, 'line', sample()), sample()),
@@ -184,4 +184,13 @@ it('requires the halfway drain promised by the existing hint', () => {
   const live = advanceLesson(LESSONS, beginLesson(LESSONS, 'wind', initial), initial);
   const shallow = tickLesson(LESSONS, live, sample({ time: 1, legs: 0.85, pushing: true }));
   expect(shallow.memory.drained).toBe(0);
+});
+
+it('offers a same-lesson retry if most recovery happened without Ease', () => {
+  const initial = sample({ legs: 1 });
+  let s = advanceLesson(LESSONS, beginLesson(LESSONS, 'wind', initial), initial);
+  s = tickLesson(LESSONS, s, sample({ time: 1, legs: 0.5, pushing: true }));
+  s = tickLesson(LESSONS, s, sample({ time: 2, legs: 0.65, easing: true }));
+  s = tickLesson(LESSONS, s, sample({ time: 3, legs: 1 }));
+  expect(s).toMatchObject({ id: 'wind', phase: 'retry' });
 });

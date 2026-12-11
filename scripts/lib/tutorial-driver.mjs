@@ -89,3 +89,13 @@ export function rideMetrics() {
     },
   };
 }
+
+/** Deliberately slow public-key input. Retries remain in the same lesson; never skip. */
+export function slowKeys(snapshot) {
+  if (snapshot.state.phase === 'card' || snapshot.state.phase === 'retry') return ['Enter'];
+  if (snapshot.state.phase !== 'live') return [];
+  if (['line', 'wind', 'matches', 'boost', 'move-up'].includes(snapshot.state.id)) return [];
+  if (snapshot.state.id === 'draft') return ['ArrowUp'];
+  if (snapshot.state.id === 'corners') return ['ArrowRight'];
+  return ['ArrowDown'];
+}
