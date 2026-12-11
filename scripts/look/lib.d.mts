@@ -60,3 +60,8 @@ export function prepareShot(
   },
   shot: Pick<Shot, 'click' | 'waitFor' | 'scrollTo'>,
 ): Promise<void>;
+
+export function resolveShotQuery(
+  query: string,
+  game: { length: number; corners: { gameM: number }[] },
+): string;

@@ -1,3 +1,6 @@
+import { pieces } from '../track/course';
+import { inFinishCrowd } from './finishCrowd';
+import { hash2 } from './noise';
 import { paintAt } from './widthPlacement';
 import { dressingAt, dressingFor } from './courseDressing';
 import type { Track } from '../track/types';
@@ -10,6 +13,28 @@ export function surfaceColor(id: string, s: number, side = -1): number | undefin
 }
 /** Flush visual marks only, never obstacles or physics surfaces. No copied text or image. */
 export function dressRoad(b: MeshBuilder, track: Track, start: number, end: number): void {
+  if (track.course.id === 'nevada-city') {
+    const finish = pieces(track.course, 'finish')[0]!.at;
+    const downtown = inFinishCrowd(track.length, finish, start, {
+      beforeM: track.length * 0.14,
+      afterM: track.length * 0.14,
+    });
+    // Hard-edged, broken canopy shade follows the same 32 m residential tree rhythm.
+    // Baked into the existing paint chunks: no transparent overlays or extra draw calls.
+    if (!downtown)
+      for (let s = Math.ceil(start); s < end; s++) {
+        if (s % 32 > 10) continue;
+        for (let i = 0; i < 3; i++) {
+          const d = -2.8 + i * 2 + hash2(s, i, 53) * 0.6;
+          const at = (along: number, lateral: number): Vec3 => {
+            const p = toWorld(track, along, paintAt(track, along, lateral));
+            return [p.x, p.y + 0.018, p.z];
+          };
+          const next = Math.min(end, s + 0.8);
+          b.quad(at(s, d), at(s, d + 0.8), at(next, d + 1.1), at(next, d + 0.2), 0x3c403c);
+        }
+      }
+  }
   const data = dressingFor(track.course.id);
   const left = dressingAt(data, start, -1)?.surface === 'concrete';
   const right = dressingAt(data, start, 1)?.surface === 'concrete';

@@ -5,15 +5,19 @@ import { boxesOverlap, roadClear, sidewalkOuter, type StreetBox } from './urbanP
 
 export const STREET_CLEARANCE = 0.15;
 type Point = readonly [number, number];
-const expanded = (p: StreetBox): StreetBox => ({
+const expanded = (p: StreetBox, clearance = STREET_CLEARANCE): StreetBox => ({
   ...p,
-  hx: p.hx + STREET_CLEARANCE,
-  hz: p.hz + STREET_CLEARANCE,
+  hx: p.hx + clearance,
+  hz: p.hz + clearance,
 });
 
 /** One shared ledger for buildings, lamps, trees, barriers and furniture. */
-export function reserveStreet(p: StreetBox, occupied: StreetBox[]): boolean {
-  if (occupied.some((q) => boxesOverlap(expanded(p), q))) return false;
+export function reserveStreet(
+  p: StreetBox,
+  occupied: StreetBox[],
+  clearance = STREET_CLEARANCE,
+): boolean {
+  if (occupied.some((q) => boxesOverlap(expanded(p, clearance), q))) return false;
   occupied.push(p);
   return true;
 }

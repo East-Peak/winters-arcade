@@ -29,10 +29,10 @@ export class PlacementLedger {
       reason,
     });
   }
-  reserve(p: StreetBox, stretch: string, margin = 0.15): boolean {
+  reserve(p: StreetBox, stretch: string, margin = 0.15, clearance?: number): boolean {
     const reason = !roadClear(this.track, p, margin)
       ? 'road'
-      : !reserveStreet(p, this.occupied)
+      : !reserveStreet(p, this.occupied, clearance)
         ? 'occupied'
         : 'retained';
     this.record(p, stretch, reason);

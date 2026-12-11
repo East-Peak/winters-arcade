@@ -3,10 +3,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { URL } from 'node:url';
+import { URL, URLSearchParams } from 'node:url';
 import { preview } from 'vite';
 import { launchChromium } from '../lib/harness.mjs';
 import {
+  resolveShotQuery,
   PACKS,
   VIEWPORTS,
   buildUrl,
@@ -71,15 +72,34 @@ try {
     const tiles = [],
       shots = [];
     for (const shot of pack.shots) {
-      const url = buildUrl(base, shot.query);
       const result = {
         name: shot.name,
-        query: new URL(url).search,
+        query: shot.query,
         viewport: VIEWPORTS[shot.viewport],
-        url,
       };
       let context;
       try {
+        let query = shot.query;
+        if (/atLap=|atFinish=|atCorner=/.test(query)) {
+          if (values.base)
+            throw new Error(
+              'Anchored shots require --dist from this checkout; preview source cannot be verified',
+            );
+          const id = new URLSearchParams(query).get('course');
+          if (!/^[a-z0-9-]+$/.test(id ?? '')) throw new Error('Invalid anchor course');
+          const game = JSON.parse(
+            await readFile(
+              new URL(`../../courses-src/${id}/out/game.json`, import.meta.url),
+              'utf8',
+            ),
+          );
+          query = resolveShotQuery(query, {
+            length: game.sectors.at(-1).gameEnd,
+            corners: game.corners,
+          });
+        }
+        const url = buildUrl(base, query);
+        Object.assign(result, { query: new URL(url).search, url });
         if (shot.unavailable) throw new Error(shot.unavailable);
         context = await browser.newContext({
           viewport: result.viewport,

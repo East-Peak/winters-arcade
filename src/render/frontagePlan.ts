@@ -1,3 +1,4 @@
+import { planNevadaCity } from './nevadaCity';
 import { setbackAt } from './widthPlacement';
 import { PlacementLedger } from './placementLedger';
 import { dressingAt, dressingFor, type CourseDressing } from './courseDressing';
@@ -34,6 +35,7 @@ export function planFrontage(
   existing: readonly StreetBox[] = [],
   dressing: CourseDressing | undefined = dressingFor(track.course.id),
 ) {
+  if (track.course.id === 'nevada-city') return planNevadaCity(track, corners, existing);
   // Early Birds uses a toy-scale campus envelope; source measurements remain untouched.
   const campus = track.course.id === 'early-birds' && style === 'business-park';
   const placements: Placement[] = [],
