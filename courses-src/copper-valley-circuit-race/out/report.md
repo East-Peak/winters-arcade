@@ -36,6 +36,6 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Out on Little John Road | 4184.555555555556 | 4184.555555555556 | 0.0 % | 3.1 % | 3.1 % |
-| Hairpin turnaround | 321.8888888888878 | 321.8888888888878 | 0.0 % | 0.1 % | 0.1 % |
-| Back on Little John Road | 4184.555555555557 | 4184.555555555557 | -0.0 % | 2.5 % | 2.5 % |
+| Out on Little John Road | 4184.555555555556 | 4193.978711939487 | 0.0 % | 3.1 % | 3.1 % |
+| Hairpin turnaround | 321.8888888888878 | 322.0575982510909 | 0.0 % | 0.1 % | 0.1 % |
+| Back on Little John Road | 4184.555555555557 | 4174.963689809422 | -0.0 % | 2.5 % | 2.5 % |

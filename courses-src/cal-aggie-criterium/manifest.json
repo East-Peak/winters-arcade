@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/cal-aggie-criterium/course.json": "7d424376234c29a29369c6f6dcced9cb7d685e0a907c1434d0c6fc6c3bc4d431",
         "courses-src/cal-aggie-criterium/route.gpx": "3bbd6f5f69eef7aebfbbd6797dce02ee495101c608b1e2b02b63712c5202f6ea",
@@ -59,10 +59,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/cal-aggie-criterium/out/draft.json": "cc527db772783d69be124f168a8cdafe1ea6c101d8c4e1d1262a3a44a49e6767",
-        "courses-src/cal-aggie-criterium/out/game.json": "a24d6ad3523d4b6d0f86326c2bf32c88c9457564c2e33d599eb74e6f7fd1733b",
-        "courses-src/cal-aggie-criterium/out/report.md": "e271bc2f96b7682edb6b1e84cf40c77f244477c0d383744daa6a4280de37c400",
-        "courses-src/cal-aggie-criterium/out/review.html": "9ca24bfd2b7c3dfb00d19f96c9831477f0beb969c7b78b038e33c66bb7a8cc8f",
+        "courses-src/cal-aggie-criterium/out/draft.json": "b203d6aab7e8fd467b1e402122d05d69f29c7efbae7070315af1f59b82b93862",
+        "courses-src/cal-aggie-criterium/out/game.json": "8377e39abfd72638f373f08ec0584d9aa5ab0720f39dad32f7171b6c7a74ba26",
+        "courses-src/cal-aggie-criterium/out/report.md": "fbd75624c4cdcb9e1fa4bcef69aa221ae1012e7f011a0ceb4c100dcf48483dae",
+        "courses-src/cal-aggie-criterium/out/review.html": "753584ff81df52f7103129b4adb58995418456df662732d543e2820f1569e030",
         "courses-src/cal-aggie-criterium/out/ring.json": "1e658005853564f759898ee135768505bb289a1a065a24c1e6c880dd2f27ce56",
         "courses-src/cal-aggie-criterium/out/road.json": "d6ee051a228f2d7af15a1a3ff09972f597cff108733dff0f5e377ee58e589320"
       },

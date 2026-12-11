@@ -2,12 +2,14 @@
   "id": "cats-hill-classic",
   "stretches": [
     {
-      "frontage": [{ "fromM": 0, "toM": 215.59028145, "class": "residential" }],
+      "frontage": [
+        { "fromM": 0, "toM": 215.469249863, "class": "residential" }
+      ],
       "frontageOverride": false,
       "id": "lower-straight",
       "side": -1,
       "fromM": 0,
-      "toM": 215.59028145,
+      "toM": 215.469249863,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -19,17 +21,19 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.916538814,
-      "flagsEveryM": 43.916538814,
-      "utilityEveryM": 87.833077628
+      "treeEveryM": 44.879997329,
+      "flagsEveryM": 44.879997329,
+      "utilityEveryM": 89.759994658
     },
     {
-      "frontage": [{ "fromM": 0, "toM": 215.59028145, "class": "residential" }],
+      "frontage": [
+        { "fromM": 0, "toM": 215.469249863, "class": "residential" }
+      ],
       "frontageOverride": false,
       "id": "lower-straight",
       "side": 1,
       "fromM": 0,
-      "toM": 215.59028145,
+      "toM": 215.469249863,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -41,19 +45,19 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.916538814,
-      "flagsEveryM": 43.916538814,
-      "utilityEveryM": 87.833077628
+      "treeEveryM": 44.879997329,
+      "flagsEveryM": 44.879997329,
+      "utilityEveryM": 89.759994658
     },
     {
       "frontage": [
-        { "fromM": 215.59028145, "toM": 310.691799174, "class": "residential" }
+        { "fromM": 215.469249863, "toM": 304.596704653, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "first-link",
       "side": -1,
-      "fromM": 215.59028145,
-      "toM": 310.691799174,
+      "fromM": 215.469249863,
+      "toM": 304.596704653,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -65,19 +69,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "concrete",
-      "treeEveryM": 44.045063527,
-      "flagsEveryM": 44.045063527,
-      "utilityEveryM": 88.093769109
+      "treeEveryM": 41.19687476,
+      "flagsEveryM": 41.19687476,
+      "utilityEveryM": 82.548747728
     },
     {
       "frontage": [
-        { "fromM": 215.59028145, "toM": 310.691799174, "class": "residential" }
+        { "fromM": 215.469249863, "toM": 304.596704653, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "first-link",
       "side": 1,
-      "fromM": 215.59028145,
-      "toM": 310.691799174,
+      "fromM": 215.469249863,
+      "toM": 304.596704653,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -89,19 +93,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "concrete",
-      "treeEveryM": 44.045063527,
-      "flagsEveryM": 44.045063527,
-      "utilityEveryM": 88.093769109
+      "treeEveryM": 41.19687476,
+      "flagsEveryM": 41.19687476,
+      "utilityEveryM": 82.548747728
     },
     {
       "frontage": [
-        { "fromM": 310.691799174, "toM": 532.935459005, "class": "residential" }
+        { "fromM": 304.596704653, "toM": 531.654337777, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "hill-approach",
       "side": -1,
-      "fromM": 310.691799174,
-      "toM": 532.935459005,
+      "fromM": 304.596704653,
+      "toM": 531.654337777,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -113,19 +117,19 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 44.048705581,
-      "flagsEveryM": 44.048705581,
-      "utilityEveryM": 88.097411163
+      "treeEveryM": 39.437536221,
+      "flagsEveryM": 39.437536221,
+      "utilityEveryM": 85.232410155
     },
     {
       "frontage": [
-        { "fromM": 310.691799174, "toM": 532.935459005, "class": "residential" }
+        { "fromM": 304.596704653, "toM": 531.654337777, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "hill-approach",
       "side": 1,
-      "fromM": 310.691799174,
-      "toM": 532.935459005,
+      "fromM": 304.596704653,
+      "toM": 531.654337777,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -137,19 +141,19 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 44.048705581,
-      "flagsEveryM": 44.048705581,
-      "utilityEveryM": 88.097411163
+      "treeEveryM": 39.437536221,
+      "flagsEveryM": 39.437536221,
+      "utilityEveryM": 85.232410155
     },
     {
       "frontage": [
-        { "fromM": 532.935459005, "toM": 659.457050849, "class": "residential" }
+        { "fromM": 531.654337777, "toM": 663.846608497, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "hill-wall",
       "side": -1,
-      "fromM": 532.935459005,
-      "toM": 659.457050849,
+      "fromM": 531.654337777,
+      "toM": 663.846608497,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -161,19 +165,19 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "asphalt",
-      "treeEveryM": 65.751378439,
-      "flagsEveryM": 43.834252292,
-      "utilityEveryM": 87.668504585
+      "treeEveryM": 68.716138869,
+      "flagsEveryM": 45.81181105,
+      "utilityEveryM": 91.620466687
     },
     {
       "frontage": [
-        { "fromM": 532.935459005, "toM": 659.457050849, "class": "residential" }
+        { "fromM": 531.654337777, "toM": 663.846608497, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "hill-wall",
       "side": 1,
-      "fromM": 532.935459005,
-      "toM": 659.457050849,
+      "fromM": 531.654337777,
+      "toM": 663.846608497,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -185,20 +189,20 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "asphalt",
-      "treeEveryM": 65.751378439,
-      "flagsEveryM": 43.834252292,
-      "utilityEveryM": 87.668504585,
+      "treeEveryM": 68.716138869,
+      "flagsEveryM": 45.81181105,
+      "utilityEveryM": 91.620466687,
       "wallSide": 1
     },
     {
       "frontage": [
-        { "fromM": 659.457050849, "toM": 734.174526348, "class": "residential" }
+        { "fromM": 663.846608497, "toM": 740.376238832, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "crest",
       "side": -1,
-      "fromM": 659.457050849,
-      "toM": 734.174526348,
+      "fromM": 663.846608497,
+      "toM": 740.376238832,
       "confidence": "low",
       "houses": [
         "dressingVictorian",
@@ -210,19 +214,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 43.834252293,
-      "flagsEveryM": 43.834252293,
-      "utilityEveryM": 87.668504585
+      "treeEveryM": 44.954199708,
+      "flagsEveryM": 44.954199708,
+      "utilityEveryM": 89.019715631
     },
     {
       "frontage": [
-        { "fromM": 659.457050849, "toM": 734.174526348, "class": "residential" }
+        { "fromM": 663.846608497, "toM": 740.376238832, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "crest",
       "side": 1,
-      "fromM": 659.457050849,
-      "toM": 734.174526348,
+      "fromM": 663.846608497,
+      "toM": 740.376238832,
       "confidence": "low",
       "houses": [
         "dressingVictorian",
@@ -234,19 +238,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 43.834252293,
-      "flagsEveryM": 43.834252293,
-      "utilityEveryM": 87.668504585
+      "treeEveryM": 44.954199708,
+      "flagsEveryM": 44.954199708,
+      "utilityEveryM": 89.019715631
     },
     {
       "frontage": [
-        { "fromM": 734.174526348, "toM": 787.971108707, "class": "residential" }
+        { "fromM": 740.376238832, "toM": 791.137211529, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "wooded-link",
       "side": -1,
-      "fromM": 734.174526348,
-      "toM": 787.971108707,
+      "fromM": 740.376238832,
+      "toM": 791.137211529,
       "confidence": "low",
       "houses": [
         "dressingVictorian",
@@ -258,19 +262,19 @@
       "fence": "dressingWoodFence",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 21.917126146,
-      "flagsEveryM": 43.834252292,
-      "utilityEveryM": 87.668504585
+      "treeEveryM": 21.137067423,
+      "flagsEveryM": 42.274134847,
+      "utilityEveryM": 82.104582306
     },
     {
       "frontage": [
-        { "fromM": 734.174526348, "toM": 787.971108707, "class": "residential" }
+        { "fromM": 740.376238832, "toM": 791.137211529, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "wooded-link",
       "side": 1,
-      "fromM": 734.174526348,
-      "toM": 787.971108707,
+      "fromM": 740.376238832,
+      "toM": 791.137211529,
       "confidence": "low",
       "houses": [
         "dressingVictorian",
@@ -282,19 +286,19 @@
       "fence": "dressingWoodFence",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 21.917126146,
-      "flagsEveryM": 43.834252292,
-      "utilityEveryM": 87.668504585
+      "treeEveryM": 21.137067423,
+      "flagsEveryM": 42.274134847,
+      "utilityEveryM": 82.104582306
     },
     {
       "frontage": [
-        { "fromM": 787.971108707, "toM": 994.951334548, "class": "residential" }
+        { "fromM": 791.137211529, "toM": 993.570050019, "class": "residential" }
       ],
       "frontageOverride": false,
       "id": "upper-avenue",
       "side": -1,
-      "fromM": 787.971108707,
-      "toM": 994.951334548,
+      "fromM": 791.137211529,
+      "toM": 993.570050019,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -306,29 +310,29 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "asphalt",
-      "treeEveryM": 43.868077274,
-      "flagsEveryM": 43.868077274,
-      "utilityEveryM": 87.898350507,
+      "treeEveryM": 41.504290352,
+      "flagsEveryM": 41.504290352,
+      "utilityEveryM": 86.259253356,
       "wallSide": -1
     },
     {
       "frontage": [
         {
-          "fromM": 787.971108707,
-          "toM": 824.241410066,
+          "fromM": 791.137211529,
+          "toM": 824.918674948,
           "class": "residential"
         },
         {
-          "fromM": 824.241410066,
-          "toM": 994.951334548,
+          "fromM": 824.918674948,
+          "toM": 993.570050019,
           "class": "school/park/green"
         }
       ],
       "frontageOverride": false,
       "id": "upper-avenue",
       "side": 1,
-      "fromM": 787.971108707,
-      "toM": 994.951334548,
+      "fromM": 791.137211529,
+      "toM": 993.570050019,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -340,23 +344,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 43.868077274,
-      "flagsEveryM": 43.868077274,
-      "utilityEveryM": 87.898350507
+      "treeEveryM": 41.504290352,
+      "flagsEveryM": 41.504290352,
+      "utilityEveryM": 86.259253356
     },
     {
       "frontage": [
-        {
-          "fromM": 994.951334548,
-          "toM": 1118.871675529,
-          "class": "residential"
-        }
+        { "fromM": 993.570050019, "toM": 1117.15963292, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "upper-descent",
       "side": -1,
-      "fromM": 994.951334548,
-      "toM": 1118.871675529,
+      "fromM": 993.570050019,
+      "toM": 1117.15963292,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -368,23 +368,19 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 43.99740277,
-      "flagsEveryM": 43.99740277,
-      "utilityEveryM": 87.955018786
+      "treeEveryM": 41.168441828,
+      "flagsEveryM": 41.168441828,
+      "utilityEveryM": 86.241848603
     },
     {
       "frontage": [
-        {
-          "fromM": 994.951334548,
-          "toM": 1118.871675529,
-          "class": "residential"
-        }
+        { "fromM": 993.570050019, "toM": 1117.15963292, "class": "residential" }
       ],
       "frontageOverride": true,
       "id": "upper-descent",
       "side": 1,
-      "fromM": 994.951334548,
-      "toM": 1118.871675529,
+      "fromM": 993.570050019,
+      "toM": 1117.15963292,
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
@@ -396,23 +392,23 @@
       "fence": "dressingPicket",
       "tree": "dressingTree",
       "surface": "asphalt",
-      "treeEveryM": 43.99740277,
-      "flagsEveryM": 43.99740277,
-      "utilityEveryM": 87.955018786
+      "treeEveryM": 41.168441828,
+      "flagsEveryM": 41.168441828,
+      "utilityEveryM": 86.241848603
     },
     {
       "frontage": [
         {
-          "fromM": 1118.871675529,
-          "toM": 1319.678057785,
+          "fromM": 1117.15963292,
+          "toM": 1319.384031062,
           "class": "residential"
         }
       ],
       "frontageOverride": false,
       "id": "lower-descent",
       "side": -1,
-      "fromM": 1118.871675529,
-      "toM": 1319.678057785,
+      "fromM": 1117.15963292,
+      "toM": 1319.384031062,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -424,23 +420,23 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.957616016,
-      "flagsEveryM": 43.957616016,
-      "utilityEveryM": 87.915232032
+      "treeEveryM": 44.276274673,
+      "flagsEveryM": 44.276274673,
+      "utilityEveryM": 88.54297815
     },
     {
       "frontage": [
         {
-          "fromM": 1118.871675529,
-          "toM": 1319.678057785,
+          "fromM": 1117.15963292,
+          "toM": 1319.384031062,
           "class": "residential"
         }
       ],
       "frontageOverride": false,
       "id": "lower-descent",
       "side": 1,
-      "fromM": 1118.871675529,
-      "toM": 1319.678057785,
+      "fromM": 1117.15963292,
+      "toM": 1319.384031062,
       "confidence": "high",
       "houses": [
         "dressingVictorian",
@@ -452,14 +448,14 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.957616016,
-      "flagsEveryM": 43.957616016,
-      "utilityEveryM": 87.915232032
+      "treeEveryM": 44.276274673,
+      "flagsEveryM": 44.276274673,
+      "utilityEveryM": 88.54297815
     },
     {
       "frontage": [
         {
-          "fromM": 1319.678057785,
+          "fromM": 1319.384031062,
           "toM": 1467.649250166,
           "class": "residential"
         }
@@ -467,7 +463,7 @@
       "frontageOverride": false,
       "id": "finish",
       "side": -1,
-      "fromM": 1319.678057785,
+      "fromM": 1319.384031062,
       "toM": 1467.649250166,
       "confidence": "high",
       "houses": [
@@ -480,14 +476,14 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.975880365,
-      "flagsEveryM": 21.978808008,
-      "utilityEveryM": 87.973896987
+      "treeEveryM": 44.063262805,
+      "flagsEveryM": 22.022481082,
+      "utilityEveryM": 88.148705855
     },
     {
       "frontage": [
         {
-          "fromM": 1319.678057785,
+          "fromM": 1319.384031062,
           "toM": 1467.649250166,
           "class": "residential"
         }
@@ -495,7 +491,7 @@
       "frontageOverride": false,
       "id": "finish",
       "side": 1,
-      "fromM": 1319.678057785,
+      "fromM": 1319.384031062,
       "toM": 1467.649250166,
       "confidence": "high",
       "houses": [
@@ -508,9 +504,9 @@
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
       "surface": "concrete",
-      "treeEveryM": 43.975880365,
-      "flagsEveryM": 21.978808008,
-      "utilityEveryM": 87.973896987
+      "treeEveryM": 44.063262805,
+      "flagsEveryM": 22.022481082,
+      "utilityEveryM": 88.148705855
     }
   ],
   "fixtures": [
@@ -519,7 +515,7 @@
       "critical": true,
       "stretch": "finish",
       "prop": "dressingOfficialTent",
-      "atM": 1448.650106625,
+      "atM": 1448.612354304,
       "side": -1,
       "lateral": 10.5
     },
@@ -527,7 +523,7 @@
       "id": "anchor-1",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 7.984825239,
+      "atM": 8.159999514,
       "side": -1,
       "lateral": 4.25
     },
@@ -535,7 +531,7 @@
       "id": "anchor-1",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 7.984825239,
+      "atM": 8.159999514,
       "side": 1,
       "lateral": 4.25
     },
@@ -543,7 +539,7 @@
       "id": "anchor-2",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 13.474392591,
+      "atM": 13.769999181,
       "side": -1,
       "lateral": 4.25
     },
@@ -551,7 +547,7 @@
       "id": "anchor-2",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 13.474392591,
+      "atM": 13.769999181,
       "side": 1,
       "lateral": 4.25
     },
@@ -559,7 +555,7 @@
       "id": "anchor-3",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 18.963959942,
+      "atM": 19.379998847,
       "side": -1,
       "lateral": 4.25
     },
@@ -567,7 +563,7 @@
       "id": "anchor-3",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 18.963959942,
+      "atM": 19.379998847,
       "side": 1,
       "lateral": 4.25
     },
@@ -575,7 +571,7 @@
       "id": "anchor-4",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 24.453527294,
+      "atM": 24.989998513,
       "side": -1,
       "lateral": 4.25
     },
@@ -583,7 +579,7 @@
       "id": "anchor-4",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 24.453527294,
+      "atM": 24.989998513,
       "side": 1,
       "lateral": 4.25
     },
@@ -591,7 +587,7 @@
       "id": "anchor-5",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 29.943094646,
+      "atM": 30.599998179,
       "side": -1,
       "lateral": 4.25
     },
@@ -599,7 +595,7 @@
       "id": "anchor-5",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 29.943094646,
+      "atM": 30.599998179,
       "side": 1,
       "lateral": 4.25
     },
@@ -607,7 +603,7 @@
       "id": "anchor-6",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 35.432661998,
+      "atM": 36.209997845,
       "side": -1,
       "lateral": 4.25
     },
@@ -615,7 +611,7 @@
       "id": "anchor-6",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 35.432661998,
+      "atM": 36.209997845,
       "side": 1,
       "lateral": 4.25
     },
@@ -623,7 +619,7 @@
       "id": "anchor-7",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 40.922229349,
+      "atM": 41.819997511,
       "side": -1,
       "lateral": 4.25
     },
@@ -631,7 +627,7 @@
       "id": "anchor-7",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 40.922229349,
+      "atM": 41.819997511,
       "side": 1,
       "lateral": 4.25
     },
@@ -639,7 +635,7 @@
       "id": "anchor-8",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 46.411796701,
+      "atM": 47.429997177,
       "side": -1,
       "lateral": 4.25
     },
@@ -647,7 +643,7 @@
       "id": "anchor-8",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 46.411796701,
+      "atM": 47.429997177,
       "side": 1,
       "lateral": 4.25
     },
@@ -655,7 +651,7 @@
       "id": "anchor-9",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 51.901364053,
+      "atM": 53.039996844,
       "side": -1,
       "lateral": 4.25
     },
@@ -663,7 +659,7 @@
       "id": "anchor-9",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 51.901364053,
+      "atM": 53.039996844,
       "side": 1,
       "lateral": 4.25
     },
@@ -671,7 +667,7 @@
       "id": "anchor-10",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 57.390931404,
+      "atM": 58.64999651,
       "side": -1,
       "lateral": 4.25
     },
@@ -679,7 +675,7 @@
       "id": "anchor-10",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 57.390931404,
+      "atM": 58.64999651,
       "side": 1,
       "lateral": 4.25
     },
@@ -687,7 +683,7 @@
       "id": "anchor-11",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 62.880498756,
+      "atM": 64.259996176,
       "side": -1,
       "lateral": 4.25
     },
@@ -695,7 +691,7 @@
       "id": "anchor-11",
       "stretch": "lower-straight",
       "prop": "dressingBanner",
-      "atM": 62.880498756,
+      "atM": 64.259996176,
       "side": 1,
       "lateral": 4.25
     },
@@ -703,7 +699,7 @@
       "id": "anchor-12",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1336.661682155,
+      "atM": 1336.401402807,
       "side": -1,
       "lateral": 4.25
     },
@@ -711,7 +707,7 @@
       "id": "anchor-12",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1336.661682155,
+      "atM": 1336.401402807,
       "side": 1,
       "lateral": 4.25
     },
@@ -719,7 +715,7 @@
       "id": "anchor-13",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1342.156384157,
+      "atM": 1341.907023078,
       "side": -1,
       "lateral": 4.25
     },
@@ -727,7 +723,7 @@
       "id": "anchor-13",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1342.156384157,
+      "atM": 1341.907023078,
       "side": 1,
       "lateral": 4.25
     },
@@ -735,7 +731,7 @@
       "id": "anchor-14",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1347.654659378,
+      "atM": 1347.416223668,
       "side": -1,
       "lateral": 4.25
     },
@@ -743,7 +739,7 @@
       "id": "anchor-14",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1347.654659378,
+      "atM": 1347.416223668,
       "side": 1,
       "lateral": 4.25
     },
@@ -751,7 +747,7 @@
       "id": "anchor-15",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1353.154411456,
+      "atM": 1352.926904049,
       "side": -1,
       "lateral": 4.25
     },
@@ -759,7 +755,7 @@
       "id": "anchor-15",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1353.154411456,
+      "atM": 1352.926904049,
       "side": 1,
       "lateral": 4.25
     },
@@ -767,7 +763,7 @@
       "id": "anchor-16",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1358.654163534,
+      "atM": 1358.43758443,
       "side": -1,
       "lateral": 4.25
     },
@@ -775,7 +771,7 @@
       "id": "anchor-16",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1358.654163534,
+      "atM": 1358.43758443,
       "side": 1,
       "lateral": 4.25
     },
@@ -783,7 +779,7 @@
       "id": "anchor-17",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1364.153915611,
+      "atM": 1363.948264811,
       "side": -1,
       "lateral": 4.25
     },
@@ -791,7 +787,7 @@
       "id": "anchor-17",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1364.153915611,
+      "atM": 1363.948264811,
       "side": 1,
       "lateral": 4.25
     },
@@ -799,7 +795,7 @@
       "id": "anchor-18",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1369.653667689,
+      "atM": 1369.458945192,
       "side": -1,
       "lateral": 4.25
     },
@@ -807,7 +803,7 @@
       "id": "anchor-18",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1369.653667689,
+      "atM": 1369.458945192,
       "side": 1,
       "lateral": 4.25
     },
@@ -815,7 +811,7 @@
       "id": "anchor-19",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1375.153419767,
+      "atM": 1374.969625574,
       "side": -1,
       "lateral": 4.25
     },
@@ -823,7 +819,7 @@
       "id": "anchor-19",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1375.153419767,
+      "atM": 1374.969625574,
       "side": 1,
       "lateral": 4.25
     },
@@ -831,7 +827,7 @@
       "id": "anchor-20",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1380.653171845,
+      "atM": 1380.480305955,
       "side": -1,
       "lateral": 4.25
     },
@@ -839,7 +835,7 @@
       "id": "anchor-20",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1380.653171845,
+      "atM": 1380.480305955,
       "side": 1,
       "lateral": 4.25
     },
@@ -847,7 +843,7 @@
       "id": "anchor-21",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1386.152923923,
+      "atM": 1385.990986336,
       "side": -1,
       "lateral": 4.25
     },
@@ -855,7 +851,7 @@
       "id": "anchor-21",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1386.152923923,
+      "atM": 1385.990986336,
       "side": 1,
       "lateral": 4.25
     },
@@ -863,7 +859,7 @@
       "id": "anchor-22",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1391.652676,
+      "atM": 1391.501666717,
       "side": -1,
       "lateral": 4.25
     },
@@ -871,7 +867,7 @@
       "id": "anchor-22",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1391.652676,
+      "atM": 1391.501666717,
       "side": 1,
       "lateral": 4.25
     },
@@ -879,7 +875,7 @@
       "id": "anchor-23",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1397.152428078,
+      "atM": 1397.012347098,
       "side": -1,
       "lateral": 4.25
     },
@@ -887,7 +883,7 @@
       "id": "anchor-23",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1397.152428078,
+      "atM": 1397.012347098,
       "side": 1,
       "lateral": 4.25
     },
@@ -895,7 +891,7 @@
       "id": "anchor-24",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1402.652180156,
+      "atM": 1402.52302748,
       "side": -1,
       "lateral": 4.25
     },
@@ -903,7 +899,7 @@
       "id": "anchor-24",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1402.652180156,
+      "atM": 1402.52302748,
       "side": 1,
       "lateral": 4.25
     },
@@ -911,7 +907,7 @@
       "id": "anchor-25",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1408.151932234,
+      "atM": 1408.033707861,
       "side": -1,
       "lateral": 4.25
     },
@@ -919,7 +915,7 @@
       "id": "anchor-25",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1408.151932234,
+      "atM": 1408.033707861,
       "side": 1,
       "lateral": 4.25
     },
@@ -927,7 +923,7 @@
       "id": "anchor-26",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1413.651684312,
+      "atM": 1413.544388242,
       "side": -1,
       "lateral": 4.25
     },
@@ -935,7 +931,7 @@
       "id": "anchor-26",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1413.651684312,
+      "atM": 1413.544388242,
       "side": 1,
       "lateral": 4.25
     },
@@ -943,7 +939,7 @@
       "id": "anchor-27",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1419.151436389,
+      "atM": 1419.055068623,
       "side": -1,
       "lateral": 4.25
     },
@@ -951,7 +947,7 @@
       "id": "anchor-27",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1419.151436389,
+      "atM": 1419.055068623,
       "side": 1,
       "lateral": 4.25
     },
@@ -959,7 +955,7 @@
       "id": "anchor-28",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1424.651188467,
+      "atM": 1424.565749004,
       "side": -1,
       "lateral": 4.25
     },
@@ -967,7 +963,7 @@
       "id": "anchor-28",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1424.651188467,
+      "atM": 1424.565749004,
       "side": 1,
       "lateral": 4.25
     },
@@ -975,7 +971,7 @@
       "id": "anchor-29",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1430.150940545,
+      "atM": 1430.076429386,
       "side": -1,
       "lateral": 4.25
     },
@@ -983,7 +979,7 @@
       "id": "anchor-29",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1430.150940545,
+      "atM": 1430.076429386,
       "side": 1,
       "lateral": 4.25
     },
@@ -991,7 +987,7 @@
       "id": "anchor-30",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1435.650692623,
+      "atM": 1435.587109767,
       "side": -1,
       "lateral": 4.25
     },
@@ -999,7 +995,7 @@
       "id": "anchor-30",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1435.650692623,
+      "atM": 1435.587109767,
       "side": 1,
       "lateral": 4.25
     },
@@ -1007,7 +1003,7 @@
       "id": "anchor-31",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1441.150444701,
+      "atM": 1441.097790148,
       "side": -1,
       "lateral": 4.25
     },
@@ -1015,7 +1011,7 @@
       "id": "anchor-31",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1441.150444701,
+      "atM": 1441.097790148,
       "side": 1,
       "lateral": 4.25
     },
@@ -1023,7 +1019,7 @@
       "id": "anchor-32",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1446.650196778,
+      "atM": 1446.608470529,
       "side": -1,
       "lateral": 4.25
     },
@@ -1031,7 +1027,7 @@
       "id": "anchor-32",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1446.650196778,
+      "atM": 1446.608470529,
       "side": 1,
       "lateral": 4.25
     },
@@ -1039,7 +1035,7 @@
       "id": "anchor-33",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1452.149948856,
+      "atM": 1452.11915091,
       "side": -1,
       "lateral": 4.25
     },
@@ -1047,7 +1043,7 @@
       "id": "anchor-33",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1452.149948856,
+      "atM": 1452.11915091,
       "side": 1,
       "lateral": 4.25
     },
@@ -1055,7 +1051,7 @@
       "id": "anchor-34",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1457.649700934,
+      "atM": 1457.629831291,
       "side": -1,
       "lateral": 4.25
     },
@@ -1063,7 +1059,7 @@
       "id": "anchor-34",
       "stretch": "finish",
       "prop": "dressingBanner",
-      "atM": 1457.649700934,
+      "atM": 1457.629831291,
       "side": 1,
       "lateral": 4.25
     },
@@ -1071,7 +1067,7 @@
       "id": "anchor-35",
       "stretch": "lower-straight",
       "prop": "spectator:clapping",
-      "atM": 7.984825239,
+      "atM": 8.159999514,
       "side": -1,
       "lateral": 5.8
     },
@@ -1079,7 +1075,7 @@
       "id": "anchor-35",
       "stretch": "lower-straight",
       "prop": "spectator:clapping",
-      "atM": 7.984825239,
+      "atM": 8.159999514,
       "side": 1,
       "lateral": 5.8
     },
@@ -1087,7 +1083,7 @@
       "id": "anchor-36",
       "stretch": "lower-straight",
       "prop": "spectator:clapping",
-      "atM": 37.927919885,
+      "atM": 38.759997693,
       "side": -1,
       "lateral": 5.8
     },
@@ -1095,7 +1091,7 @@
       "id": "anchor-36",
       "stretch": "lower-straight",
       "prop": "spectator:clapping",
-      "atM": 37.927919885,
+      "atM": 38.759997693,
       "side": 1,
       "lateral": 5.8
     },
@@ -1103,7 +1099,7 @@
       "id": "anchor-37",
       "stretch": "lower-straight",
       "prop": "spectator:clapping",
-      "atM": 203.613043591,
+      "atM": 206.903803741,
       "side": -1,
       "lateral": 5.8
     },
@@ -1111,7 +1107,7 @@
       "id": "anchor-38",
       "stretch": "hill-approach",
       "prop": "spectator:clapping",
-      "atM": 511.914295126,
+      "atM": 507.438677411,
       "side": 1,
       "lateral": 5.8
     },
@@ -1119,7 +1115,7 @@
       "id": "anchor-39",
       "stretch": "hill-approach",
       "prop": "spectator:clapping",
-      "atM": 531.936434027,
+      "atM": 530.490147347,
       "side": 1,
       "lateral": 5.8
     },
@@ -1127,7 +1123,7 @@
       "id": "anchor-40",
       "stretch": "hill-wall",
       "prop": "spectator:clapping",
-      "atM": 559.833750184,
+      "atM": 559.767350059,
       "side": 1,
       "lateral": 5.8
     },
@@ -1135,7 +1131,7 @@
       "id": "anchor-41",
       "stretch": "hill-wall",
       "prop": "spectator:clapping",
-      "atM": 599.68307045,
+      "atM": 601.411582455,
       "side": 1,
       "lateral": 5.8
     },
@@ -1143,7 +1139,7 @@
       "id": "anchor-42",
       "stretch": "hill-wall",
       "prop": "spectator:clapping",
-      "atM": 645.509788756,
+      "atM": 649.302449712,
       "side": -1,
       "lateral": 5.8
     },
@@ -1151,7 +1147,7 @@
       "id": "anchor-42",
       "stretch": "hill-wall",
       "prop": "spectator:clapping",
-      "atM": 645.509788756,
+      "atM": 649.302449712,
       "side": 1,
       "lateral": 5.8
     },
@@ -1159,7 +1155,7 @@
       "id": "anchor-43",
       "stretch": "lower-descent",
       "prop": "spectator:clapping",
-      "atM": 1298.698286505,
+      "atM": 1298.260263796,
       "side": -1,
       "lateral": 5.8
     },
@@ -1167,7 +1163,7 @@
       "id": "anchor-44",
       "stretch": "finish",
       "prop": "spectator:clapping",
-      "atM": 1328.669388334,
+      "atM": 1328.393227868,
       "side": -1,
       "lateral": 5.8
     },
@@ -1175,7 +1171,7 @@
       "id": "anchor-45",
       "stretch": "finish",
       "prop": "spectator:clapping",
-      "atM": 1428.65100816,
+      "atM": 1428.573516554,
       "side": -1,
       "lateral": 5.8
     },
@@ -1183,7 +1179,7 @@
       "id": "anchor-45",
       "stretch": "finish",
       "prop": "spectator:clapping",
-      "atM": 1428.65100816,
+      "atM": 1428.573516554,
       "side": 1,
       "lateral": 5.8
     },
@@ -1191,7 +1187,7 @@
       "id": "anchor-46",
       "stretch": "finish",
       "prop": "spectator:clapping",
-      "atM": 1453.649881241,
+      "atM": 1453.622063742,
       "side": -1,
       "lateral": 5.8
     },
@@ -1199,7 +1195,7 @@
       "id": "anchor-46",
       "stretch": "finish",
       "prop": "spectator:clapping",
-      "atM": 1453.649881241,
+      "atM": 1453.622063742,
       "side": 1,
       "lateral": 5.8
     },
@@ -1207,7 +1203,7 @@
       "id": "anchor-47",
       "stretch": "lower-straight",
       "prop": "spectator:standing",
-      "atM": 26.948785181,
+      "atM": 27.539998361,
       "side": 1,
       "lateral": 5.8
     },
@@ -1215,7 +1211,7 @@
       "id": "anchor-48",
       "stretch": "lower-straight",
       "prop": "dressingFlag",
-      "atM": 28.944991491,
+      "atM": 29.57999824,
       "side": 1,
       "lateral": 5.8
     },
@@ -1223,7 +1219,7 @@
       "id": "anchor-49",
       "stretch": "first-link",
       "prop": "spectator:standing",
-      "atM": 222.594388011,
+      "atM": 221.892958719,
       "side": 1,
       "lateral": 5.8
     },
@@ -1231,7 +1227,7 @@
       "id": "anchor-50",
       "stretch": "first-link",
       "prop": "dressingFlag",
-      "atM": 224.596601901,
+      "atM": 223.772589309,
       "side": 1,
       "lateral": 5.8
     },
@@ -1239,7 +1235,7 @@
       "id": "anchor-51",
       "stretch": "hill-approach",
       "prop": "spectator:standing",
-      "atM": 317.699547789,
+      "atM": 310.95059276,
       "side": 1,
       "lateral": 5.8
     },
@@ -1247,7 +1243,7 @@
       "id": "anchor-52",
       "stretch": "hill-approach",
       "prop": "dressingFlag",
-      "atM": 319.701761679,
+      "atM": 312.528846847,
       "side": 1,
       "lateral": 5.8
     },
@@ -1255,7 +1251,7 @@
       "id": "anchor-53",
       "stretch": "hill-wall",
       "prop": "spectator:standing",
-      "atM": 539.909090051,
+      "atM": 538.94523386,
       "side": 1,
       "lateral": 5.8
     },
@@ -1264,7 +1260,7 @@
       "critical": true,
       "stretch": "hill-wall",
       "prop": "dressingFlag",
-      "atM": 541.901556065,
+      "atM": 541.02744548,
       "side": 1,
       "lateral": 5.8
     },
@@ -1272,7 +1268,7 @@
       "id": "anchor-55",
       "stretch": "upper-avenue",
       "prop": "spectator:standing",
-      "atM": 794.944739753,
+      "atM": 796.434887539,
       "side": 1,
       "lateral": 5.8
     },
@@ -1280,7 +1276,7 @@
       "id": "anchor-56",
       "stretch": "upper-avenue",
       "prop": "dressingFlag",
-      "atM": 796.937205767,
+      "atM": 797.948509256,
       "side": 1,
       "lateral": 5.8
     },
@@ -1288,7 +1284,7 @@
       "id": "anchor-57",
       "stretch": "upper-descent",
       "prop": "spectator:standing",
-      "atM": 1001.956150744,
+      "atM": 1000.124468006,
       "side": 1,
       "lateral": 5.8
     },
@@ -1296,7 +1292,7 @@
       "id": "anchor-58",
       "stretch": "upper-descent",
       "prop": "dressingFlag",
-      "atM": 1003.9575268,
+      "atM": 1001.99715886,
       "side": 1,
       "lateral": 5.8
     },
@@ -1304,7 +1300,7 @@
       "id": "anchor-59",
       "stretch": "finish",
       "prop": "spectator:standing",
-      "atM": 1326.671314879,
+      "atM": 1326.391184133,
       "side": 1,
       "lateral": 5.8
     },
@@ -1312,7 +1308,7 @@
       "id": "anchor-60",
       "stretch": "finish",
       "prop": "dressingFlag",
-      "atM": 1328.669388334,
+      "atM": 1328.393227868,
       "side": 1,
       "lateral": 5.8
     }

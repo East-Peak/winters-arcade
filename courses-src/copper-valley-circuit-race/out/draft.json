@@ -5174,8 +5174,20 @@
     {
       "name": "little-john-road-out",
       "gameStart": 0,
-      "gameEnd": 4184.555555555556,
+      "gameEnd": 162.14322235926474,
       "realStartM": 0,
+      "realEndM": 167.28046398722427,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "little-john-road-out",
+      "gameStart": 162.14322235926474,
+      "gameEnd": 4193.978711939487,
+      "realStartM": 167.28046398722427,
       "realEndM": 4184.555555555556,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -5185,9 +5197,21 @@
     },
     {
       "name": "hairpin-turnaround",
-      "gameStart": 4184.555555555556,
-      "gameEnd": 4506.444444444443,
+      "gameStart": 4193.978711939487,
+      "gameEnd": 4355.371098523178,
       "realStartM": 4184.555555555556,
+      "realEndM": 4345.365096586442,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hairpin-turnaround",
+      "gameStart": 4355.371098523178,
+      "gameEnd": 4516.036310190578,
+      "realStartM": 4345.365096586442,
       "realEndM": 4506.444444444443,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -5197,9 +5221,21 @@
     },
     {
       "name": "little-john-road-back",
-      "gameStart": 4506.444444444443,
-      "gameEnd": 8691,
+      "gameStart": 4516.036310190578,
+      "gameEnd": 8522.713844736803,
       "realStartM": 4506.444444444443,
+      "realEndM": 8523.449729185664,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "little-john-road-back",
+      "gameStart": 8522.713844736803,
+      "gameEnd": 8691,
+      "realStartM": 8523.449729185664,
       "realEndM": 8691,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -5397,19 +5433,19 @@
     },
     "section:little-john-road-out:end": {
       "realM": 4184.555555555556,
-      "gameM": 4184.555555555556
+      "gameM": 4193.978711939487
     },
     "section:hairpin-turnaround:start": {
       "realM": 4184.555555555556,
-      "gameM": 4184.555555555556
+      "gameM": 4193.978711939487
     },
     "section:hairpin-turnaround:end": {
       "realM": 4506.444444444443,
-      "gameM": 4506.444444444443
+      "gameM": 4516.036310190578
     },
     "section:little-john-road-back:start": {
       "realM": 4506.444444444443,
-      "gameM": 4506.444444444443
+      "gameM": 4516.036310190578
     },
     "section:little-john-road-back:end": {
       "realM": 8691,

@@ -367,7 +367,7 @@ function compileGeometryInternal(
   // arc that begins before the seam, which would make game meter 0 the arc's start while the
   // sectors count from the seam. Split that arc at the seam so meter 0 is the seam itself.
   const seam = pieces[0];
-  if (closed && seam?.realM === p[0]!.m && Math.abs(joints[0]!.turn) < Math.PI / 3) {
+  if (closed && seam?.realM === p[0]!.m) {
     const before = seam.length / 2;
     const k = seam.curvature;
     const heading = seam.heading + k * before;

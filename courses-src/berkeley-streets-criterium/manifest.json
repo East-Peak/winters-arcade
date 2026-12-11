@@ -46,7 +46,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/berkeley-streets-criterium/course.json": "1612426df4657516eb1a6e24313a78d405c736f8e165e22b98826ff35fb47933",
         "courses-src/berkeley-streets-criterium/route.gpx": "fa592ef6c441b6a28e77944a391a8ef6ac6677126bdf06937b4b5eebe148764b",
@@ -59,10 +59,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/berkeley-streets-criterium/out/draft.json": "55b400253c536c0d1f19a04af3040434bb4356ee3674ea49f5c0330e4742d19d",
-        "courses-src/berkeley-streets-criterium/out/game.json": "ba83c70f9d2941f9d3a21243e39cfd58da388c93b4991b1c66cee6408672e44b",
-        "courses-src/berkeley-streets-criterium/out/report.md": "6c717ebc0be7be082484308269a4a1c13f9591580c69206cf0cee743862d3394",
-        "courses-src/berkeley-streets-criterium/out/review.html": "3504214507c2e15b97a42e3a1fe113a53770d5d96015d0e381494d47afcbedd8",
+        "courses-src/berkeley-streets-criterium/out/draft.json": "a9d07f82df41995cf33139c366fb8b3b6b76f4e565566213e2550478333f06d7",
+        "courses-src/berkeley-streets-criterium/out/game.json": "c56ba9196ab0c83fb33daea227c9c29f4ea83b349d48fea25b1a521837a2fd50",
+        "courses-src/berkeley-streets-criterium/out/report.md": "be652f20a64b08baf22aa5dd0544dae5c75f21cd4122f34ff9113d67b12e9786",
+        "courses-src/berkeley-streets-criterium/out/review.html": "c9bfffb41053bf9378e275e5258f7d19bf06cda319821e922842b0cdaf1ecf47",
         "courses-src/berkeley-streets-criterium/out/ring.json": "fca6e95dd78ef33981eea567fe91fb522135c7956bc1dcc598af829707122d37",
         "courses-src/berkeley-streets-criterium/out/road.json": "ab26bae62553e3f14dd25426f11432ca74ffb8b87c47605e9b64ef6355f9c696"
       },

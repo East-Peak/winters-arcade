@@ -35,7 +35,7 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Third Street down Beach Hill to the hairpin | 234.93218249075213 | 232.6053666879993 | -2.9 % | 0.0 % | 0.0 % |
-| Front Street | 440.90012330456227 | 436.5333594007658 | -1.5 % | 0.0 % | 0.0 % |
-| Spruce Street and Laurel Extension along the river | 315.38840937114674 | 312.26473884142376 | 1.2 % | 1.3 % | 1.3 % |
-| Back up Beach Hill to Third Street and Main | 313.7792848335389 | 310.6715513983554 | 3.2 % | 3.3 % | 3.3 % |
+| Third Street down Beach Hill to the hairpin | 234.93218249075213 | 235.6687986663756 | -2.9 % | 0.0 % | 0.0 % |
+| Front Street | 440.90012330456227 | 434.9284879126864 | -1.5 % | 0.0 % | 0.0 % |
+| Spruce Street and Laurel Extension along the river | 315.38840937114674 | 310.90093376262087 | 1.2 % | 1.3 % | 1.3 % |
+| Back up Beach Hill to Third Street and Main | 313.7792848335389 | 310.5767959868614 | 3.2 % | 3.3 % | 3.3 % |

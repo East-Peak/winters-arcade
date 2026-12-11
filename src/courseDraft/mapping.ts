@@ -231,3 +231,19 @@ export const realToGame = (sectors: readonly SectorConfig[], m: number): number 
 /** The real lap metre under a game metre, clamped to the lap. */
 export const gameToReal = (sectors: readonly SectorConfig[], g: number): number =>
   map(sectors, 'game', g);
+
+/** Rejoin mapping fragments for section-level summaries, never for distance lookup. */
+export function sectionSpans(sectors: readonly SectorConfig[]): SectorConfig[] {
+  const spans: SectorConfig[] = [];
+  for (const sector of sectors) {
+    const previous = spans.at(-1);
+    if (
+      previous?.name === sector.name &&
+      previous.realEndM === sector.realStartM &&
+      previous.gameEnd === sector.gameStart
+    ) {
+      spans[spans.length - 1] = { ...previous, realEndM: sector.realEndM, gameEnd: sector.gameEnd };
+    } else spans.push(sector);
+  }
+  return spans;
+}

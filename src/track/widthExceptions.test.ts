@@ -37,7 +37,8 @@ it('grants nonfolding edges on every activated criterium and records inside-only
       );
     if (id === 'cats-hill-classic') expect(track.widthProfile!.exceptions ?? []).toEqual([]);
     if (id === 'golden-state-criterium') {
-      expect(track.widthProfile!.exceptions!.length).toBeGreaterThan(0);
+      // The split seam now aligns the narrow source interval with the sharp turn.
+      expect(track.widthProfile!.exceptions).toEqual([]);
       expect(roadWidthAt(track, 0).right).toBeLessThanOrEqual(5);
       expect(roadWidthAt(track, 0).left).toBeGreaterThan(-5);
     }

@@ -1,6 +1,6 @@
 import type { SetPiece } from '../track/course';
 import type { Draft } from './compile';
-import { gameToReal } from './mapping';
+import { gameToReal, sectionSpans } from './mapping';
 import { layoutLabels, placeArrows, projector, type Box, type Marker } from './mapview';
 import { positionOf } from './pieces';
 import type { RoadFile } from './types';
@@ -61,7 +61,7 @@ function mapSvg({ draft, road }: ReviewInput): string {
   const xy = (m: number): { x: number; y: number } => at(pointAt(road, m));
   const obstacles: Box[] = [];
 
-  const lines = draft.sectors.map((s) => {
+  const lines = sectionSpans(draft.sectors).map((s) => {
     const pts = road.points.filter((p) => p.m > s.realStartM && p.m < s.realEndM);
     const line = [pointAt(road, s.realStartM), ...pts, pointAt(road, s.realEndM)]
       .map((p) => {
@@ -86,7 +86,7 @@ function mapSvg({ draft, road }: ReviewInput): string {
     );
   }
 
-  const badges = draft.sectors.map((s, i) => {
+  const badges = sectionSpans(draft.sectors).map((s, i) => {
     const p = xy((s.realStartM + s.realEndM) / 2);
     obstacles.push({ x0: p.x - 9, y0: p.y - 9, x1: p.x + 9, y1: p.y + 9 });
     return `<g class="badge"><circle cx="${n(p.x)}" cy="${n(p.y)}" r="8"/><text x="${n(p.x)}" y="${n(p.y + 3)}" text-anchor="middle">${i + 1}</text></g>`;
@@ -141,7 +141,7 @@ function keyHtml(draft: Draft): string {
   const legend = kinds
     .map((k) => `<li><span class="sw" style="background:${color(k)}"></span>${esc(k)}</li>`)
     .join('');
-  const rows = draft.sectors.map((s, i) => {
+  const rows = sectionSpans(draft.sectors).map((s, i) => {
     const section = draft.sections.find((c) => c.id === s.name);
     return `<li><b>${i + 1}</b> ${esc(section?.name ?? s.name)} <span>${esc(section?.kind ?? '')}, mi ${miles(draft, s.realStartM)} to ${miles(draft, s.realEndM)}</span></li>`;
   });
@@ -158,7 +158,7 @@ function profileSvg({ draft, road }: ReviewInput): string {
   const x = (m: number): number => PLOT.l + (m / draft.lapRealM) * (PLOT.r - PLOT.l);
   const y = (e: number): number => t + (1 - (e - lo) / (hi - lo || 1)) * (b - t);
   const out: string[] = [];
-  draft.sectors.forEach((s, i) => {
+  sectionSpans(draft.sectors).forEach((s, i) => {
     const [x0, x1] = [x(s.realStartM), x(s.realEndM)];
     out.push(
       `<rect class="band" x="${n(x0)}" y="${t}" width="${n(x1 - x0)}" height="${b - t}" fill="${color(kindOf(draft, s.name))}" opacity="0.18"/><text x="${n((x0 + x1) / 2)}" y="${t + 11}" text-anchor="middle">${i + 1}</text>`,
@@ -221,7 +221,7 @@ function glyph(p: SetPiece, x: (g: number) => number): string {
 
 function stripsSvg({ draft }: ReviewInput): string {
   const x = (g: number): number => PLOT.l + (g / draft.lapGameM) * (PLOT.r - PLOT.l);
-  const sectors = draft.sectors.map((s, i) => {
+  const sectors = sectionSpans(draft.sectors).map((s, i) => {
     const [x0, x1] = [x(s.gameStart), x(s.gameEnd)];
     return `<rect class="sector" x="${n(x0)}" y="26" width="${n(x1 - x0)}" height="30" fill="${color(kindOf(draft, s.name))}" opacity="0.55" stroke="#fff"><title>${esc(draft.sections.find((c) => c.id === s.name)?.name ?? s.name)}: game ${s.gameStart} to ${s.gameEnd}, real ${s.realStartM} to ${s.realEndM}</title></rect><text x="${n((x0 + x1) / 2)}" y="45" text-anchor="middle">${i + 1}</text>`;
   });

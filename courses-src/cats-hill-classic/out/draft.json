@@ -226,8 +226,32 @@
     {
       "name": "finish-straight",
       "gameStart": 0,
-      "gameEnd": 217.01275878692152,
+      "gameEnd": 204.16209904810867,
       "realStartM": 0,
+      "realEndM": 199.9631287353874,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "finish-straight",
+      "gameStart": 204.16209904810867,
+      "gameEnd": 215.9539776908228,
+      "realStartM": 199.9631287353874,
+      "realEndM": 216.46712841264832,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "finish-straight",
+      "gameStart": 215.9539776908228,
+      "gameEnd": 216.65305848703886,
+      "realStartM": 216.46712841264832,
       "realEndM": 217.21248630887186,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -237,9 +261,45 @@
     },
     {
       "name": "bean-massol",
-      "gameStart": 217.01275878692152,
-      "gameEnd": 532.0831345071928,
+      "gameStart": 216.65305848703886,
+      "gameEnd": 309.77325665503014,
       "realStartM": 217.21248630887186,
+      "realEndM": 316.496968700747,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bean-massol",
+      "gameStart": 309.77325665503014,
+      "gameEnd": 327.96344599535223,
+      "realStartM": 316.496968700747,
+      "realEndM": 339.5947511033418,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bean-massol",
+      "gameStart": 327.96344599535223,
+      "gameEnd": 509.7619157967503,
+      "realStartM": 339.5947511033418,
+      "realEndM": 514.6221445148628,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bean-massol",
+      "gameStart": 509.7619157967503,
+      "gameEnd": 530.6611013263747,
+      "realStartM": 514.6221445148628,
       "realEndM": 532.5728368017525,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -249,9 +309,69 @@
     },
     {
       "name": "nicholson-avenue",
-      "gameStart": 532.0831345071928,
-      "gameEnd": 824.6484833903017,
+      "gameStart": 530.6611013263747,
+      "gameEnd": 531.684907785142,
       "realStartM": 532.5728368017525,
+      "realEndM": 533.452202874493,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "nicholson-avenue",
+      "gameStart": 531.684907785142,
+      "gameEnd": 662.1986822598598,
+      "realStartM": 533.452202874493,
+      "realEndM": 658.4556314202941,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "nicholson-avenue",
+      "gameStart": 662.1986822598598,
+      "gameEnd": 738.8486267469392,
+      "realStartM": 658.4556314202941,
+      "realEndM": 733.2647772077939,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "nicholson-avenue",
+      "gameStart": 738.8486267469392,
+      "gameEnd": 786.9780432551624,
+      "realStartM": 733.2647772077939,
+      "realEndM": 783.2163296157655,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "nicholson-avenue",
+      "gameStart": 786.9780432551624,
+      "gameEnd": 800.2662126022042,
+      "realStartM": 783.2163296157655,
+      "realEndM": 800.7243984270752,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "nicholson-avenue",
+      "gameStart": 800.2662126022042,
+      "gameEnd": 825.3324482506887,
+      "realStartM": 800.7243984270752,
       "realEndM": 825.407447973713,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -261,9 +381,33 @@
     },
     {
       "name": "top-of-the-hill",
-      "gameStart": 824.6484833903017,
-      "gameEnd": 1019.1562153400611,
+      "gameStart": 825.3324482506887,
+      "gameEnd": 977.8900330749714,
       "realStartM": 825.407447973713,
+      "realEndM": 975.6328937781702,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "top-of-the-hill",
+      "gameStart": 977.8900330749714,
+      "gameEnd": 993.0468211553798,
+      "realStartM": 975.6328937781702,
+      "realEndM": 995.307339138997,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "top-of-the-hill",
+      "gameStart": 993.0468211553798,
+      "gameEnd": 1016.2185966179769,
+      "realStartM": 995.307339138997,
       "realEndM": 1020.0941949616648,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -273,9 +417,57 @@
     },
     {
       "name": "descent-to-tait",
-      "gameStart": 1019.1562153400611,
-      "gameEnd": 1343.871602561973,
+      "gameStart": 1016.2185966179769,
+      "gameEnd": 1039.7958949651763,
       "realStartM": 1020.0941949616648,
+      "realEndM": 1045.3148387471779,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "descent-to-tait",
+      "gameStart": 1039.7958949651763,
+      "gameEnd": 1065.6441779785016,
+      "realStartM": 1045.3148387471779,
+      "realEndM": 1070.2471408549227,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "descent-to-tait",
+      "gameStart": 1065.6441779785016,
+      "gameEnd": 1117.476105153184,
+      "realStartM": 1070.2471408549227,
+      "realEndM": 1120.2064668142318,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "descent-to-tait",
+      "gameStart": 1117.476105153184,
+      "gameEnd": 1318.6842438063597,
+      "realStartM": 1120.2064668142318,
+      "realEndM": 1320.1935801788773,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "descent-to-tait",
+      "gameStart": 1318.6842438063597,
+      "gameEnd": 1343.6256497141082,
+      "realStartM": 1320.1935801788773,
       "realEndM": 1345.1084337349396,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -285,7 +477,7 @@
     },
     {
       "name": "tait-to-the-line",
-      "gameStart": 1343.871602561973,
+      "gameStart": 1343.6256497141082,
       "gameEnd": 1467.6492501663656,
       "realStartM": 1345.1084337349396,
       "realEndM": 1469,
@@ -411,43 +603,43 @@
     },
     "section:finish-straight:end": {
       "realM": 217.21248630887186,
-      "gameM": 217.01275878692152
+      "gameM": 216.65305848703886
     },
     "section:bean-massol:start": {
       "realM": 217.21248630887186,
-      "gameM": 217.01275878692152
+      "gameM": 216.65305848703886
     },
     "section:bean-massol:end": {
       "realM": 532.5728368017525,
-      "gameM": 532.0831345071928
+      "gameM": 530.6611013263747
     },
     "section:nicholson-avenue:start": {
       "realM": 532.5728368017525,
-      "gameM": 532.0831345071928
+      "gameM": 530.6611013263747
     },
     "section:nicholson-avenue:end": {
       "realM": 825.407447973713,
-      "gameM": 824.6484833903017
+      "gameM": 825.3324482506887
     },
     "section:top-of-the-hill:start": {
       "realM": 825.407447973713,
-      "gameM": 824.6484833903017
+      "gameM": 825.3324482506887
     },
     "section:top-of-the-hill:end": {
       "realM": 1020.0941949616648,
-      "gameM": 1019.1562153400611
+      "gameM": 1016.2185966179769
     },
     "section:descent-to-tait:start": {
       "realM": 1020.0941949616648,
-      "gameM": 1019.1562153400611
+      "gameM": 1016.2185966179769
     },
     "section:descent-to-tait:end": {
       "realM": 1345.1084337349396,
-      "gameM": 1343.871602561973
+      "gameM": 1343.6256497141082
     },
     "section:tait-to-the-line:start": {
       "realM": 1345.1084337349396,
-      "gameM": 1343.871602561973
+      "gameM": 1343.6256497141082
     },
     "section:tait-to-the-line:end": {
       "realM": 1469,
@@ -455,11 +647,11 @@
     },
     "climb:nicholson-avenue:foot": {
       "realM": 532.5728368017525,
-      "gameM": 532.0831345071928
+      "gameM": 530.6611013263747
     },
     "climb:nicholson-avenue:summit": {
       "realM": 825.407447973713,
-      "gameM": 824.6484833903017
+      "gameM": 825.3324482506887
     }
   }
 }

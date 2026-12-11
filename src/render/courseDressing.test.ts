@@ -112,8 +112,8 @@ it('pins the revised Cats Hill placement including upper residential coverage', 
     typeof value === 'number' ? Math.round(value * 1e8) / 1e8 : value,
   );
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-    // Render-only pin after compiling dressing against the merged course geometry.
-    'e84b2a82721b358748ed5e4c5f945da86156388046de3c1031acbd94f0d7a762',
+    // Unreleased course: placement follows the local fitted-distance mapping.
+    'd7f26ba56aeb6da3360301a686b8febc78249a2c473b48381be419c9b1347f49',
   );
 });
 

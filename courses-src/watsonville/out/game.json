@@ -3,16 +3,16 @@
   "kind": "criterium",
   "shape": "loop",
   "geometry": {
-    "length": 1099.4063063083097,
+    "length": 1099.40630630831,
     "closed": true,
     "pieces": [
       {
         "realM": 0,
-        "x": 10.954822982605508,
-        "z": -13.318554628862188,
-        "heading": -2.1782856210523205,
+        "x": 1.9352206602380295,
+        "z": -11.310892141271227,
+        "heading": -1.4013435305192647,
         "curvature": 0.08198263552904517,
-        "length": 18.953820782153247
+        "length": 9.476910391076624
       },
       {
         "x": -5.903880605363088,
@@ -228,37 +228,44 @@
         "heading": -2.1782856210523205,
         "curvature": 0,
         "length": 195.2212708165098
+      },
+      {
+        "x": 10.954822982605508,
+        "z": -13.318554628862188,
+        "heading": -2.1782856210523205,
+        "curvature": 0.08198263552904517,
+        "length": 9.476910391076624
       }
     ]
   },
   "corners": [
     {
       "realM": 0,
-      "gameM": 9.476910391076624,
+      "gameM": 0,
       "turnDeg": 89,
       "targetSpeed": 6.049224320442254
     },
     {
       "realM": 372.88702212865246,
-      "gameM": 374.4867498340808,
+      "gameM": 365.00983944300424,
       "turnDeg": 133,
       "targetSpeed": 5.5332996989860606
     },
     {
       "realM": 618.3062318518408,
-      "gameM": 620.4458185080844,
+      "gameM": 610.9689081170078,
       "turnDeg": -142,
       "targetSpeed": 3.8715207639619105
     },
     {
       "realM": 807.031953751364,
-      "gameM": 820.3330087471812,
+      "gameM": 810.8560983561047,
       "turnDeg": 88,
       "targetSpeed": 7
     },
     {
       "realM": 894.992117875034,
-      "gameM": 899.2591115465201,
+      "gameM": 889.7822011554435,
       "turnDeg": 91,
       "targetSpeed": 4.763746930691018
     }
@@ -287,8 +294,56 @@
     {
       "name": "brewington-and-the-rise",
       "gameStart": 0,
-      "gameEnd": 271.00489536990386,
+      "gameEnd": 123.34100126516311,
       "realStartM": 0,
+      "realEndM": 124.99471235548562,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "brewington-and-the-rise",
+      "gameStart": 123.34100126516311,
+      "gameEnd": 174.69200263071033,
+      "realStartM": 124.99471235548562,
+      "realEndM": 174.7947151911874,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "brewington-and-the-rise",
+      "gameStart": 174.69200263071033,
+      "gameEnd": 198.15384335576653,
+      "realStartM": 174.7947151911874,
+      "realEndM": 199.46176162963917,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "brewington-and-the-rise",
+      "gameStart": 198.15384335576653,
+      "gameEnd": 247.7939201403194,
+      "realStartM": 199.46176162963917,
+      "realEndM": 249.25384856467704,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "brewington-and-the-rise",
+      "gameStart": 247.7939201403194,
+      "gameEnd": 271.0760833224837,
+      "realStartM": 249.25384856467704,
       "realEndM": 273,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -298,9 +353,117 @@
     },
     {
       "name": "cerritos-and-rogers",
-      "gameStart": 271.00489536990386,
-      "gameEnd": 595.6151546591294,
+      "gameStart": 271.0760833224837,
+      "gameEnd": 271.2085504730116,
       "realStartM": 273,
+      "realEndM": 273.1351070771229,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 271.2085504730116,
+      "gameEnd": 296.11400157729156,
+      "realStartM": 273.1351070771229,
+      "realEndM": 298.1470494352326,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 296.11400157729156,
+      "gameEnd": 365.00983944300424,
+      "realStartM": 298.1470494352326,
+      "realEndM": 372.88702212865246,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 365.00983944300424,
+      "gameEnd": 377.78941654071696,
+      "realStartM": 372.88702212865246,
+      "realEndM": 393.6908493058899,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 377.78941654071696,
+      "gameEnd": 402.7854075193813,
+      "realStartM": 393.6908493058899,
+      "realEndM": 418.77482744692315,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 402.7854075193813,
+      "gameEnd": 427.4260835244048,
+      "realStartM": 418.77482744692315,
+      "realEndM": 443.4406091595291,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 427.4260835244048,
+      "gameEnd": 478.29937291577824,
+      "realStartM": 443.4406091595291,
+      "realEndM": 493.39925753809916,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 478.29937291577824,
+      "gameEnd": 555.4307222187659,
+      "realStartM": 493.39925753809916,
+      "realEndM": 568.4639904181672,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 555.4307222187659,
+      "gameEnd": 580.5388141280584,
+      "realStartM": 568.4639904181672,
+      "realEndM": 593.3126636050213,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cerritos-and-rogers",
+      "gameStart": 580.5388141280584,
+      "gameEnd": 588.6807598088566,
+      "realStartM": 593.3126636050213,
       "realEndM": 600,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -310,9 +473,45 @@
     },
     {
       "name": "hairpin-and-oregon",
-      "gameStart": 595.6151546591294,
-      "gameEnd": 818.9708376563029,
+      "gameStart": 588.6807598088566,
+      "gameEnd": 610.9689081170078,
       "realStartM": 600,
+      "realEndM": 618.3062318518408,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hairpin-and-oregon",
+      "gameStart": 610.9689081170078,
+      "gameEnd": 630.7161775067011,
+      "realStartM": 618.3062318518408,
+      "realEndM": 632.062504392314,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hairpin-and-oregon",
+      "gameStart": 630.7161775067011,
+      "gameEnd": 810.8560983561047,
+      "realStartM": 632.062504392314,
+      "realEndM": 807.031953751364,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hairpin-and-oregon",
+      "gameStart": 810.8560983561047,
+      "gameEnd": 824.9972648363747,
+      "realStartM": 807.031953751364,
       "realEndM": 825,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -322,9 +521,45 @@
     },
     {
       "name": "hill-and-california",
-      "gameStart": 818.9708376563029,
-      "gameEnd": 1099.4063063083097,
+      "gameStart": 824.9972648363747,
+      "gameEnd": 825.0245356153362,
       "realStartM": 825,
+      "realEndM": 825.0346507919484,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hill-and-california",
+      "gameStart": 825.0245356153362,
+      "gameEnd": 874.1022309087256,
+      "realStartM": 825.0346507919484,
+      "realEndM": 874.9476452649255,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hill-and-california",
+      "gameStart": 874.1022309087256,
+      "gameEnd": 889.7822011554435,
+      "realStartM": 874.9476452649255,
+      "realEndM": 894.992117875034,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "hill-and-california",
+      "gameStart": 889.7822011554435,
+      "gameEnd": 1099.40630630831,
+      "realStartM": 894.992117875034,
       "realEndM": 1107.5,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -337,7 +572,7 @@
     {
       "kind": "finish",
       "id": "finish",
-      "at": 1099.4063063083097
+      "at": 1099.40630630831
     }
   ],
   "water": [],

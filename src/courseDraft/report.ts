@@ -1,6 +1,6 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
-import { MIN_SECTOR_GAME_M } from './mapping';
+import { MIN_SECTOR_GAME_M, sectionSpans } from './mapping';
 import { pieceLabel } from './pieces';
 import { steepestUphill, windows } from './grades';
 import type { RoadFile } from './types';
@@ -73,7 +73,7 @@ export function sectorRows(
   sectors: readonly SectorConfig[],
   labels: Readonly<Record<string, string>> = {},
 ): SectorRow[] {
-  return sectors.map((s) => {
+  return sectionSpans(sectors).map((s) => {
     const realMax = steepestUphill(road, s.realStartM, s.realEndM);
     const gameMax = Math.min(s.maxGrade, s.gradeScale * realMax);
     return {

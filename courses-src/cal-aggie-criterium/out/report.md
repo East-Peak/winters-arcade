@@ -36,6 +36,6 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Start straight | 288.79646017699116 | 288.01720607985806 | 0.6 % | 0.0 % | 0.0 % |
-| Long stretch | 1251.4513274336284 | 1248.074559679385 | 0.0 % | 0.7 % | 0.7 % |
-| Final corners and finish straight | 272.7522123893805 | 272.0162501865325 | -0.7 % | 0.0 % | 0.0 % |
+| Start straight | 288.79646017699116 | 291.5585439186317 | 0.6 % | 0.0 % | 0.0 % |
+| Long stretch | 1251.4513274336284 | 1247.9848299948276 | 0.0 % | 0.7 % | 0.7 % |
+| Final corners and finish straight | 272.7522123893805 | 268.5646420323162 | -0.7 % | 0.0 % | 0.0 % |

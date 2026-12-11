@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/tour-de-nez/course.json": "5c5653bdee05bfec7efed419c2e4fc93078eab0fe25981216b03e94011ea1a1a",
         "courses-src/tour-de-nez/route.gpx": "74139010071d1295e6c6566564543b2d9039e28656e19a7fbfced8d4e214d2ca",
@@ -39,10 +39,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/tour-de-nez/out/draft.json": "9c02e689c5145b2e96c31e8613a466e0ec8a16357c92828bc90480a654eb8a0a",
-        "courses-src/tour-de-nez/out/game.json": "5187e402bf62bc8e29cf95ddfaf688c84e1a21338e9f125a01d37cad29af0bdb",
-        "courses-src/tour-de-nez/out/report.md": "a25f12de8d88ca54b7434bf771f3f9dd22475bd817989cd1d4607ade1cc843e4",
-        "courses-src/tour-de-nez/out/review.html": "04c11cd6a9de8a02a69bfe59c480e8f0a18169525654f2debbd6689777d3d79e",
+        "courses-src/tour-de-nez/out/draft.json": "12182abf6184abc985ff0af31d7679d4ac32e7923f8d0157e6a17372e6e0af57",
+        "courses-src/tour-de-nez/out/game.json": "e607a61c6d72982795990a749f998acb548ad7f6cff5f7dce05d3911c4751f13",
+        "courses-src/tour-de-nez/out/report.md": "a2aaca3e171d2179bc71bb19879df5163b208a12c7325fa86dc5d0f272552628",
+        "courses-src/tour-de-nez/out/review.html": "ba1b00fa272c515195a9cdef9387900b33beae568d72590e425581800712ec52",
         "courses-src/tour-de-nez/out/ring.json": "c1f700a76768bf24c71221030077d2bac2a7e5b011f0b009c57543d603fddf56",
         "courses-src/tour-de-nez/out/road.json": "0cb19860dbcb1b1f5d8f209005d8c40329e45447d2e1f8564fd7b5697441d93b"
       },

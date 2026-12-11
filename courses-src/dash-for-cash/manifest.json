@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/dash-for-cash/course.json": "fef2ca60bcc67ce63335fba8a04fdc3b396b9faddc1fbcf6345d49090243b603",
         "courses-src/dash-for-cash/route.gpx": "7ac1fb3764d6000d743af569cdd794d043fd66b16cbfc3f4561f10e2825242bf",
@@ -39,10 +39,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/dash-for-cash/out/draft.json": "406f1bc802fb28448b3bd80a8028af98afd21656233bd1c16970408572d553cd",
-        "courses-src/dash-for-cash/out/game.json": "d568e2193f5d785696e8b7f482f9e6e69726326c662b004dfb8ed2e0145853de",
-        "courses-src/dash-for-cash/out/report.md": "b53128a418911fdb8b23670bb1b9deadc3488f3df1054fe140196b9d7b547734",
-        "courses-src/dash-for-cash/out/review.html": "be656b5444deebec83f1251938afcdd3811970c5eca6ac5cf75398c964ab4eb7",
+        "courses-src/dash-for-cash/out/draft.json": "b81bde5edccf98f535c75ee387d9da6f08141c2fa405a2bdf8e3979257642078",
+        "courses-src/dash-for-cash/out/game.json": "63b9eef0c22f1003c15fe1a50deeca73bbe44688b60c0f7b9df04f2258e64a6d",
+        "courses-src/dash-for-cash/out/report.md": "986de6ab0a790aeb4f04c4446eef7808ce3799b137367529df78397e5a1a0774",
+        "courses-src/dash-for-cash/out/review.html": "966f89dd7b159f78f1d26619a284446203062e129c899bf4f65e5e3a2da3009e",
         "courses-src/dash-for-cash/out/ring.json": "d730ccc6469b2128bc5384f62dccc80268695382129b74a66b195117786b69da",
         "courses-src/dash-for-cash/out/road.json": "91a4a046ac49c95e58ec5ce750b39904fa0bbc40e9d7695e91df49b9a3841691"
       },

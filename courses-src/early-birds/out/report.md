@@ -35,8 +35,8 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Constitution Drive | 133.2 | 132.783569945269 | 0.6 % | 0.0 % | 0.0 % |
-| Shea Center Drive | 252.8 | 252.0096582745046 | 0.8 % | 0.0 % | 0.0 % |
-| Gateway Avenue | 267.20000000000005 | 266.3646388091282 | 0.2 % | 0.0 % | 0.0 % |
-| Collier Canyon Road | 268.5 | 267.6605745518374 | -0.8 % | 0.0 % | 0.0 % |
-| Constitution Drive to the line | 135.0999999999999 | 134.6776298769206 | -1.0 % | 0.0 % | 0.0 % |
+| Constitution Drive | 133.2 | 132.5442250817249 | 0.6 % | 0.0 % | 0.0 % |
+| Shea Center Drive | 252.8 | 251.9697984753064 | 0.8 % | 0.0 % | 0.0 % |
+| Gateway Avenue | 267.20000000000005 | 266.36997311305805 | 0.2 % | 0.0 % | 0.0 % |
+| Collier Canyon Road | 268.5 | 267.8692883439951 | -0.8 % | 0.0 % | 0.0 % |
+| Constitution Drive to the line | 135.0999999999999 | 134.74278644357537 | -1.0 % | 0.0 % | 0.0 % |

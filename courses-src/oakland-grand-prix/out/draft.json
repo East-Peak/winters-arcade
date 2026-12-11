@@ -289,8 +289,104 @@
     {
       "name": "stretch-1",
       "gameStart": 0,
-      "gameEnd": 439.02906341027864,
+      "gameEnd": 15.07492341462836,
       "realStartM": 0,
+      "realEndM": 17.425247325468476,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 15.07492341462836,
+      "gameEnd": 40.38206463555878,
+      "realStartM": 17.425247325468476,
+      "realEndM": 45.34911472963625,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 40.38206463555878,
+      "gameEnd": 154.8758958026841,
+      "realStartM": 45.34911472963625,
+      "realEndM": 157.3419405476157,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 154.8758958026841,
+      "gameEnd": 222.74246374603183,
+      "realStartM": 157.3419405476157,
+      "realEndM": 222.6776714568774,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 222.74246374603183,
+      "gameEnd": 300.2037594007151,
+      "realStartM": 222.6776714568774,
+      "realEndM": 298.0993872197348,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 300.2037594007151,
+      "gameEnd": 347.97365222668196,
+      "realStartM": 298.0993872197348,
+      "realEndM": 345.6371149503882,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 347.97365222668196,
+      "gameEnd": 415.1975100459328,
+      "realStartM": 345.6371149503882,
+      "realEndM": 411.8629009549739,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 415.1975100459328,
+      "gameEnd": 438.5244412406923,
+      "realStartM": 411.8629009549739,
+      "realEndM": 432.24766839468924,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-1",
+      "gameStart": 438.5244412406923,
+      "gameEnd": 444.80129149856737,
+      "realStartM": 432.24766839468924,
       "realEndM": 440,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -300,9 +396,69 @@
     },
     {
       "name": "stretch-2",
-      "gameStart": 439.02906341027864,
-      "gameEnd": 558.7642625221728,
+      "gameStart": 444.80129149856737,
+      "gameEnd": 461.7729865124303,
       "realStartM": 440,
+      "realEndM": 460.96118311673814,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-2",
+      "gameStart": 461.7729865124303,
+      "gameEnd": 469.2718139767544,
+      "realStartM": 460.96118311673814,
+      "realEndM": 469.84061235558727,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-2",
+      "gameStart": 469.2718139767544,
+      "gameEnd": 487.11210855010046,
+      "realStartM": 469.84061235558727,
+      "realEndM": 488.39638351581567,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-2",
+      "gameStart": 487.11210855010046,
+      "gameEnd": 544.7730638927916,
+      "realStartM": 488.39638351581567,
+      "realEndM": 545.5583224610222,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-2",
+      "gameStart": 544.7730638927916,
+      "gameEnd": 550.5428936174344,
+      "realStartM": 545.5583224610222,
+      "realEndM": 553.665282174924,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-2",
+      "gameStart": 550.5428936174344,
+      "gameEnd": 555.8491014604647,
+      "realStartM": 553.665282174924,
       "realEndM": 560,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -312,9 +468,81 @@
     },
     {
       "name": "stretch-3",
-      "gameStart": 558.7642625221728,
-      "gameEnd": 957.8815928951533,
+      "gameStart": 555.8491014604647,
+      "gameEnd": 563.7444916883908,
       "realStartM": 560,
+      "realEndM": 569.4257651966025,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 563.7444916883908,
+      "gameEnd": 601.3898006927757,
+      "realStartM": 569.4257651966025,
+      "realEndM": 607.399530124954,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 601.3898006927757,
+      "gameEnd": 689.7223099791131,
+      "realStartM": 607.399530124954,
+      "realEndM": 693.1772058348832,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 689.7223099791131,
+      "gameEnd": 747.4198297519487,
+      "realStartM": 693.1772058348832,
+      "realEndM": 748.5565490817836,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 747.4198297519487,
+      "gameEnd": 892.5459182815639,
+      "realStartM": 748.5565490817836,
+      "realEndM": 889.1846882387725,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 892.5459182815639,
+      "gameEnd": 960.1279550627291,
+      "realStartM": 889.1846882387725,
+      "realEndM": 955.4891267529182,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-3",
+      "gameStart": 960.1279550627291,
+      "gameEnd": 963.7502359726466,
+      "realStartM": 955.4891267529182,
       "realEndM": 960,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -324,9 +552,45 @@
     },
     {
       "name": "stretch-4",
-      "gameStart": 957.8815928951533,
-      "gameEnd": 1026.8291117170857,
+      "gameStart": 963.7502359726466,
+      "gameEnd": 967.8233650964933,
       "realStartM": 960,
+      "realEndM": 965.0723203565923,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-4",
+      "gameStart": 967.8233650964933,
+      "gameEnd": 974.3288241984268,
+      "realStartM": 965.0723203565923,
+      "realEndM": 974.1670203520804,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-4",
+      "gameStart": 974.3288241984268,
+      "gameEnd": 999.4155850780289,
+      "realStartM": 974.1670203520804,
+      "realEndM": 1000.7234607913151,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stretch-4",
+      "gameStart": 999.4155850780289,
+      "gameEnd": 1026.8291117170857,
+      "realStartM": 1000.7234607913151,
       "realEndM": 1029.1,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -409,27 +673,27 @@
     },
     "section:stretch-1:end": {
       "realM": 440,
-      "gameM": 439.02906341027864
+      "gameM": 444.80129149856737
     },
     "section:stretch-2:start": {
       "realM": 440,
-      "gameM": 439.02906341027864
+      "gameM": 444.80129149856737
     },
     "section:stretch-2:end": {
       "realM": 560,
-      "gameM": 558.7642625221728
+      "gameM": 555.8491014604647
     },
     "section:stretch-3:start": {
       "realM": 560,
-      "gameM": 558.7642625221728
+      "gameM": 555.8491014604647
     },
     "section:stretch-3:end": {
       "realM": 960,
-      "gameM": 957.8815928951533
+      "gameM": 963.7502359726466
     },
     "section:stretch-4:start": {
       "realM": 960,
-      "gameM": 957.8815928951533
+      "gameM": 963.7502359726466
     },
     "section:stretch-4:end": {
       "realM": 1029.1,

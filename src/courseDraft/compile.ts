@@ -128,21 +128,57 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     else stretches.push([s.gameStart, s.gameEnd]);
   }
   const marked = facts.junctions.map((j) => j.atM);
+  const detectedCorners = precise
+    ? vertexCorners(road, source.shape === 'loop', conditioned)
+    : findCorners(road, marked);
   const geometry = precise
     ? compileGeometry(road, source.shape === 'loop', lapGameM, conditioned)
     : undefined;
-  if (geometry && conditioned) {
-    const scale = geometry.length / lapGameM;
-    sectors = sectors.map((sector) => ({
-      ...sector,
-      gameStart: sector.gameStart * scale,
-      gameEnd: sector.gameEnd === lapGameM ? geometry.length : sector.gameEnd * scale,
+  if (geometry) {
+    // Arc centers pair surveyed vertices with fitted distances. Split source sections at
+    // these knots so every consumer of the sector map uses the same local coordinate.
+    const knots = [{ realM: 0, gameM: 0 }];
+    let at = 0;
+    // Unconditioned out-and-backs retain dense survey vertices. Only their actual
+    // corners need knots; minor bends must not turn the output into thousands of sectors.
+    const cornerMeters = new Set(detectedCorners.map((c) => c.atM));
+    for (const piece of geometry.pieces) {
+      if (
+        piece.realM !== undefined &&
+        piece.realM > 0 &&
+        piece.realM < facts.lapM &&
+        (conditioned || cornerMeters.has(piece.realM))
+      )
+        knots.push({ realM: piece.realM, gameM: at + piece.length / 2 });
+      at += piece.length;
+    }
+    knots.push({ realM: facts.lapM, gameM: geometry.length });
+    const intervals = knots.slice(1).map((end, i) => ({
+      ...sectors[0]!,
+      realStartM: knots[i]!.realM,
+      realEndM: end.realM,
+      gameStart: knots[i]!.gameM,
+      gameEnd: end.gameM,
     }));
+    sectors = sectors.flatMap((sector) => {
+      const cuts = [
+        sector.realStartM,
+        ...knots
+          .filter((k) => k.realM > sector.realStartM && k.realM < sector.realEndM)
+          .map((k) => k.realM),
+        sector.realEndM,
+      ];
+      return cuts.slice(1).map((end, i) => ({
+        ...sector,
+        realStartM: cuts[i]!,
+        realEndM: end,
+        gameStart: realToGame(intervals, cuts[i]!),
+        gameEnd: realToGame(intervals, end),
+      }));
+    });
     lapGameM = geometry.length;
   }
-  const corners = (
-    precise ? vertexCorners(road, source.shape === 'loop', conditioned) : findCorners(road, marked)
-  )
+  const corners = detectedCorners
     .filter((c) => c.atM < facts.lapM)
     .map((c) => {
       let gameM = 0;
@@ -153,7 +189,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
       });
       return {
         realM: c.atM,
-        gameM: arc ? gameM + arc.length / 2 : toGame(c.atM),
+        gameM: arc && c.atM !== 0 ? gameM + arc.length / 2 : toGame(c.atM),
         turnDeg: Math.round(c.turnDeg),
         ...(arc && {
           targetSpeed: Math.min(

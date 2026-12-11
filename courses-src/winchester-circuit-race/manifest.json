@@ -24,25 +24,25 @@
       "dependsOn": []
     },
     "geometry": {
-      "verified": false,
+      "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/track": "1bcba2b73844f54cf557914765f1467ab2cab82aee020ddced894db9b7290171",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
+        "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/winchester-circuit-race/course.json": "467421c397648aaa8bec3057479ce8925ee37845932bf62dc9eab416ba689269",
         "courses-src/winchester-circuit-race/route.gpx": "5b44552f9d4b8fbab4cd3ec78f744e23571e15e3f5eae06658dcc88214120857",
         "courses-src/winters/course.json": "1a8502fcf577128df1ac8ae862186b0622b53637e07761b3c5c48d52c9a38405",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-draft.mjs": "6cb8a7f10ff4f1c600c2fc39a2184d9c09e1d20202a8c2252fc0467f65ec1f8c",
-        "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
+        "scripts/course-manifest.mjs": "1f1369996cf3a1fa19c54ccb1ed9db6fb113a0e71cd9c9eb398c3786c4664d7b",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27",
         "src/courseRing/courseRing.ts": "aa82de4473ce1d1ae9f167101485ad7fadab664189dd3d8871d49b40e2423443",
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/winchester-circuit-race/out/draft.json": "b7041f6c08e475f67b1294191559560f808f4f583b80dec4ccc7f6362b8a1149",
-        "courses-src/winchester-circuit-race/out/game.json": "20ecc4f3931eaf1ff5a2974b8ba309f72e174236d987aecec4e13af36d8d32aa",
-        "courses-src/winchester-circuit-race/out/report.md": "b00ef0647c37ef80e8cdb6f74843d94831f925c0fba245ea08fef4ef60bdf430",
-        "courses-src/winchester-circuit-race/out/review.html": "0cedd7c00def36cf93969c61b000e98d7140c1a22e8ab40fc494fde67f40e282",
+        "courses-src/winchester-circuit-race/out/draft.json": "014f78280506c092987125b4863946c135d413db015c5014af799a238174e855",
+        "courses-src/winchester-circuit-race/out/game.json": "3f3b9a1f0891459634db4dd0c51eb818f68626026259e5bb769a4dadffff08d6",
+        "courses-src/winchester-circuit-race/out/report.md": "03e3360475eed9b6dcc2959fe06fc4e7f67796596b6cc3264e1533d7584df130",
+        "courses-src/winchester-circuit-race/out/review.html": "cf38739e1a2e86359d533612ff9d3275eaca42aa39154c9f9eabbe684fe9ade3",
         "courses-src/winchester-circuit-race/out/ring.json": "1e76caecdbec197a7050ccda50787d5fed63b91b5f21c31b963db49c6700abc3",
         "courses-src/winchester-circuit-race/out/road.json": "9f777bc25efd7eb2aeb8cf91fd817c2a147011699011971288f21b25c0c98f05"
       },

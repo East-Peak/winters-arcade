@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/golden-state-circuit-race/course.json": "63dc976b7fab52d867449799bee28f892f2d4a21c7f461df09f07800a4c57aa1",
         "courses-src/golden-state-circuit-race/route.gpx": "081b70d0fddb91ac3ca8b351ecc177400f0bb662c6fe75ba3e223c21b6f01603",
@@ -39,10 +39,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/golden-state-circuit-race/out/draft.json": "d9d047435fcae9c1d20706b04ef78efae17e26d6a6a5aedb385fed5597d127f6",
-        "courses-src/golden-state-circuit-race/out/game.json": "7294e51f153389d12faaf7a7061d2186e90be293b780ee6b182babdc9f4e3671",
-        "courses-src/golden-state-circuit-race/out/report.md": "3acaaa9949e4bd0f5a6a70be803a13d22edf1718f935a86dc270626711ebe63b",
-        "courses-src/golden-state-circuit-race/out/review.html": "54fd2141cbc18286e16c8b0897621946192dfe2750448c5b5a65fcf8b71dab48",
+        "courses-src/golden-state-circuit-race/out/draft.json": "8bf17617957fa104f5765ff22fcdbef4f20a33343ad4d2a7bb5379bdb8f5219e",
+        "courses-src/golden-state-circuit-race/out/game.json": "1bad1d6627f9b4fd856bfd06115356644c6cc4818e68fde7a7e426e7bb4bea06",
+        "courses-src/golden-state-circuit-race/out/report.md": "66b2562ef147f3865478ed1cd869c69be52fc4d5d071506c7a2282b4c99d76de",
+        "courses-src/golden-state-circuit-race/out/review.html": "3cadd9ffcd3f6afbcc790154d7e447a686d34d749f96bbf6d2623bc07f6ce608",
         "courses-src/golden-state-circuit-race/out/ring.json": "5d3d1d8cdbf88f6e671af1c4e477413dced957bfd7ca2c7e416886af9ec9f816",
         "courses-src/golden-state-circuit-race/out/road.json": "e8650d45e2306d4d95e81f38d7792e1a657ef2816ed2b4b889a95c8ec1d1cad4"
       },

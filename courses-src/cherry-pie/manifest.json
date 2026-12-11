@@ -26,7 +26,7 @@
     "geometry": {
       "verified": true,
       "inputs": {
-        "@code/src/courseDraft": "6a171f9689f4830b3fc2ccf3d7b86ae2390072eeea3c8b3c01cf5f11648be97c",
+        "@code/src/courseDraft": "8f9b9a51495946b0c7ffcaa5ef67b7ae2034dee4000b3e41c0bbf797a5e67480",
         "@code/src/track": "07660b57f069f1f1e98c3a2da5e02faccdf3425ebe8bca9aecc23125a9a9db02",
         "courses-src/cherry-pie/course.json": "2f7a5eb3bca345d5cf015a85fabefa63adbe8ccb2ba9bc6d1fbf40964bb92151",
         "courses-src/cherry-pie/route.gpx": "e0fdb7e3a540a78c1771e76da8e9d5e7eed8f12e6ef08d9a8e8a624989713423",
@@ -39,10 +39,10 @@
         "src/data/course-profile.json": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4"
       },
       "outputs": {
-        "courses-src/cherry-pie/out/draft.json": "20e4a29b9bdc27bd18b9b7067f75b7dc13892e0fe925a293dc795473b11f49f4",
-        "courses-src/cherry-pie/out/game.json": "5f58f8911fa1ca618f69bbc3d23bc5c0988f118ea5ac59810df4b192a47173bc",
-        "courses-src/cherry-pie/out/report.md": "65d2a205a4328888c113438453fd7c9eb9d3fd47697a822ca824aa875a1db277",
-        "courses-src/cherry-pie/out/review.html": "3554388dd7ec184c69fed498395a70565e06eb213655e7213d3f5a37b19fc0fd",
+        "courses-src/cherry-pie/out/draft.json": "432261faf77f0a537889921f16de6d528d22a502b3fed10b09ede88fc04cea7d",
+        "courses-src/cherry-pie/out/game.json": "2e5bb740918c897bf0c92277018cb6eeed65617117b5aa436edd86e133f3975a",
+        "courses-src/cherry-pie/out/report.md": "10f72e5bc48600f15d3c8aa55d7e647e7a6129c363b9c1b958d4bdadab3110f7",
+        "courses-src/cherry-pie/out/review.html": "b42dc8a905b386d447e76a5495759f0bfec5ef52bb521056efe019b4b22f5162",
         "courses-src/cherry-pie/out/ring.json": "feb775a67e924b4906fad440d1eca3e4a727c84eb83d2d57af853e3af27853d0",
         "courses-src/cherry-pie/out/road.json": "020c00f44841e9c5b12a563e566ac0379cbb3bb2349d5d9281a96b5472b50bd0"
       },

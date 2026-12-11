@@ -35,7 +35,7 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| First stretch | 440 | 439.02906341027864 | -0.3 % | 0.0 % | 0.0 % |
-| Second stretch | 120 | 119.73519911189413 | 2.2 % | 0.0 % | 0.0 % |
-| Third stretch | 400 | 399.1173303729805 | -0.5 % | 0.0 % | 0.0 % |
-| Last stretch to the line | 69.09999999999991 | 68.94751882193236 | 1.2 % | 0.0 % | 0.0 % |
+| First stretch | 440 | 444.80129149856737 | -0.3 % | 0.0 % | 0.0 % |
+| Second stretch | 120 | 111.04780996189731 | 2.2 % | 0.0 % | 0.0 % |
+| Third stretch | 400 | 407.9011345121819 | -0.5 % | 0.0 % | 0.0 % |
+| Last stretch to the line | 69.09999999999991 | 63.078875744439074 | 1.2 % | 0.0 % | 0.0 % |

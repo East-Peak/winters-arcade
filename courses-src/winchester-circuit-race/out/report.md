@@ -37,7 +37,7 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Winchester Club Dr, rolling | 3218.876404494382 | 3211.484632233365 | -0.1 % | 6.6 % | 6.0 % (capped) |
-| Long descent | 1287.5505617977524 | 1284.5938528933457 | -7.4 % | 0.0 % | 0.0 % |
-| Rollers in the low part | 1287.5505617977533 | 1284.5938528933466 | 1.6 % | 7.1 % | 6.0 % (capped) |
-| Rise to the finish | 1368.0224719101125 | 1364.88096869918 | 5.7 % | 10.8 % | 10.8 % |
+| Winchester Club Dr, rolling | 3218.876404494382 | 3205.907489467431 | -0.1 % | 6.6 % | 6.0 % (capped) |
+| Long descent | 1287.5505617977524 | 1283.7925321053413 | -7.4 % | 0.0 % | 0.0 % |
+| Rollers in the low part | 1287.5505617977533 | 1294.0840691310514 | 1.6 % | 7.1 % | 6.0 % (capped) |
+| Rise to the finish | 1368.0224719101125 | 1361.7692160154138 | 5.7 % | 10.8 % | 10.8 % |
