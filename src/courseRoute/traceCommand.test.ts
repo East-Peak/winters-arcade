@@ -130,3 +130,18 @@ it.each(['recipe.json', 'SOURCES.md'])('writes Prettier-formatted %s', async (na
   expect(options).not.toBeNull();
   expect(await prettier.check(readFileSync(filepath, 'utf8'), { ...options, filepath })).toBe(true);
 });
+
+it('snaps to a local map given with --map and reports confidence', async () => {
+  const file = fixture();
+  const map = resolve(root, 'local.osm');
+  writeFileSync(
+    map,
+    '<osm version="0.6"><node id="1" lat="0.0001" lon="0"/><node id="2" lat="0.0001" lon="0.005"/><way id="7"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/><tag k="name" v="Test Road"/></way></osm>',
+  );
+  const report = await runTrace(['route-map', '--from', file, '--map', map], root);
+  expect(report).toContain('Snapped to mapped roads:');
+  expect(report).toContain('Confidence: low');
+  await expect(
+    runTrace(['route-map2', '--from', file, '--map', resolve(root, 'missing.osm')], root),
+  ).rejects.toThrow();
+});

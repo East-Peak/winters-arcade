@@ -26,18 +26,18 @@
   "alignmentUncertaintyM": null,
   "widthQuantizationUncertaintyM": 1.2,
   "acquisitionDates": ["2022-05-18"],
-  "retrievalDates": ["2026-12-10"],
+  "retrievalDates": ["2026-12-10", "2026-12-11"],
   "nativeM": 0.6,
   "tiles": [
     {
       "id": "-22599_7562",
-      "bbox": [-13559475.833925478, 4537124.166074523, -13558723.561384745, 4537876.438615257],
+      "bbox": [-13559475.833304508, 4537124.166695492, -13558723.56692379, 4537876.433076209],
       "size": 992,
-      "resolution": 0.7583392547723277,
+      "resolution": 0.7583330450777894,
       "groundPixelM": 0.6,
-      "sha256": "ef8422a2bba1b7f04413e7632d1df72b4b0f2cbe2c8f6e9031b99e035b913fee",
-      "bytes": 2460252,
-      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-ef8422a2bba1.tif"
+      "sha256": "9eb10350394e27adfa9241812e394e95feea66a97412236888be22dcab5e790f",
+      "bytes": 2460295,
+      "cacheFile": "/private/tmp/claude-501/s/164945231030/scratchpad/aerial/early-birds/tile--22599_7562-9eb10350394e.tif"
     }
   ]
 }

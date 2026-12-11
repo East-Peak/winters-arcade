@@ -1,5 +1,6 @@
 import { haversineM, makeRoute, pointAt } from '../courseSheet/geo';
 import { parseRecording } from './recording';
+import { rideConfidence, roadsFromMap, snapToRoads } from './lapSnap';
 import { assemble, parseRecipe, toGpx, type Shape } from './route';
 import {
   cleanLine,
@@ -17,6 +18,8 @@ export interface TraceOptions {
   heightOffset?: number;
   shape?: Shape;
   note?: string;
+  /** A local OpenStreetMap extract (XML text). The lap is snapped to its roads. */
+  mapXml?: string;
 }
 export function traceRecording(text: string, options: TraceOptions = {}) {
   const heightOffset = options.heightOffset ?? 0;
@@ -102,6 +105,8 @@ export function traceRecording(text: string, options: TraceOptions = {}) {
   let points = useMedian ? line : cleanLine(dropStops(line));
   if (shape === 'loop') points[points.length - 1] = { ...points[0]! };
   if (shape === 'out-and-back') points = assemble(points, shape);
+  const snap = options.mapXml ? snapToRoads(points, roadsFromMap(options.mapXml)) : undefined;
+  if (snap) points = snap.points;
   points = points.map((p) => ({
     lat: Number(p.lat.toFixed(6)),
     lon: Number(p.lon.toFixed(6)),
@@ -117,6 +122,14 @@ export function traceRecording(text: string, options: TraceOptions = {}) {
     );
   if (gpx.length > 8_000_000) throw new Error('route GPX exceeds the downstream 8 MB limit');
   const lengthM = makeRoute(points).length;
+  const confidence = rideConfidence({
+    lapLengthsM: laps.map((l) => l.lengthM),
+    closureGapM: gap,
+    snappedFraction: snap?.snappedFraction,
+  });
+  const snapLine = snap
+    ? `Snapped to mapped roads: ${(snap.snappedFraction * 100).toFixed(0)} percent of vertices, mean offset ${snap.meanOffsetM.toFixed(1)} m, max ${snap.maxOffsetM.toFixed(1)} m; ways ${snap.ways.map((w) => `${w.name || '(unnamed)'} [${w.id}]`).join(', ') || 'none'}`
+    : 'Snapped to mapped roads: none (no map supplied)';
   const orientation = shape === 'loop' ? direction(points) : 'not applicable';
   const count = Math.min(100, points.length);
   const waypoints = Array.from({ length: count }, (_, i) => {
@@ -131,8 +144,8 @@ export function traceRecording(text: string, options: TraceOptions = {}) {
     (range, p) => [Math.min(range[0]!, p.ele), Math.max(range[1]!, p.ele)],
     [Infinity, -Infinity],
   );
-  const sources = `# ${options.name ?? 'Traced course'} sources\n\n- One lap traced from a supplied recording, not routed.\n- Lap length: ${lengthLabel}.\n- Direction: ${orientation}.\n- Laps found in the file: ${laps.length}; ${useMedian ? `median contributors: ${cleanLaps.length}` : `chosen lap: ${chosenLap}`}.\n- ${description}\n${warning ? `- ${warning}\n` : ''}- Source note: ${options.note ?? 'Not supplied.'}\n- recipe.json is a thinned reference copy and must not be re-run through \`course:route\`.\n`;
-  const report = `Laps found: ${laps.length}\n${laps.map((l, i) => `  ${i + 1}: ${(l.lengthM / 1000).toFixed(3)} km`).join('\n')}\nMethod: ${method}\n${useMedian ? '' : `Chosen lap: ${chosenLap}\n`}Length: ${lengthLabel}\nDirection: ${orientation}\nHeight range: ${heights[0]!.toFixed(1)} to ${heights[1]!.toFixed(1)} m\n${warning ? warning + '\n' : ''}`;
+  const sources = `# ${options.name ?? 'Traced course'} sources\n\n- One lap traced from a supplied recording, not routed.\n- Lap length: ${lengthLabel}.\n- Direction: ${orientation}.\n- Laps found in the file: ${laps.length}; ${useMedian ? `median contributors: ${cleanLaps.length}` : `chosen lap: ${chosenLap}`}.\n- ${description}\n- ${snapLine}.\n- Confidence: ${confidence.level}.\n${warning ? `- ${warning}\n` : ''}- Source note: ${options.note ?? 'Not supplied.'}\n- recipe.json is a thinned reference copy and must not be re-run through \`course:route\`.\n`;
+  const report = `Laps found: ${laps.length}\n${laps.map((l, i) => `  ${i + 1}: ${(l.lengthM / 1000).toFixed(3)} km`).join('\n')}\nMethod: ${method}\n${useMedian ? '' : `Chosen lap: ${chosenLap}\n`}Length: ${lengthLabel}\nDirection: ${orientation}\n${snapLine}\nConfidence: ${confidence.level}${confidence.reasons.length ? ` (${confidence.reasons.join('; ')})` : ''}\nHeight range: ${heights[0]!.toFixed(1)} to ${heights[1]!.toFixed(1)} m\n${warning ? warning + '\n' : ''}`;
   return {
     gpx,
     recipe,
@@ -143,5 +156,7 @@ export function traceRecording(text: string, options: TraceOptions = {}) {
     lengthM,
     direction: orientation,
     shape,
+    snap,
+    confidence,
   };
 }

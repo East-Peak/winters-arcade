@@ -50,13 +50,29 @@ export function createRegistry(
       outputs,
     };
   };
+  // A pinned source route is the default; a route-request.json, when present, builds the lap
+  // from named roads instead and must carry a dated source citation for the shape.
   add(
     'route',
     'automatic',
     [],
-    [route, `${dir}/course.json`, 'src/courseDraft/gpx.ts'],
+    [
+      route,
+      `${dir}/course.json`,
+      'src/courseDraft/gpx.ts',
+      '@route-request',
+      '@code/src/courseRoute',
+    ],
     ['@work/route.json'],
-    'Supply a source route and course.json with confirmed direction/start; existing routes are pinned, never retraced automatically.',
+    'Supply a source route and course.json with confirmed direction/start; existing routes are pinned, never retraced automatically. A route-request.json needs a dated shape citation, ordered roads/waypoints, start/finish, direction and cited lap length.',
+  );
+  add(
+    'elevation-smooth',
+    'automatic',
+    ['route'],
+    ['@work/route.json', '@work/elevation-input.json'],
+    ['@work/elevation-report.json'],
+    'Optional, near-flat laps only. Supply elevation samples at every generated vertex with routeSha256 and dated mappedGrade evidence. No invented heights; real climbs are never touched.',
   );
   const geometry = compose(['geometry']);
   add(
@@ -66,6 +82,14 @@ export function createRegistry(
     geometry.inputs,
     geometry.outputs,
     'Run the existing geometry producer in candidate/. Resolve any changed output or geometry finding before accepting a replacement.',
+  );
+  add(
+    'geometry-lint',
+    'automatic',
+    ['geometry'],
+    [`${out}/game.json`, route, '@alignment-evidence', '@land-evidence', '@code/src/courseSheet'],
+    ['@work/geometry-lint.json'],
+    'Resolve opposing sharp turns, non-road corridor crossings and historical alignment holds; missing evidence blocks menu promotion.',
   );
   const map = compose(['sheet', 'look', 'frontage']);
   add(
@@ -150,7 +174,7 @@ export function createRegistry(
   add(
     'review-pack',
     'owner',
-    ['dressing', 'width-profile'],
+    ['dressing', 'width-profile', 'geometry-lint'],
     [`${out}/game.json`, `${out}/dressing.json`],
     ['@work/review/manifest.json'],
     'Review-pack selector is deferred: choose 6–8 pinned start/finish, pinch, hill and recognizable-feature anchors, camera settings and localized reference frames. Screen capture is a later separate step.',

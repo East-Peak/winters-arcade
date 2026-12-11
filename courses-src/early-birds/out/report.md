@@ -4,18 +4,18 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 | Figure | Early Bird Training Criterium (draft) | Winters (as shipped) |
 |---|---|---|
-| Lap length, game metres | 970.8595183477265 | 6000 |
-| Lap length, real metres | 971.9 | 40100 |
-| Estimated lap time (distance over a fixed 25 m/s) | 0:39 | 4:00 |
+| Lap length, game metres | 1053.49607145766 | 6000 |
+| Lap length, real metres | 1056.8 | 40100 |
+| Estimated lap time (distance over a fixed 25 m/s) | 0:42 | 4:00 |
 | Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
-| Climbing, real metres | 5 | 427.2 |
-| Longest stretch with no decision, game metres | 970.8595183477265 | 1300 |
+| Climbing, real metres | 5.3 | 427.2 |
+| Longest stretch with no decision, game metres | 1053.49607145766 | 1300 |
 | Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
 
-- The lap length is 0.16 times the baseline's (970.8595183477265 against 6000 game metres).
+- The lap length is 0.18 times the baseline's (1053.49607145766 against 6000 game metres).
 
 ## Race lengths
 
@@ -23,9 +23,9 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 lap | 970.8595183477265 | 0:39 |
-| 2 laps | 1941.719036695453 | 1:18 |
-| 3 laps | 2912.5785550431797 | 1:57 |
+| 1 lap | 1053.49607145766 | 0:42 |
+| 2 laps | 2106.99214291532 | 1:24 |
+| 3 laps | 3160.48821437298 | 2:06 |
 
 ## How sector lengths are set
 
@@ -35,7 +35,8 @@ The finish is on the lap line, so each race covers whole laps. Time is distance 
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Start and first turns | 199.4 | 199.18652943567926 | 1.2 % | 0.0 % | 0.0 % |
-| Long straight | 271 | 270.70987701639456 | -0.6 % | 0.0 % | 0.0 % |
-| Back turns | 239 | 238.7441350808794 | -1.1 % | 0.0 % | 0.0 % |
-| Last leg to the line | 262.5 | 262.2189768147733 | 0.7 % | 0.0 % | 0.0 % |
+| Constitution Drive | 133.2 | 132.78356994526902 | 0.6 % | 0.0 % | 0.0 % |
+| Shea Center Drive | 252.8 | 252.00965827450463 | 0.8 % | 0.0 % | 0.0 % |
+| Gateway Avenue | 267.20000000000005 | 266.3646388091284 | 0.2 % | 0.0 % | 0.0 % |
+| Collier Canyon Road | 268.5 | 267.6605745518374 | -0.8 % | 0.0 % | 0.0 % |
+| Constitution Drive to the line | 135.0999999999999 | 134.6776298769206 | -1.0 % | 0.0 % | 0.0 % |

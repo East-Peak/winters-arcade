@@ -163,7 +163,7 @@ export function readLocalMap(
     .sort((a, b) => Number(a.type === 'relation') - Number(b.type === 'relation') || a.id - b.id)
     .map((e) => {
       const base = { type: e.type, id: e.id, tags: e.tags, selectionShapes: shapes(e) };
-      if (e.type === 'way') return { ...base, geometry: geometry(e) };
+      if (e.type === 'way') return { ...base, nodeIds: e.refs, geometry: geometry(e) };
       return {
         ...base,
         members: e.members

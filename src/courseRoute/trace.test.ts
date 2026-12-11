@@ -319,3 +319,45 @@ it('preserves replacement-pattern characters in the explicit race name', () => {
   const result = traceRecording(gpx(rectangle()), { name: 'Copper $& Circuit' });
   expect(result.gpx).toContain('<desc>Copper $&amp; Circuit.');
 });
+
+describe('snapping to the local map and confidence', () => {
+  const road = (origin: number) => {
+    const c = [
+      [0, 0],
+      [300, 0],
+      [300, 200],
+      [0, 200],
+    ].map(([x, y]) => point(x! + origin, y! + origin));
+    return `<osm version="0.6">${c.map((p, i) => `<node id="${i + 1}" lat="${p.lat}" lon="${p.lon}"/>`).join('')}<way id="9"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="highway" v="residential"/><tag k="name" v="Test Loop"/></way></osm>`;
+  };
+  const laps = (n: number) =>
+    Array.from({ length: n }, (_, lap) =>
+      rectangle()
+        .slice(0, -1)
+        .map((p, i) => ({
+          ...p,
+          lat: p.lat + Math.sin(i * 7 + lap) / 111195,
+          lon: p.lon + Math.cos(i * 3 + lap) / 111195,
+        })),
+    ).flat();
+  it('puts every vertex of a many-lap ride on the mapped road and reports it', () => {
+    const result = traceRecording(gpx([...laps(8), point(0, 0)]), { mapXml: road(2) });
+    expect(result.snap?.snappedFraction).toBeGreaterThan(0.95);
+    expect(result.confidence.level).toBe('high');
+    expect(result.report).toContain('Snapped to mapped roads:');
+    expect(result.report).toContain('Confidence: high');
+    const pts = parseRouteGpx(result.gpx);
+    expect(pts[0]).toEqual(pts.at(-1));
+    expect(result.lengthM).toBeGreaterThan(990);
+    expect(result.lengthM).toBeLessThan(1010);
+  });
+  it('without a map reports the ride alone and never claims high confidence', () => {
+    const result = traceRecording(gpx([...laps(8), point(0, 0)]));
+    expect(result.snap).toBeUndefined();
+    expect(result.confidence.level).toBe('medium');
+    expect(result.report).toContain('Snapped to mapped roads: none (no map supplied)');
+  });
+  it('a single lap is low confidence', () => {
+    expect(traceRecording(gpx(rectangle())).confidence.level).toBe('low');
+  });
+});
