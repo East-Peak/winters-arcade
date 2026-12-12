@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { URL, URLSearchParams } from 'node:url';
 import { preview } from 'vite';
+import { loadModules } from '../lib/viteLoad.mjs';
 import { launchChromium } from '../lib/harness.mjs';
 import {
   resolveShotQuery,
@@ -42,7 +43,7 @@ if (!names.length) {
 }
 const out = resolve(values.out);
 await mkdir(out, { recursive: true });
-let server, browser;
+let server, browser, sceneLoader, nevadaQuery;
 const manifest = {
   renderer: 'Chromium SwiftShader (worker throughput, not device GPU fps)',
   packs: [],
@@ -80,6 +81,14 @@ try {
       let context;
       try {
         let query = shot.query;
+        if (new URLSearchParams(query).has('atScene')) {
+          if (values.base) throw new Error('Scene shots require --dist from this checkout');
+          if (!nevadaQuery) {
+            sceneLoader = await loadModules(['/scripts/look/nevadaCity.ts']);
+            nevadaQuery = sceneLoader.modules[0].nevadaCityQueries();
+          }
+          query = nevadaQuery(query);
+        }
         if (/atLap=|atFinish=|atCorner=/.test(query)) {
           if (values.base)
             throw new Error(
@@ -240,5 +249,6 @@ try {
   await writeFile(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
   await browser?.close();
   await server?.close();
+  await sceneLoader?.close();
 }
 if (manifest.failures) process.exitCode = 1;

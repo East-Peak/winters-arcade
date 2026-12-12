@@ -1,3 +1,4 @@
+import { nevadaDowntown } from './nevadaCityLayout';
 import { registeredLook } from './defaultLook';
 import { inFinishCrowd } from './finishCrowd';
 import { roadRibbonClear } from './roadRibbon';
@@ -270,14 +271,7 @@ export function sidewalkOuter(track: Track, s: number, side: number): number {
   const p = toWorld(track, s, 0);
   const sample = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))]!;
   const edge = edgeAt(track, s, side);
-  const width =
-    track.course.id === 'nevada-city' &&
-    !inFinishCrowd(track.length, pieces(track.course, 'finish')[0]!.at, s, {
-      beforeM: track.length * 0.14,
-      afterM: track.length * 0.14,
-    })
-      ? 0.75
-      : 4.5;
+  const width = track.course.id === 'nevada-city' && !nevadaDowntown(track.course, s) ? 0.75 : 4.5;
   const cap =
     side * sample.curvature > 0
       ? Math.min(edge + width, Math.max(edge, 0.75 / Math.abs(sample.curvature)))

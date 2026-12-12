@@ -1,5 +1,4 @@
-import { pieces } from '../track/course';
-import { inFinishCrowd } from './finishCrowd';
+import { nevadaDowntown } from './nevadaCityLayout';
 import { hash2 } from './noise';
 import { paintAt } from './widthPlacement';
 import { dressingAt, dressingFor } from './courseDressing';
@@ -14,11 +13,7 @@ export function surfaceColor(id: string, s: number, side = -1): number | undefin
 /** Flush visual marks only, never obstacles or physics surfaces. No copied text or image. */
 export function dressRoad(b: MeshBuilder, track: Track, start: number, end: number): void {
   if (track.course.id === 'nevada-city') {
-    const finish = pieces(track.course, 'finish')[0]!.at;
-    const downtown = inFinishCrowd(track.length, finish, start, {
-      beforeM: track.length * 0.14,
-      afterM: track.length * 0.14,
-    });
+    const downtown = nevadaDowntown(track.course, start);
     // Hard-edged, broken canopy shade follows the same 32 m residential tree rhythm.
     // Baked into the existing paint chunks: no transparent overlays or extra draw calls.
     if (!downtown)

@@ -9,6 +9,9 @@ import { boxesOverlap, roadClear } from './urbanPlan';
 import { planFrontage } from './frontagePlan';
 import { pieces } from '../track/course';
 import { inFinishCrowd } from './finishCrowd';
+import { nevadaCityShot } from './nevadaCityShots';
+import { nevadaDowntown } from './nevadaCityLayout';
+import { realToGame } from '../courseDraft/mapping';
 
 const read = (file: string) =>
   JSON.parse(readFileSync(`courses-src/nevada-city/out/${file}.json`, 'utf8'));
@@ -108,7 +111,7 @@ it('keeps each residential corner watched and finish panels adjacent', () => {
     return Math.min(d, track.length - d);
   };
   for (const c of read('game').corners)
-    if (distance(c.gameM, finish) > track.length * 0.14) {
+    if (!nevadaDowntown(track.course, c.gameM)) {
       expect(
         of('official:marshal').some((p) => distance(p.s, c.gameM) <= 25),
         `marshal at ${c.gameM}`,
@@ -121,7 +124,8 @@ it('keeps each residential corner watched and finish panels adjacent', () => {
   for (const side of [-1, 1]) {
     const stations = of('hillTownBarrier')
       .filter((p) => Math.sign(p.lateral) === side)
-      .map((p) => p.s)
+      // Unwrap around the actual finish, including panels across the lap seam.
+      .map((p) => ((p.s - finish + track.length * 1.5) % track.length) - track.length / 2)
       .sort((a, b) => a - b);
     for (let i = 1; i < stations.length; i++)
       expect(stations[i]! - stations[i - 1]!).toBeLessThanOrEqual(5.06);
@@ -181,7 +185,12 @@ it('keeps the four detail shots beside their planned subjects', () => {
   ]) {
     const shot = shots.find((s: { name: string }) => s.name === name);
     expect(shot).toBeDefined();
-    const s = Number(new URLSearchParams(shot.query).get('atLap')) * track.length;
+    const query = new URLSearchParams(nevadaCityShot(shot.query, track, plan.placements));
+    const s = Number(query.get('at'));
+    const subject = of(prop!)
+      .filter((p) => prop !== 'hillTownBarrier' || p.variant === 2)
+      .sort((a, b) => Math.abs(a.s - s) - Math.abs(b.s - s))[0]!;
+    expect(query.get('cam')).toBe(subject.lateral < 0 ? 'street-left' : 'street-right');
     expect(
       Math.min(
         ...of(prop!)
@@ -261,4 +270,48 @@ it('faces the enlarged panning lettering toward the actual incoming road tangent
   expect(faces.length).toBeGreaterThan(100);
   const toward = faces.filter((i) => (normals.getX(i) * dx + normals.getZ(i) * dz) / length > 0.9);
   expect(toward.length / faces.length).toBeGreaterThan(0.9);
+});
+
+it('keeps downtown on the lower start block and last turns, away from the steep drop', () => {
+  const end = (name: string) =>
+    Math.max(...track.course.sectors.filter((s) => s.name === name).map((s) => s.realEndM));
+  const start = (name: string) =>
+    Math.min(...track.course.sectors.filter((s) => s.name === name).map((s) => s.realStartM));
+  const townEnd = realToGame(track.course.sectors, end('start-climb') * 0.6);
+  const lastTurns = realToGame(track.course.sectors, start('last-turns'));
+  const downtown = (s: number) => s < townEnd || s >= lastTurns;
+  for (const p of [...of('hillTownStore'), ...of('hillTownFirehouse')])
+    expect(downtown(p.s), `${p.prop} at ${p.s}`).toBe(true);
+  for (const p of of('hillTownCottage')) expect(downtown(p.s)).toBe(false);
+  expect(of('hillTownFirehouse')[0]!.s).toBeLessThan(townEnd);
+  const panning = of('goldPanning')[0]!.s;
+  expect(panning).toBeGreaterThanOrEqual(realToGame(track.course.sectors, start('early-turns')));
+  expect(panning).toBeLessThan(realToGame(track.course.sectors, end('early-turns')));
+  const mine = of('goldMine')[0]!.s;
+  expect(mine).toBeGreaterThanOrEqual(realToGame(track.course.sectors, start('stair-step')));
+  expect(mine).toBeLessThan(realToGame(track.course.sectors, end('stair-step')));
+});
+
+it('resolves every pack shot from its named block or current placed subject', () => {
+  const shots = JSON.parse(readFileSync('scripts/look/packs/nevada-city.json', 'utf8')).shots;
+  for (const shot of shots) {
+    expect(new URLSearchParams(shot.query).get('atScene')).toBe(shot.name);
+    const q = new URLSearchParams(nevadaCityShot(shot.query, track, plan.placements));
+    const s = Number(q.get('at'));
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(s).toBeLessThan(track.length);
+    expect(q.has('atScene')).toBe(false);
+    if (shot.name === 'first-corner') expect(s).toBeCloseTo(read('game').corners[0].gameM);
+    if (shot.name === 'finish-approach')
+      expect(
+        inFinishCrowd(track.length, pieces(track.course, 'finish')[0]!.at, s, {
+          beforeM: 20,
+          afterM: 0,
+        }),
+      ).toBe(true);
+    if (shot.name === 'panning-approach') expect(of('goldPanning')[0]!.s - s).toBeCloseTo(25);
+    if (shot.name === 'summit-prospectors')
+      expect(of('goldProspector').some((p) => p.s - s > 0 && p.s - s < 30)).toBe(true);
+  }
+  expect(() => nevadaCityShot('course=nevada-city&atScene=panning', track, [])).toThrow();
 });

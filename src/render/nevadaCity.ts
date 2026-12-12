@@ -6,7 +6,7 @@ import { PlacementLedger } from './placementLedger';
 import { dressingBox } from './dressingPlan';
 import { HILL_TOWN_SIZES } from './props/hillTownSizes';
 import { archPosts, ARCH_POST } from './archPosts';
-import { inFinishCrowd } from './finishCrowd';
+import { nevadaBlock, nevadaDowntown } from './nevadaCityLayout';
 import { PERSON_SCALE } from './personBody';
 import type { StreetBox, StreetCorner } from './urbanPlan';
 
@@ -22,11 +22,9 @@ export function planNevadaCity(
   const ledger = new PlacementLedger(track, occupied);
   const wrap = (s: number) => ((s % track.length) + track.length) % track.length;
   const finish = pieces(track.course, 'finish')[0]!.at;
-  const downtown = (s: number) =>
-    inFinishCrowd(track.length, finish, s, {
-      beforeM: track.length * 0.14,
-      afterM: track.length * 0.14,
-    });
+  const downtown = (s: number) => nevadaDowntown(track.course, s);
+  const inBlock = (s: number, name: string) =>
+    s >= nevadaBlock(track.course, name, 0) && s < nevadaBlock(track.course, name, 1);
   const box = (prop: string, s: number, side: number, lateral: number): StreetBox => {
     const p = dressingBox(track, prop, wrap(s), side, lateral);
     const size = HILL_TOWN_SIZES[prop];
@@ -84,7 +82,12 @@ export function planNevadaCity(
     ...corners.map((c) => wrap(c.gameM - finish)).filter((d) => d > 0),
   );
   const before = Math.max(0, Math.min(120, previous - 8));
-  const after = Math.max(0, Math.min(40, next - 12));
+  // The finish is now the center of a sharp seam corner. End the rails before
+  // its arc instead of wrapping rigid panels through the turn and arch posts.
+  const finishCorner = corners.some(
+    (c) => Math.min(wrap(c.gameM - finish), wrap(finish - c.gameM)) < 1,
+  );
+  const after = finishCorner ? -8 : Math.max(0, Math.min(40, next - 12));
   let barrierIndex = 0;
   for (let offset = -before + 2.5; offset < after - 2.5; offset += 5.05)
     for (const side of [-1, 1]) {
@@ -98,9 +101,7 @@ export function planNevadaCity(
         z: p.z,
         lateral: side * (finishEdge + 2.5),
         variant:
-          barrierIndex++ % 6 === 0
-            ? [3, 2, 3, 2, 1, 1][Math.floor((barrierIndex - 1) / 6) % 6]!
-            : 0,
+          barrierIndex++ % 6 === 0 ? ([3, 2, 3, 2][Math.floor((barrierIndex - 1) / 6)] ?? 1) : 0,
       });
     }
   const tent = box('popupTent:2', finish + 25, 1, 21);
@@ -172,15 +173,15 @@ export function planNevadaCity(
   }
   placeOne(
     'goldPanning',
-    [...homeLots].sort(
-      (a, b) => Math.abs(sampleAt(track, a).grade) - Math.abs(sampleAt(track, b).grade),
-    ),
+    homeLots
+      .filter((s) => inBlock(s, 'early-turns'))
+      .sort((a, b) => Math.abs(sampleAt(track, a).grade) - Math.abs(sampleAt(track, b).grade)),
     9.5,
   );
   placeOne(
     'goldMine',
     homeLots
-      .filter((s) => sampleAt(track, s).grade > 0.06)
+      .filter((s) => inBlock(s, 'stair-step') && sampleAt(track, s).grade > 0.06)
       .sort((a, b) => sampleAt(track, b).grade - sampleAt(track, a).grade),
     15,
   );
@@ -220,6 +221,8 @@ export function planNevadaCity(
   for (let s = 8; s < track.length; s += 16)
     for (const side of [-1, 1]) {
       const town = downtown(s);
+      // Wider yards on the steep descent keep hillside pads and frontage batches sparse.
+      if (!town && inBlock(s, 'steep-drop') && (s - 8) % 32 !== 0) continue;
       (town ? [13] : [11, 13, 15]).some((lateral) =>
         add(box(town ? 'hillTownStore' : 'hillTownCottage', s, side, lateral), true),
       );
@@ -227,15 +230,16 @@ export function planNevadaCity(
   // Repeated white fence panels follow the road, independent of sparse cottage centers.
   for (let s = 4; s < track.length; s += 12.4)
     if (!downtown(s)) for (const side of [-1, 1]) add(box('hillTownPicket', s, side, 5.2));
-  // Leafy shade remains in town; conifers fill close gaps behind the buildings.
-  for (let s = 0; s < track.length; s += 24)
-    for (const side of [-1, 1]) {
-      add(box(downtown(s) ? 'dressingTree' : 'hillTownPine', s, side, downtown(s) ? 21 : 20));
-    }
   for (let s = 20; s < track.length; s += 64)
     if (!downtown(s))
       for (const side of [-1, 1])
         [6.5, 17, 24].some((lateral) => add(box('dressingUtility', s, side, lateral)));
+  // Leafy shade remains in town; conifers fill close gaps behind the buildings.
+  for (let s = 0; s < track.length; s += 16)
+    for (const side of [-1, 1]) {
+      if (downtown(s) || s % 32 === 0)
+        add(box(downtown(s) ? 'dressingTree' : 'hillTownPine', s, side, downtown(s) ? 21 : 20));
+    }
   // Touching barrier panels need the road tangent, already supplied by dressingBox (+x along facade).
   return { placements, buildings, occupied, ledger };
 }
