@@ -4,7 +4,15 @@ import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
 
 /** Dev-only survey cameras, placed relative to the player so the bunch stays in shot. */
-export const TEST_CAMERAS = ['side', 'front', 'heli', 'low', 'wide'] as const;
+export const TEST_CAMERAS = [
+  'side',
+  'front',
+  'heli',
+  'low',
+  'wide',
+  'street-left',
+  'street-right',
+] as const;
 export type TestCamera = (typeof TEST_CAMERAS)[number];
 
 /**
@@ -19,6 +27,16 @@ export function testCameraPose(
   s: number,
   lateral: number,
 ): CameraPose {
+  if (camera === 'street-left' || camera === 'street-right') {
+    const center = toWorld(track, s, 0),
+      eye = toWorld(track, s - 8, 0);
+    const target = toWorld(track, s, camera === 'street-left' ? -13 : 13);
+    return {
+      position: { x: eye.x, y: eye.y + 6, z: eye.z },
+      target: { x: target.x, y: center.y + 5, z: target.z },
+      fov: 60,
+    };
+  }
   const p = toWorld(track, s, lateral);
   const { heading } = p;
   const fx = Math.sin(heading);

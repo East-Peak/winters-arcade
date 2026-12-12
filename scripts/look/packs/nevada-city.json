@@ -1,0 +1,64 @@
+{
+  "shots": [
+    {
+      "name": "chase-downtown",
+      "query": "course=nevada-city&atLap=0.06&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "chase-climb",
+      "query": "course=nevada-city&atLap=0.28&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "chase-residential",
+      "query": "course=nevada-city&atLap=0.55&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "chase-descent",
+      "query": "course=nevada-city&atLap=0.87&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "finish-approach",
+      "query": "course=nevada-city&atFinish=-35&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "first-corner",
+      "query": "course=nevada-city&atCorner=0&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "firehouse",
+      "query": "course=nevada-city&atLap=0.106917&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "panning",
+      "query": "course=nevada-city&atLap=0.227781&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "prospector-group",
+      "query": "course=nevada-city&atLap=0.978&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "mine-portal",
+      "query": "course=nevada-city&atLap=0.46021&pos=7&t=0&cam=street-left&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "panning-approach",
+      "query": "course=nevada-city&atLap=0.213&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "summit-prospectors",
+      "query": "course=nevada-city&atLap=0.797&pos=7&t=0&cam=chase&hud=0&freeze=1",
+      "viewport": "desktop"
+    }
+  ]
+}

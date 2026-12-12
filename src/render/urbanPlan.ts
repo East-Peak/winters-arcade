@@ -270,10 +270,18 @@ export function sidewalkOuter(track: Track, s: number, side: number): number {
   const p = toWorld(track, s, 0);
   const sample = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))]!;
   const edge = edgeAt(track, s, side);
+  const width =
+    track.course.id === 'nevada-city' &&
+    !inFinishCrowd(track.length, pieces(track.course, 'finish')[0]!.at, s, {
+      beforeM: track.length * 0.14,
+      afterM: track.length * 0.14,
+    })
+      ? 0.75
+      : 4.5;
   const cap =
     side * sample.curvature > 0
-      ? Math.min(edge + 4.5, Math.max(edge, 0.75 / Math.abs(sample.curvature)))
-      : edge + 4.5;
+      ? Math.min(edge + width, Math.max(edge, 0.75 / Math.abs(sample.curvature)))
+      : edge + width;
   // Broad phase once per station, not once per 25 cm of apron. Most road segments
   // cannot approach an 8 m apron; only these nearby returning segments need projections.
   const reach = cap + maximumEdge(track) + 0.1;

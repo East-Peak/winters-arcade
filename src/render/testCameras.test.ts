@@ -14,8 +14,16 @@ function frame(s: number, d: number) {
 const dot = (a: { x: number; z: number }, bx: number, bz: number): number => a.x * bx + a.z * bz;
 
 describe('test cameras', () => {
-  it('names five: side, front, heli, low, wide', () => {
-    expect([...TEST_CAMERAS]).toEqual(['side', 'front', 'heli', 'low', 'wide']);
+  it('names the road and roadside inspection views', () => {
+    expect([...TEST_CAMERAS]).toEqual([
+      'side',
+      'front',
+      'heli',
+      'low',
+      'wide',
+      'street-left',
+      'street-right',
+    ]);
   });
 
   it('side: beside the road on the right, low, looking across it so the bunch passes left to right', () => {
@@ -87,3 +95,15 @@ describe('test cameras', () => {
     expect(Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)).toBeGreaterThan(3);
   });
 });
+it.each(['street-left', 'street-right'] as const)(
+  '%s frames roadside details from the road, independent of the rider lane',
+  (camera) => {
+    const pose = testCameraPose(track, camera, 700, 0);
+    const other = testCameraPose(track, camera, 700, 3);
+    expect(pose).toEqual(other);
+    const { rider, right } = frame(700, 0);
+    const off = { x: pose.target.x - rider.x, z: pose.target.z - rider.z };
+    expect(dot(off, right.x, right.z)).toBeCloseTo(camera === 'street-left' ? -13 : 13);
+    expect(pose.fov).toBeGreaterThan(50);
+  },
+);

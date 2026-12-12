@@ -39,8 +39,20 @@ export function registerCourseLook(
   id: string,
   ...data: [look: CourseLook] | [sheet: unknown, courseJson: unknown]
 ): void {
-  if (!handmade.has(id))
-    looks.set(id, data.length === 1 ? data[0] : lookForCourse(id, data[0], data[1]));
+  if (!handmade.has(id)) {
+    const look = data.length === 1 ? data[0] : lookForCourse(id, data[0], data[1]);
+    looks.set(
+      id,
+      id === 'nevada-city'
+        ? {
+            ...look,
+            season: 'green',
+            crowd: { beforeM: 60, afterM: 40 },
+            sky: { ...look.sky, haze: 0.05, sun: 1 },
+          }
+        : look,
+    );
+  }
 }
 export function registeredLook(id: string): CourseLook | undefined {
   return handmade.has(id) ? undefined : looks.get(id);
@@ -52,6 +64,18 @@ export function gameAt(course: CourseDefinition, real: number): number {
 }
 
 function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {
+  if (look.id === 'nevada-city')
+    return {
+      id: 'nevada-city-hill-town',
+      ground: 'redwoodFloor',
+      trees: { density: 1.6, mix: { sierraConifer: 1 } },
+      shoulder: { color: 0x56624a, out: 4.25 },
+      scrub: 0.5,
+      rows: {},
+      roadside: [],
+      backdrop: 'hills',
+      relief: { mult: 1.4, reach: 85 },
+    };
   const b =
     look.id === 'uc-davis-flatlands-circuit'
       ? 'airport-flat-open'

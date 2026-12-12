@@ -154,6 +154,33 @@ function whitewash(c: Ctx, base: number, height: number): void {
   );
 }
 
+/** Tiered pointed crowns, shared by the ordinary tree-kit fallback at every distance. */
+function conifer(c: Ctx): void {
+  limb(
+    c,
+    [
+      [0, 0, 0],
+      [0, 14, 0],
+    ],
+    [0.35, 0.18],
+  );
+  for (const [y, radius, height] of [
+    [7, 4.1, 9],
+    [11.5, 3.2, 7.5],
+    [15.5, 2, 4.5],
+  ])
+    limb(
+      c,
+      [
+        [0, y!, 0],
+        [0, y! + height!, 0],
+      ],
+      [radius!, 0.001],
+      c.tint.top,
+      true,
+    );
+}
+
 /** The lump of one kind of tree at its own size, a near model or a far one. `seed` makes the same kind different. */
 export function treeLump(
   kind: TreeKind,
@@ -166,6 +193,9 @@ export function treeLump(
   const look = (spring && SPRING_LOOKS[kind]) || LOOKS[kind];
   const c: Ctx = { lump, tint: look.tints[variant], trunk: look.trunk, seed, near };
   switch (kind) {
+    case 'sierraConifer':
+      conifer(c);
+      break;
     case 'redwood':
       limb(
         c,
@@ -374,6 +404,9 @@ export function treeDistantLump(
       [r, r * 0.6],
     );
   switch (kind) {
+    case 'sierraConifer':
+      conifer(c);
+      break;
     case 'redwood':
       limb(
         c,

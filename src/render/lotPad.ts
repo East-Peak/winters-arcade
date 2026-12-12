@@ -6,9 +6,13 @@ import { TERRAIN_CELL } from './terrainMesh';
  * Bound all vertices of every terrain triangle under the rotated footprint, rather
  * than sampling only its center or corners (which can miss an interior ridge).
  */
-export function seatLot(p: Placement, field: TerrainField): Placement {
-  const width = p.building?.width ?? 30;
-  const depth = p.building?.depth ?? 8;
+export function seatLot(
+  p: Placement,
+  field: TerrainField,
+  size?: readonly [number, number],
+): Placement {
+  const width = size?.[0] ?? p.building?.width ?? 30;
+  const depth = size?.[1] ?? p.building?.depth ?? 8;
   const c = Math.abs(Math.cos(p.yaw)),
     s = Math.abs(Math.sin(p.yaw));
   const rx = (width * c + depth * s) / 2;

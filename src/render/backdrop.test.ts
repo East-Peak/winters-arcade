@@ -240,3 +240,23 @@ it('matches the ocean horizon to the water fog so the far water edge cannot show
   }
   expect(seen).toBeGreaterThanOrEqual(9);
 });
+
+it('uses a dark, densely serrated forest horizon only when requested', () => {
+  const ordinary = backdropGeometry(1);
+  const forest = backdropGeometry(1, undefined, true);
+  expect(forest.getAttribute('position').count).toBeGreaterThan(
+    ordinary.getAttribute('position').count * 2,
+  );
+  expect(Array.from(forest.getAttribute('position').array).every(Number.isFinite)).toBe(true);
+  ordinary.dispose();
+  forest.dispose();
+});
+
+it('keeps forest ridges above eye level at Nevada City elevation', async () => {
+  const { backdropBaseHeight } = await import('./backdrop');
+  const forest = backdropGeometry(1, undefined, true);
+  const p = forest.getAttribute('position');
+  const highest = Math.max(...Array.from({ length: p.count }, (_, i) => p.getY(i)));
+  expect(backdropBaseHeight(780, true) + highest).toBeGreaterThan(900);
+  expect(backdropBaseHeight(780, false)).toBe(546);
+});

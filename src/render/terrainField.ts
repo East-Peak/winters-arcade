@@ -164,7 +164,9 @@ export function createTerrainField(
             return cls === 'residential' ||
               cls === 'school/park/green' ||
               cls === 'commercial/office-park'
-              ? 'springGrass'
+              ? track.course.id === 'nevada-city'
+                ? 'redwoodFloor'
+                : 'springGrass'
               : undefined;
           },
         }

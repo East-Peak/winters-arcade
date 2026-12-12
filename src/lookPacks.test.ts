@@ -46,6 +46,7 @@ it('maps source areas and both sides of renames conservatively', () => {
     'cats-hill',
     'crits-smoke',
     'shipped',
+    'nevada-city',
   ]);
   expect(changedPacks(['scripts/look/packs/menu.json'])).toEqual(['menu']);
   expect(changedPacks(['src/ui/mainMenu.css'])).toEqual(['menu']);
@@ -72,6 +73,7 @@ it('validates every pack and covers every released road course and compiled crit
     'cats-hill',
     'crits-smoke',
     'menu',
+    'nevada-city',
     'shipped',
     'tutorial',
   ]);
@@ -117,6 +119,7 @@ it('selects all affected races for rider rendering and rejects a fallback course
     'cats-hill',
     'crits-smoke',
     'shipped',
+    'nevada-city',
   ]);
   expect(() => verifyCourse('course=cats-hill-classic', 'winters')).toThrow('Requested');
   expect(() => verifyCourse('course=berkeley-hills', 'berkeley')).not.toThrow();
@@ -194,4 +197,20 @@ it('prepares credit dialogs and timed hints before capturing a shot', async () =
     scrollTo: '.course-credits',
   });
   expect(calls).toEqual(['click .season-help', 'wait .course-credits', 'scroll .course-credits']);
+});
+
+it('resolves hill-town shots from the current lap and corners, not baked-in distances', async () => {
+  const { resolveShotQuery } = await import('../scripts/look/lib.mjs');
+  const game = { length: 1000, corners: [{ gameM: 100 }, { gameM: 700 }] };
+  expect(
+    new URLSearchParams(resolveShotQuery('course=nevada-city&atLap=0.25', game)).get('at'),
+  ).toBe('250');
+  expect(
+    new URLSearchParams(resolveShotQuery('course=nevada-city&atFinish=-30', game)).get('at'),
+  ).toBe('970');
+  expect(
+    new URLSearchParams(resolveShotQuery('course=nevada-city&atCorner=0', game)).get('at'),
+  ).toBe('100');
+  expect(() => resolveShotQuery('atCorner=3', game)).toThrow();
+  expect(changedPacks(['scripts/look/packs/nevada-city.json'])).toEqual(['nevada-city']);
 });

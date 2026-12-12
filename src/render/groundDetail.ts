@@ -71,8 +71,10 @@ const SPRING_PATCH_TINTS = [0x9cc060, 0x4f7430, 0x8a7a4a, 0x7fae50, 0xd9d070] as
 /** The share of flower places that bloom: a dry summer's, and a spring's. */
 const FLOWER_SHARE = 0.42;
 const SPRING_FLOWER_SHARE = 0.7;
-const isSpring = (table: SceneryTable, s: number): boolean =>
-  zoneWeights(table, s)[0]?.zone.recipe.ground === 'springGrass';
+const isSpring = (table: SceneryTable, s: number): boolean => {
+  const recipe = zoneWeights(table, s)[0]?.zone.recipe;
+  return recipe?.ground === 'springGrass' || recipe?.id === 'nevada-city-hill-town';
+};
 const FLOWERS = [0xf0c020, 0xf4f0e0, 0x7e55a8, 0xe8761c] as const;
 
 export interface DetailInput {

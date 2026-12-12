@@ -1,3 +1,5 @@
+import { HILL_TOWN_SIZES } from './props/hillTownSizes';
+import { planNevadaCity } from './nevadaCity';
 import { seatLot } from './lotPad';
 import { planFinishCrowd } from './finishCrowd';
 import { setbackAt } from './widthPlacement';
@@ -1091,7 +1093,7 @@ export function planRoadside(
   }
   for (const feed of pieces(track.course, 'feed')) crew('marshal', feed.start, -1);
   const finishCrowd = registeredLook(track.course.id)?.crowd;
-  if (finishCrowd && track.course.loop) {
+  if (finishCrowd && track.course.loop && track.course.id !== 'nevada-city') {
     c.out.push(
       ...planFinishCrowd(track, finishCrowd, c.avoid).map((p) => ({
         ...p,
@@ -1100,7 +1102,7 @@ export function planRoadside(
     );
     for (const corner of urbanCorners(track.course.id))
       crew('marshal', corner.gameM, corner.turnDeg > 0 ? -1 : 1);
-  } else {
+  } else if (track.course.id !== 'nevada-city') {
     for (const bend of findBends(track, 0, track.length, 3, 250))
       crew('marshal', bend.peak, bend.turn === 1 ? -1 : 1);
   }
@@ -1123,13 +1125,19 @@ export function planRoadside(
     if (memorialBox) existing.push({ ...memorialBox, hx: 2.2, hz: 2.2 });
     const measured = frontage ? planFrontage(track, frontage, ...args, existing) : undefined;
     ledger = measured?.ledger;
-    const town = measured ?? planUrban(track, ...args);
+    const town =
+      measured ??
+      (track.course.id === 'nevada-city'
+        ? planNevadaCity(track, urbanCorners(track.course.id), existing)
+        : planUrban(track, ...args));
     for (const p of town.placements) {
       // Buildings and trees stand on the actual terrain; curb furniture stands on the apron.
       const onLot =
         town.buildings.includes(p as (typeof town.buildings)[number]) ||
         (p.prop === 'yardTree' && Math.abs(p.lateral) > 8) ||
         p.prop === 'officeParking' ||
+        (track.course.id === 'nevada-city' &&
+          ['hillTownPine', 'hillTownPicket', 'popupTent:2'].includes(p.prop)) ||
         p.prop === 'residentialYard' ||
         p.prop === 'parkLawn' ||
         (p.prop.startsWith('dressing') &&
@@ -1142,12 +1150,23 @@ export function planRoadside(
           'dressingWall',
         ].includes(p.prop);
       c.out.push(
-        track.course.id === 'early-birds' &&
-          (p.building?.frontage === 'commercial/office-park' || p.prop === 'officeParking')
-          ? seatLot(p, field)
-          : onLot
-            ? { ...p, y: surfaceAt(field, p.x, p.z) }
-            : p,
+        track.course.id === 'nevada-city' && p.prop === 'goldMine'
+          ? {
+              ...p,
+              // The portal enters the bank at its threshold; a level building pad would
+              // turn this small hillside prop into a tall freestanding pedestal.
+              y:
+                surfaceAt(field, p.x + Math.sin(p.yaw) * 0.55, p.z + Math.cos(p.yaw) * 0.55) - 0.03,
+            }
+          : track.course.id === 'nevada-city' &&
+              town.buildings.includes(p as (typeof town.buildings)[number])
+            ? seatLot(p, field, [HILL_TOWN_SIZES[p.prop]![0], HILL_TOWN_SIZES[p.prop]![2]])
+            : track.course.id === 'early-birds' &&
+                (p.building?.frontage === 'commercial/office-park' || p.prop === 'officeParking')
+              ? seatLot(p, field)
+              : onLot
+                ? { ...p, y: surfaceAt(field, p.x, p.z) }
+                : p,
       );
     }
     const reserved = measured?.occupied ?? town.buildings;

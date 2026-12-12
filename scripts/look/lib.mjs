@@ -1,5 +1,5 @@
 import { URL, URLSearchParams } from 'node:url';
-export const PACKS = ['menu', 'tutorial', 'cats-hill', 'crits-smoke', 'shipped'];
+export const PACKS = ['menu', 'tutorial', 'cats-hill', 'crits-smoke', 'shipped', 'nevada-city'];
 export const VIEWPORTS = {
   desktop: { width: 1280, height: 720 },
   phone: { width: 390, height: 844 },
@@ -126,4 +126,29 @@ export async function prepareShot(page, shot) {
   for (const selector of shot.click ?? []) await page.locator(selector).click();
   if (shot.waitFor) await page.locator(shot.waitFor).waitFor({ state: 'visible', timeout: 60000 });
   if (shot.scrollTo) await page.locator(shot.scrollTo).scrollIntoViewIfNeeded();
+}
+
+/** Resolve capture-only anchors against the freshly compiled lap. No game URL API changes. */
+export function resolveShotQuery(query, game) {
+  const q = new URLSearchParams(query);
+  const keys = ['atLap', 'atFinish', 'atCorner'].filter((k) => q.has(k));
+  if (!keys.length) return query;
+  if (keys.length !== 1 || q.has('at')) throw new Error('Choose one shot anchor');
+  const length = game.length;
+  const key = keys[0],
+    value = Number(q.get(key));
+  if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(value))
+    throw new Error('Invalid shot anchor');
+  let at;
+  if (key === 'atLap') {
+    if (value < 0 || value >= 1) throw new Error('Invalid lap fraction');
+    at = length * value;
+  } else if (key === 'atFinish') at = (((length + value) % length) + length) % length;
+  else {
+    if (!Number.isInteger(value) || !game.corners[value]) throw new Error('Missing shot corner');
+    at = game.corners[value].gameM;
+  }
+  q.delete(key);
+  q.set('at', String(at));
+  return q.toString();
 }

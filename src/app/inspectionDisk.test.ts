@@ -22,8 +22,16 @@ for (const mode of ['ride', 'fly']) {
     expect(track.course).toEqual(course);
     const look = registeredLook(id)!;
     const frontagePath = `courses-src/${id}/out/frontage.json`;
+    const generated = JSON.parse(readFileSync(`courses-src/${id}/out/look.json`, 'utf8'));
     expect(look).toEqual({
-      ...JSON.parse(readFileSync(`courses-src/${id}/out/look.json`, 'utf8')),
+      ...generated,
+      ...(id === 'nevada-city'
+        ? {
+            season: 'green',
+            crowd: { beforeM: 60, afterM: 40 },
+            sky: { ...generated.sky, haze: 0.05, sun: 1 },
+          }
+        : {}),
       ...(existsSync(frontagePath)
         ? { frontage: JSON.parse(readFileSync(frontagePath, 'utf8')) }
         : {}),

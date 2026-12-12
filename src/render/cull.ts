@@ -1,4 +1,11 @@
-import type { BufferGeometry, Vector3 } from 'three';
+import { InstancedMesh, type Mesh, type BufferGeometry, type Vector3 } from 'three';
+
+/** Instanced cells must use their aggregate bound, never their shared model at the origin. */
+export function cullingSphere(mesh: Mesh) {
+  const owner = mesh instanceof InstancedMesh ? mesh : mesh.geometry;
+  if (!owner.boundingSphere) owner.computeBoundingSphere();
+  return owner.boundingSphere;
+}
 
 /** Where the fog is solid, in metres of camera depth (the scene's `Fog` far plane). */
 export const FOG_FAR = 560;
