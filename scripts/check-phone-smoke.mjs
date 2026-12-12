@@ -354,6 +354,18 @@ async function runProfile(browser, url, profile) {
     });
     const up = await until(page, (w) => w.mode === 'racing' && w.time > 1);
     if (!up) return ledger.fail(scope, 'bubble race started', 'no race before the deadline');
+    // A race opened by URL starts before the screens load (they follow the first frame).
+    const controlsAsked = Date.now();
+    const controlsUp = await page
+      .waitForFunction(
+        (sel) => (document.querySelector(sel)?.getBoundingClientRect().width ?? 0) > 0,
+        CONTROLS.steer,
+        { timeout: 15_000, polling: 100 },
+      )
+      .catch(() => null);
+    if (!controlsUp)
+      return ledger.fail(scope, 'bubble race shows the controls', 'no steer region within 15 s');
+    console.log(`      ${scope}: controls up ${Date.now() - controlsAsked} ms after race time 1 s`);
     const boxes = await controlBoxes(page);
     const g = finger(cdp);
     await g.down(boxes.steer.x, boxes.steer.y, -44);
